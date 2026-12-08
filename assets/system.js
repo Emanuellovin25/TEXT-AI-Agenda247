@@ -358,7 +358,9 @@ function actionbar() {
   const labels = new Set(own.map(words).filter(Boolean));
   const twins = [...document.querySelectorAll('a[href], button')].filter(el => !bar.contains(el) && ((el.tagName === 'A' && hrefs.has(el.href)) || labels.has(words(el))));
   const hero = document.querySelector('main > :is(.hero, .section--hero)');
-  const lead = hero ? hero.querySelector('.btn--primary') || hero.querySelector('.btn') || hero : null;
+  // the hero's button, if it shows at this width (a hero may hide it on a phone): else the hero itself
+  const shows = el => el && el.getClientRects().length ? el : null;
+  const lead = hero ? shows(hero.querySelector('.btn--primary')) || shows(hero.querySelector('.btn')) || hero : null;
   let past = !lead; // no hero: only the twins on the screen decide
   const onScreen = new Set();
   const update = () => {

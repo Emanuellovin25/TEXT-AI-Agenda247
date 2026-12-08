@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Agenda24/7: contesta tu WhatsApp, Instagram y Facebook y da citas por ti</title>
-<meta name="description" content="Sofía contesta en menos de un minuto tu WhatsApp, Instagram, Facebook y los formularios de tus anuncios. Le pide sus datos al paciente, le da cita en tu agenda y te avisa.">
+<title>Agenda24/7: contesta tu WhatsApp, Instagram y Messenger y da citas por ti</title>
+<meta name="description" content="Sofía contesta en menos de un minuto tu WhatsApp, Instagram, Messenger y los formularios de tus anuncios. Le pide sus datos al paciente, le da cita en tu agenda y te avisa.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Agenda24/7: deja de perder los pacientes que ya has pagado">
-<meta property="og:description" content="Sofía contesta en menos de un minuto tu WhatsApp, Instagram, Facebook y los formularios de tus anuncios, le da cita al paciente en tu agenda y te avisa.">
+<meta property="og:description" content="Sofía contesta en menos de un minuto tu WhatsApp, Instagram, Messenger y los formularios de tus anuncios, le da cita al paciente en tu agenda y te avisa.">
 <meta property="og:image" content="share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -21,7 +21,7 @@
   "applicationCategory": "BusinessApplication",
   "operatingSystem": "Web",
   "inLanguage": "es-ES",
-  "description": "Recepcionista con IA para clínicas dentales en España: contesta en menos de un minuto el WhatsApp, Instagram, Facebook y los formularios de los anuncios de la clínica, pregunta qué necesita el paciente, le pide sus datos, le da cita en la agenda y avisa a la clínica.",
+  "description": "Recepcionista con IA para clínicas dentales en España: contesta en menos de un minuto el WhatsApp, Instagram, Messenger y los formularios de los anuncios de la clínica, pregunta qué necesita el paciente, le pide sus datos, le da cita en la agenda y avisa a la clínica.",
   "audience": { "@type": "BusinessAudience", "audienceType": "Clínicas dentales" },
   "areaServed": { "@type": "Country", "name": "España" }
 }
@@ -190,21 +190,21 @@
     .works-with ul { justify-content: flex-start; gap: var(--s-4) var(--s-6); }
   }
   .lead-short { display: none; }
-  /* a phone: the demo is the hero. One line over the title, a short lead, the button, and the chat straight
-     under them with no phone drawn round it (the visitor already holds one); a tap on it opens it full screen
-     (wa-demo.js) */
+  /* a phone: the demo is the hero. The title, a short lead and the chat straight under them, with no phone drawn
+     round it (the visitor already holds one), filling the rest of the first screen down to 12px above its foot, so
+     the whole chat and the field to write in show without a scroll. --rv-top is where the chat starts down the page,
+     measured by the script under the hero (400px without it). No button: the chat is the button, a tap on it opens it
+     full screen (wa-demo.js); the phone bar takes "Prueba la demo" once the hero has gone (system.js) */
   @media (max-width: 639px) {
-    main > .hero.hero--stage { padding: calc(var(--nav) + 28px) 0 40px; }
-    .hero--stage { --rv-phone: clamp(380px, calc(100svh - 440px), 540px); --rv-cut: 0.62; }
+    main > .hero.hero--stage { padding: calc(var(--nav) + 20px) 0 40px; }
+    .hero--stage { --rv-phone: clamp(250px, calc(100svh - var(--rv-top, 400px) - 12px), 620px); --rv-cut: 0.62; }
     .rv-copy { text-align: left; justify-items: start; }
-    .rv-copy .btn-row { justify-content: flex-start; margin-top: var(--s-5); }
-    .rv-copy .hero__lead { margin-top: var(--s-4); }
+    .rv-copy h1 { font-size: clamp(30px, 6.4vw + 9px, 36px); line-height: 1.04; text-wrap: balance; }
+    .rv-copy .hero__lead { margin-top: var(--s-3); }
     .lead-long { display: none; }
     .lead-short { display: inline; }
-    .rv-chips { justify-content: flex-start; margin-bottom: var(--s-4); font-size: 14px; }
-    .rv-chips li + li { display: none; }
-    .hero--stage .btn-row .btn--secondary { display: none; }
-    .rv-stage { margin-top: 28px; }
+    .rv-chips, .hero--stage .btn-row { display: none; }
+    .rv-stage { margin-top: 20px; }
     .hero--stage .wa-phone { width: 100%; aspect-ratio: auto; padding: 0; border-radius: 22px; background: none;
       box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12), 0 30px 60px -24px rgb(0 0 0 / 0.7), 0 0 90px rgb(10 110 224 / 0.28); }
     .hero--stage .wa-phone > i, .hero--stage .wa-status, .hero--stage .wa-home { display: none; }
@@ -395,7 +395,7 @@
           <li><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="m5.4 8.2 1.8 1.8 3.5-3.7"/></svg>Contesta en menos de 1 minuto, a cualquier hora</li>
         </ul>
         <h1 id="hero-h">Deja de perder los pacientes que ya has pagado</h1>
-        <p class="hero__lead"><span class="lead-long">Sofía contesta tu WhatsApp, Instagram, Facebook y los formularios de tus anuncios. Pregunta qué necesita el paciente, le pide sus datos, mira tu agenda, le da cita y te avisa.</span><span class="lead-short">Sofía contesta tu WhatsApp, Instagram, Facebook y tus formularios, da la cita y te avisa.</span></p>
+        <p class="hero__lead"><span class="lead-long">Sofía contesta tu WhatsApp, Instagram, Messenger y los formularios de tus anuncios. Pregunta qué necesita el paciente, le pide sus datos, mira tu agenda, le da cita y te avisa.</span><span class="lead-short">Sofía contesta el WhatsApp, Instagram, Messenger y los formularios de tu clínica dental, da la cita y te avisa.</span></p>
         <div class="btn-row">
           <a class="btn btn--primary" href="#demo">Escríbele como un paciente<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
           <a class="btn btn--secondary" href="https://wa.me/34663291101?text=Hola%2C%20quiero%20a%20Sof%C3%ADa%20contestando%20el%20WhatsApp%20de%20mi%20cl%C3%ADnica." data-link="whatsapp" data-wa-text="Hola, quiero a Sofía contestando el WhatsApp de mi clínica.">La quiero en mi clínica</a>
@@ -423,12 +423,23 @@
         <ul>
           <li><img src="assets/icons/whatsapp.svg" data-icon="whatsapp" alt="" width="24" height="24">WhatsApp</li>
           <li><img src="assets/icons/instagram.svg" data-icon="instagram" alt="" width="24" height="24">Instagram</li>
-          <li><img src="assets/icons/facebook.svg" data-icon="facebook" alt="" width="24" height="24">Facebook</li>
+          <li><img src="assets/icons/messenger.svg" data-icon="messenger" alt="" width="24" height="24">Messenger</li>
           <li><img src="assets/icons/google-calendar.svg" data-icon="google-calendar" alt="" width="24" height="24">Google Calendar</li>
         </ul>
       </div>
     </div></div>
   </section>
+  <script>
+    /* a phone: where the chat starts down the page (layout only, no transforms), for its height (--rv-top above) */
+    (() => {
+      const hero = document.querySelector('.hero--stage'), stage = hero && hero.querySelector('.rv-stage');
+      if (!stage) return;
+      const set = () => { let y = 0; for (let e = stage; e; e = e.offsetParent) y += e.offsetTop; hero.style.setProperty('--rv-top', y + 'px'); };
+      set();
+      if (window.ResizeObserver) new ResizeObserver(set).observe(hero.querySelector('.rv-copy'));
+      addEventListener('resize', set);
+    })();
+  </script>
 
   <!-- PAIN: the heading centred, the photograph in a large rounded frame with the minute-by-minute card laid on it.
        The photograph is a stand-in for the client's own -->
@@ -486,7 +497,7 @@
                 <span class="ui-win__label">Origen</span>
                 <span class="ui-win__nav"><span class="ui-win__hash">#</span>WhatsApp</span>
                 <span class="ui-win__nav"><span class="ui-win__hash">#</span>Instagram</span>
-                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Facebook</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Messenger</span>
                 <span class="ui-win__nav"><span class="ui-win__hash">#</span>Web</span>
               </nav>
               <div class="ui-win__main">
@@ -494,7 +505,7 @@
                 <ul class="ui-win__rows">
                 <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">ML</span><span class="ui-win__who">María López</span><span class="ui-win__sub">Limpieza · Instagram</span><span class="ui-win__st" data-st>Nuevo</span><span class="ui-win__age">ahora</span></li>
                 <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">JM</span><span class="ui-win__who">Javier Martín</span><span class="ui-win__sub">Dolor de muela · WhatsApp</span><span class="ui-win__st" data-st>Nuevo</span><span class="ui-win__age">1 min</span></li>
-                <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">LF</span><span class="ui-win__who">Lucía Fernández</span><span class="ui-win__sub">Ortodoncia invisible · Facebook</span><span class="ui-win__st" data-st>Nuevo</span><span class="ui-win__age">3 min</span></li>
+                <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">LF</span><span class="ui-win__who">Lucía Fernández</span><span class="ui-win__sub">Ortodoncia invisible · Messenger</span><span class="ui-win__st" data-st>Nuevo</span><span class="ui-win__age">3 min</span></li>
                 <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">PS</span><span class="ui-win__who">Pablo Sánchez</span><span class="ui-win__sub">Duda sobre su presupuesto · Web</span><span class="ui-win__st is-you" data-st>Para ti</span><span class="ui-win__age">6 min</span></li>
                 <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">AG</span><span class="ui-win__who">Ana García</span><span class="ui-win__sub">Implante · Web</span><span class="ui-win__st is-done" data-st>Con cita</span><span class="ui-win__age">12 min</span></li>
                 <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">SN</span><span class="ui-win__who">Sergio Navarro</span><span class="ui-win__sub">Blanqueamiento · Instagram</span><span class="ui-win__st is-done" data-st>Con cita</span><span class="ui-win__age">18 min</span></li>
@@ -570,12 +581,12 @@
           <h2 id="como-h">Lista en tres pasos. <span class="muted">Sin cambiar tu WhatsApp ni tu agenda.</span></h2>
           <ol class="steps-list">
             <li><span><b>Nos pasas tu información.</b> Tratamientos, precios, financiación, horarios y dirección. Sofía contesta solo con eso.</span></li>
-            <li><span><b>Conectamos tus canales y tu agenda.</b> Tu WhatsApp, Instagram y Facebook, los formularios de tus anuncios y el calendario donde das las citas.</span></li>
+            <li><span><b>Conectamos tus canales y tu agenda.</b> Tu WhatsApp, Instagram y Messenger, los formularios de tus anuncios y el calendario donde das las citas.</span></li>
             <li><span><b>Sofía contesta y da la cita.</b> En segundos, también de noche y en festivo. Cuando la cita queda en tu agenda, te avisa con los datos del paciente.</span></li>
           </ol>
         </div>
         <div class="frame frame--split span-6 start-7" data-visual>
-          <div class="dg" data-diagram data-dg-phone="loop"><script type="application/json">{"layout": "bowtie", "alt": "Los mensajes de WhatsApp, Instagram y Facebook y los formularios de tus anuncios y de tu web llegan a Sofía, que contesta en segundos, deja la cita en tu agenda y te avisa con los datos del paciente.", "sources": [{"label": "WhatsApp", "icon": "whatsapp", "sub": "Mensajes"}, {"label": "Instagram", "icon": "instagram", "sub": "Mensajes y anuncios"}, {"label": "Facebook", "icon": "facebook", "sub": "Mensajes y anuncios"}, {"label": "Tu web", "icon": "ui:globe", "sub": "Formulario"}], "core": {"label": "Sofía", "icon": "ui:headset"}, "targets": [{"label": "Respuesta", "icon": "whatsapp", "sub": "En segundos"}, {"label": "Tu agenda", "icon": "google-calendar", "sub": "Cita creada"}, {"label": "Aviso para ti", "icon": "ui:clipboard-list", "sub": "Datos del paciente"}]}</script></div>
+          <div class="dg" data-diagram data-dg-phone="loop"><script type="application/json">{"layout": "bowtie", "alt": "Los mensajes de WhatsApp, Instagram y Messenger y los formularios de tus anuncios y de tu web llegan a Sofía, que contesta en segundos, deja la cita en tu agenda y te avisa con los datos del paciente.", "sources": [{"label": "WhatsApp", "icon": "whatsapp", "sub": "Mensajes"}, {"label": "Instagram", "icon": "instagram", "sub": "Mensajes y anuncios"}, {"label": "Messenger", "icon": "messenger", "sub": "Mensajes y anuncios"}, {"label": "Tu web", "icon": "ui:globe", "sub": "Formulario"}], "core": {"label": "Sofía", "icon": "ui:headset"}, "targets": [{"label": "Respuesta", "icon": "whatsapp", "sub": "En segundos"}, {"label": "Tu agenda", "icon": "google-calendar", "sub": "Cita creada"}, {"label": "Aviso para ti", "icon": "ui:clipboard-list", "sub": "Datos del paciente"}]}</script></div>
         </div>
       </div>
     </div>
@@ -595,7 +606,7 @@
         <div class="qa span-6 start-7">
           <details class="qa__item" name="faq">
             <summary><span class="qa__q">¿Dónde contesta Sofía?</span><span class="qa__icon" aria-hidden="true"></span></summary>
-            <div class="qa__a"><p>En el WhatsApp de tu clínica, en los mensajes de Instagram y Facebook y en los formularios de tus anuncios y de tu web. A quien rellena un formulario le escribe por WhatsApp en segundos.</p></div>
+            <div class="qa__a"><p>En el WhatsApp de tu clínica, en los mensajes de Instagram y Messenger y en los formularios de tus anuncios y de tu web. A quien rellena un formulario le escribe por WhatsApp en segundos.</p></div>
           </details>
           <details class="qa__item" name="faq">
             <summary><span class="qa__q">¿Cómo me entero de las citas que da?</span><span class="qa__icon" aria-hidden="true"></span></summary>
