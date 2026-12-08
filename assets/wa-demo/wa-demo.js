@@ -13,7 +13,8 @@
     voice agent, written for WhatsApp, with the demo clinic's prices. The choice is made on the first message
     and kept for the whole conversation.
 
-  The conversation lives in sessionStorage, so it survives a reload or going from the home page to /demo.
+  The conversation lives only in the open page: a reload, opening the page again or coming back to it starts
+  a new chat. "Empezar de nuevo" (under the phone, and ↻ in the chat's header) starts one at any time.
   Mount: any element with data-wa-demo (one per page).
 */
 (function () {
@@ -21,7 +22,7 @@
   const CFG = window.AGENDA_CONFIG || {};
   const CLINIC = CFG.demoClinic || "My Clínica Dental";
   const API = "/api/chat";
-  const STORE = "agenda247-wa-demo-v2";
+  const OLD_STORE = "agenda247-wa-demo-v2"; // where earlier versions kept the chat: emptied on load
   const WAIT_MS = 45000; // no reply from /api/chat after this long: give up on that request
   const MAX_CHARS = 70;             // visible characters per bubble (the *bold* marks don't count)
   const MS_PER_CHAR = 200;          // "escribiendo…" lasts 1 s per 5 characters: 25 → 5 s, 50 → 10 s
@@ -503,6 +504,7 @@
 </div>
 <div class="wa-under">
   <span class="wa-speed" aria-live="polite">Escríbele y mide cuánto tarda</span>
+  <button class="wa-again" type="button" hidden>${ICON.reset}Empezar de nuevo</button>
 </div>`;
   }
 
@@ -510,29 +512,22 @@
     root.innerHTML = template();
     const $ = (s) => root.querySelector(s);
     const screen = $(".wa-screen"), body = $(".wa-body"), form = $(".wa-bar"), input = $("input"), sendBtn = $(".wa-send");
-    const presence = $(".wa-presence"), speed = $(".wa-speed"), restart = $(".wa-reset");
+    const presence = $(".wa-presence"), speed = $(".wa-speed"), restart = $(".wa-reset"), again = $(".wa-again");
     const baseline = body.innerHTML;
 
     const tick = () => { $(".clock").textContent = timeNow(); };
     tick(); setInterval(tick, 15000);
 
-    let S = load();
+    try { sessionStorage.removeItem(OLD_STORE); } catch {}
+    let S = fresh();
     let typingEl = null, typingSince = 0, sentAt = 0, busy = false, inQueue = Promise.resolve();
 
-    function load() {
-      try {
-        const s = JSON.parse(sessionStorage.getItem(STORE));
-        if (s && s.id && Array.isArray(s.msgs) && Array.isArray(s.hist)) { if (!Array.isArray(s.queue)) s.queue = []; return s; }
-      } catch {}
-      return fresh();
-    }
     // hist: the conversation as Claude sees it ({ role, text }); sig: the server's signature of it;
     // pending: what the visitor wrote while Sofía was still answering (sent with the next request);
     // queue: Sofía's bubbles not shown yet
     function fresh() {
       return { id: newId(), mode: null, msgs: [], hist: [], sig: "", pending: [], queue: [], local: { step: "open", phase: "patient" }, speed: null };
     }
-    const save = () => { try { sessionStorage.setItem(STORE, JSON.stringify(S)); } catch {} };
 
     function bubble(m, animate) {
       const prev = body.lastElementChild;
@@ -551,13 +546,14 @@
       body.innerHTML = baseline;
       typingEl = null;
       S.msgs.forEach((m) => bubble(m, false));
-      restart.disabled = S.msgs.length === 0;
+      canRestart(S.msgs.length > 0);
       showSpeed(false);
     }
-    function push(m) { S.msgs.push(m); save(); restart.disabled = false; return bubble(m, true); }
+    // both "start again" buttons: there is something to start again only once a message is in the chat
+    function canRestart(on) { restart.disabled = !on; again.hidden = !on; }
+    function push(m) { S.msgs.push(m); canRestart(true); return bubble(m, true); }
     function markRead() {
       S.msgs.forEach((m) => { if (m.who === "out") m.read = true; });
-      save();
       body.querySelectorAll(".wa-msg--out").forEach((el) => el.classList.add("is-read"));
     }
     function typing(on) {
@@ -584,16 +580,14 @@
       if (!sentAt) return;
       S.speed = Math.max(1, Math.round((Date.now() - sentAt) / 1000));
       sentAt = 0;
-      save();
       showSpeed(true);
     }
     // Sofía's bubbles one after another, with "escribiendo…" before each for as long as typing it would take:
     // 1 s per 5 characters, counted from when "escribiendo…" appeared (for the first bubble of a reply, that
-    // was while the reply was on its way). They wait in S.queue, so a reload doesn't lose them.
+    // was while the reply was on its way). They wait in S.queue.
     const typingTime = (text) => Math.max(MIN_TYPING, vis(text) * MS_PER_CHAR);
     function show(list) {
       S.queue.push(...list);
-      save();
       list.forEach(() => next());
     }
     function next() {
@@ -663,9 +657,8 @@
       const conv = S.id;
       busy = true;
       S.hist.push(...S.pending.splice(0).map((text) => ({ role: "user", text })));
-      save();
-      const readT = setTimeout(markRead, 600);
-      const typeT = setTimeout(() => typing(true), 1100);
+      const readT = setTimeout(() => { if (S.id === conv) markRead(); }, 600);
+      const typeT = setTimeout(() => { if (S.id === conv) typing(true); }, 1100);
       let r = null, j = {};
       try {
         r = await fetch(API, {
@@ -677,14 +670,13 @@
         j = await r.json().catch(() => ({}));
       } catch {}
       clearTimeout(readT); clearTimeout(typeT);
+      if (S.id !== conv) return; // "Empezar de nuevo" while it was on its way (busy is the new chat's now)
       busy = false;
-      if (S.id !== conv) return; // "Empezar de nuevo" while it was on its way
 
       if (r && r.ok && j.ok && typeof j.text === "string") {
         S.mode = "ai";
         S.hist.push(j.note ? { role: "assistant", text: j.text, note: j.note } : { role: "assistant", text: j.text });
         S.sig = j.sig || "";
-        save();
         markRead();
         show(bubbles(j.text, j.cta ? CALL_CTA : undefined));
         if (S.pending.length) ask(); // the visitor wrote again meanwhile
@@ -699,21 +691,19 @@
       S.mode = "local";
       const texts = S.hist.filter((m) => m.role === "user").map((m) => m.text).concat(S.pending.splice(0));
       S.hist = [];
-      save();
       texts.forEach(localReply);
     }
 
     function localReply(text) {
+      const conv = S.id;
       const replies = localBot(S.local, text).map((x) => (typeof x === "string" ? { text: x } : x));
-      save();
-      setTimeout(markRead, 500);
+      setTimeout(() => { if (S.id === conv) markRead(); }, 500);
       show(replies.flatMap((m) => bubbles(m.text, m.cta)));
     }
 
     function deliver(text) {
       if (S.mode === "local") return localReply(text);
       S.pending.push(text);
-      save();
       if (!busy) ask();
     }
 
@@ -735,22 +725,29 @@
       send(t);
     });
     input.addEventListener("input", () => { sendBtn.disabled = !input.value.trim(); });
-    restart.addEventListener("click", () => {
-      restart.classList.remove("is-spin"); void restart.offsetWidth; restart.classList.add("is-spin");
+    // a new, empty chat: what was on its way to the old one is dropped (each step checks S.id)
+    function startAgain() {
       sentAt = 0;
+      busy = false;
       inQueue = Promise.resolve();
       typing(false);
       S = fresh();
-      save(); render();
-      input.focus({ preventScroll: true });
-    });
+      render();
+      input.value = ""; sendBtn.disabled = true;
+    }
+    function onRestart() {
+      restart.classList.remove("is-spin"); void restart.offsetWidth; restart.classList.add("is-spin");
+      startAgain();
+      input.focus({ preventScroll: true }); // both buttons are now disabled or hidden: the cursor goes to the chat
+    }
+    restart.addEventListener("click", onRestart);
+    again.addEventListener("click", onRestart);
+    // coming back to the page with Back (the browser restores it as it was): a new chat too
+    window.addEventListener("pageshow", (e) => { if (e.persisted) startAgain(); });
     // "Prueba la demo" links (href="#demo") put the cursor in the chat
     document.querySelectorAll('a[href="#demo"]').forEach((a) => a.addEventListener("click", () => setTimeout(() => input.focus({ preventScroll: true }), 450)));
 
     render();
-    S.queue.forEach(() => next()); // reloaded while bubbles were still to come
-    // reloaded while a reply was on its way: ask again
-    if (S.mode !== "local" && (S.pending.length || S.hist.at(-1)?.role === "user")) { sentAt = Date.now(); ask(); }
   }
 
   function init() { document.querySelectorAll("[data-wa-demo]").forEach(mount); }

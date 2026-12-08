@@ -17,14 +17,14 @@ Deschide http://localhost:4174. Serverul local (`scripts/dev-server.cjs`) serve�
 
 - `index.html`: telefonul cu demo-ul chiar în prima secțiune, apoi „Quien contesta primero, gana”, cronologia unui formular fără răspuns, cei trei pași și 6 întrebări.
 - `demo.html` (`/demo`): același telefon pe tot ecranul, pentru link direct din reclame sau mesaje.
-- `assets/wa-demo/`: telefonul (CSS) și logica lui (JS), folosite de ambele pagini. Conversația rămâne în `sessionStorage`, deci supraviețuiește unui reload. Butonul ↻ din capul conversației, pe telefon, o ia de la capăt. Sub telefon apare în câte secunde a răspuns Sofía.
+- `assets/wa-demo/`: telefonul (CSS) și logica lui (JS), folosite de ambele pagini. Conversația trăiește doar în pagina deschisă: un refresh, o pagină nouă sau revenirea cu Back pornesc un chat nou, gol. Sub telefon apare în câte secunde a răspuns Sofía și, după primul mesaj, butonul „Empezar de nuevo”, care o ia oricând de la zero (la fel ca ↻ din capul conversației). Pe un ecran îngust (sub 440 px) cele două stau una sub alta, iar locul lor e păstrat de la început, ca telefonul să nu sară când apare butonul.
 - `site-config.js`: numărul de WhatsApp, emailul, prețul și `demoClinic` (numele clinicii din demo, acum „My Clínica Dental”).
 
 ## Cine răspunde în demo
 
 1. **Sofía pe Claude Haiku**, când `ANTHROPIC_API_KEY` e setată. Pagina trimite toată conversația la `/api/chat` la fiecare mesaj, iar răspunsul vine în aceeași cerere. Între timp apar bifele albastre și „escribiendo…”. Răspunsul vine în bule separate, ca de la un om:
    - fiecare propoziție pleacă într-o bulă separată, de maximum 70 de caractere (`MAX_CHARS`). Sofía are în prompt regula „mai multe mesaje scurte, câte o frază întreagă”. O propoziție de peste 70 o taie pagina, după o virgulă sau înainte de „y”, „o”, „¿”, în bucăți de lungimi apropiate (niciodată după „a”, „de”, „la”…);
-   - „escribiendo…” durează cât ar dura scrisul bulei: 1 s la fiecare 5 caractere (`MS_PER_CHAR`), deci 25 de caractere → 5 s, 50 → 10 s, 70 → 14 s, și cel puțin 1 s (`MIN_TYPING`). Pentru prima bulă se numără din momentul în care apare „escribiendo…”, cât răspunsul e încă pe drum. Toate trei sunt în `assets/wa-demo/wa-demo.js`. Bulele încă neafișate rămân în `sessionStorage` și vin și după un reload;
+   - „escribiendo…” durează cât ar dura scrisul bulei: 1 s la fiecare 5 caractere (`MS_PER_CHAR`), deci 25 de caractere → 5 s, 50 → 10 s, 70 → 14 s, și cel puțin 1 s (`MIN_TYPING`). Pentru prima bulă se numără din momentul în care apare „escribiendo…”, cât răspunsul e încă pe drum. Toate trei sunt în `assets/wa-demo/wa-demo.js`;
    - sunete ca în WhatsApp, făcute din browser (fără fișiere audio): unul când trimite vizitatorul, altul la fiecare bulă a Sofíei. Browserele dau voie la sunet abia după un click sau o tastă, deci pornesc de la primul mesaj trimis.
 2. **Flow-ul încorporat**, când cheia lipsește sau `/api` nu există: aceiași pași ca Sofía vocală, cu prețurile clinicii demo. Înțelege răspunsuri simple, nu e un AI. Alegerea se face la primul mesaj și rămâne pentru toată conversația.
 

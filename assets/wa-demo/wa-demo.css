@@ -122,5 +122,21 @@
 .wa-speed b { font-weight: 600; }
 .wa-speed.is-live { animation: wa-pop .5s cubic-bezier(.2, .8, .2, 1); }
 @keyframes wa-pop { 40% { transform: scale(1.06); } }
+/* "Empezar de nuevo": beside the time, once there is a chat to start again */
+.wa-again { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 15px 8px 12px; border-radius: 999px; border: 1px solid var(--line, rgb(6 82 92 / .14)); background: var(--surface, #fff); color: inherit; font: inherit; font-weight: 500; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .15s, transform .12s ease; animation: wa-pop .4s cubic-bezier(.2, .8, .2, 1); }
+.wa-again[hidden] { display: none; }
+.wa-again svg { width: 17px; height: 17px; flex: none; }
+.wa-again:hover { background: var(--bg, #f7f9f8); }
+.wa-again:active { transform: scale(.96); }
+.wa-again:focus-visible { outline: 2px solid #0b7a49; outline-offset: 2px; }
+/* a narrow stage (a phone): the two don't fit on one line, so the time goes above "Empezar de nuevo", a little
+   smaller, and the room for both is kept from the start (the phone doesn't move when the button comes) */
+@container (max-width: 440px) {
+  .wa-phone { --wa-under: 96px; }
+  .wa-under { flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; gap: 6px; min-height: 77px; font-size: 14px; }
+  .wa-speed { gap: 7px; padding: 7px 11px; }
+  .wa-again { gap: 6px; min-height: 36px; padding: 7px 12px 7px 10px; }
+  .wa-again svg { width: 15px; height: 15px; }
+}
 
 @media (prefers-reduced-motion: reduce) { .wa-stage *, .wa-stage *::before { animation: none !important; transition: none !important; } }

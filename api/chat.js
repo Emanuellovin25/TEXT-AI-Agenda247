@@ -6,7 +6,7 @@
 //   { role: "assistant", text, note } and sends `sig` back with the next message. `note` lists the tools
 //   Sofía used for that reply (not shown): with it she knows next time that the appointment is already booked.
 //
-// The conversation lives in the page (sessionStorage), not here. `sig` is an HMAC of the conversation so
+// The conversation lives in the open page (a reload starts a new one), not here. `sig` is an HMAC of the conversation so
 // far, so the page can't send replies Sofía never wrote. Without ANTHROPIC_API_KEY: { configured: false },
 // and the page answers with its built-in flow.
 //
