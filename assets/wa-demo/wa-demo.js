@@ -25,6 +25,8 @@
   const MAX_CHARS = 30;             // visible characters per bubble (the *bold* marks don't count)
   const FIRST_DELAY = [1000, 2000]; // "escribiendo…" before the first bubble of a reply, once it is in (ms)
   const NEXT_DELAY = [5000, 10000]; // "escribiendo…" before each of the next bubbles (ms)
+  // what the chat opens with, already there: Sofía tells the visitor what to do (api/_prompt.js knows it)
+  const GREETING = ["¡Hola! Soy Sofía 👋", "Haz como si fueras", "un paciente de tu clínica", "y escríbeme lo que quieras"];
 
   /* ------------------------------------------------------------ helpers */
   const norm = (s) => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
@@ -351,7 +353,7 @@
           if (L.motive) { L.step = "nuevo"; return firstVisit(); }
           L.step = "motive"; return ask("¡Claro! ¿Qué le gustaría tratarse?");
         }
-        if (greeting(n)) return ask(`¡Hola! Soy Sofía, de ${CLINIC}. ¿En qué le puedo ayudar?`);
+        if (greeting(n)) return ask("¡Hola! ¿En qué le puedo ayudar?");
         L.step = "motive";
         return ask("Le ayudo con citas, precios y dudas de la clínica. ¿Qué le gustaría tratarse?");
       }
@@ -453,7 +455,7 @@
     </div>
     <div class="wa-body" role="log" aria-live="polite" aria-label="Conversación de WhatsApp con ${esc(CLINIC)}">
       <div class="wa-day">Hoy</div>
-      <div class="wa-note">Demo: escribe como si fueras un paciente. Pregunta un precio, cuenta qué te duele o pide cita: te contesta Sofía, la asistente virtual de la clínica.</div>
+      ${GREETING.map((t, i) => `<div class="wa-msg wa-msg--in${i ? "" : " is-first"}" style="animation:none">${esc(t)}<span class="wa-meta">${timeNow()}</span></div>`).join("")}
     </div>
     <form class="wa-bar" autocomplete="off">
       ${ICON.plus}
