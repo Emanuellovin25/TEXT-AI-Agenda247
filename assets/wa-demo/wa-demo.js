@@ -6,7 +6,8 @@
   Who answers:
   - Sofía on Claude Haiku, through the site's /api/chat (ANTHROPIC_API_KEY in Vercel, see README.md). The page
     keeps the conversation and sends all of it with every message; the reply comes back in the same request,
-    one WhatsApp bubble per paragraph. While it is on its way: blue ticks, then "escribiendo…".
+    then shown as WhatsApp bubbles of 30 characters at most, one after another with "escribiendo…" in between
+    (1–2 s before the first, 5–10 s before each of the next, so it reads like a person typing).
   - Otherwise (no key set, or a preview with no /api), the built-in flow below: the same steps as Sofía's
     voice agent, written for WhatsApp, with the demo clinic's prices. The choice is made on the first message
     and kept for the whole conversation.
@@ -21,6 +22,9 @@
   const API = "/api/chat";
   const STORE = "agenda247-wa-demo-v2";
   const WAIT_MS = 45000; // no reply from /api/chat after this long: give up on that request
+  const MAX_CHARS = 30;             // visible characters per bubble (the *bold* marks don't count)
+  const FIRST_DELAY = [1000, 2000]; // "escribiendo…" before the first bubble of a reply, once it is in (ms)
+  const NEXT_DELAY = [5000, 10000]; // "escribiendo…" before each of the next bubbles (ms)
 
   /* ------------------------------------------------------------ helpers */
   const norm = (s) => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
@@ -39,6 +43,72 @@
     esc(text)
       .replace(/\*([^*\n]+)\*/g, "<b>$1</b>")
       .replace(/\bhttps?:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+
+  const rand = ([a, b]) => Math.round(a + Math.random() * (b - a));
+
+  /* ------------------------------------------------------------ short WhatsApp messages */
+  // Sofía writes messages of 30 characters at most; anything longer is cut here the way a person would:
+  // by line, then sentence, then clause (after a comma, or before a question), then words. *Bold* stays whole.
+  const vis = (s) => s.replace(/\*/g, "").length;
+  const KEEP = "\uE000"; // stands for a space inside *bold* while cutting
+  // where a message may end inside a clause: never after "a", "de", "la"… nor before "€";
+  // best before "o", "y", "para"…
+  const WEAK_END = /^(a|al|de|del|el|la|las|los|lo|un|una|unos|unas|en|con|por|para|sin|su|sus|mi|mis|tu|y|o|e|u|que|se|le|les|me|te|nos|no|muy|más|cada)$/i;
+  const GOOD_START = /^(o|y|e|u|pero|porque|aunque|si|ni|pues|cuando|como)$/i;
+  const SOFT_START = /^(para|con|sin|por|desde|hasta|en|a|de)$/i;
+  function breakCost(last, next) {
+    if (/^[€%]/.test(next)) return 1000;
+    let cost = WEAK_END.test(last) ? 400 : 0;
+    if (/[.,;:!?…]$/.test(last)) cost -= 100;
+    if (/^[¿¡]/.test(next) || GOOD_START.test(next)) cost -= 250;
+    else if (SOFT_START.test(next)) cost -= 50;
+    return cost;
+  }
+  // a clause longer than one message: as few messages as possible, of even length, cut where a person would
+  function wrapWords(s, max) {
+    const words = s.split(/\s+/).filter(Boolean);
+    if (vis(words.join(" ")) <= max) return [words.join(" ")];
+    const n = words.length;
+    const best = new Array(n + 1).fill(Infinity), cut = new Array(n + 1);
+    best[n] = 0;
+    for (let i = n - 1; i >= 0; i--) {
+      for (let j = i + 1; j <= n; j++) {
+        const len = vis(words.slice(i, j).join(" "));
+        if (len > max && j > i + 1) break;
+        const cost = 600 + Math.max(0, max - len) ** 2 + (j < n ? breakCost(words[j - 1], words[j]) : 0) + best[j];
+        if (cost < best[i]) { best[i] = cost; cut[i] = j; }
+      }
+    }
+    const lines = [];
+    for (let i = 0; i < n; i = cut[i]) lines.push(words.slice(i, cut[i]).join(" "));
+    return lines;
+  }
+  function shortMessages(text, max = MAX_CHARS) {
+    const out = [];
+    const add = (t) => { t = t.replace(/[\s,;]+$/, "").trim(); if (t) out.push(t.split(KEEP).join(" ")); };
+    for (const raw of String(text).replace(/\s*\|\s*/g, "\n").split(/\n+/)) {
+      const line = raw.trim();
+      if (!line) continue;
+      if (vis(line) <= max) { add(line); continue; }
+      // a *bold* longer than one message becomes several, each of them bold
+      const kept = line.replace(/\*([^*\n]+)\*/g, (m, inner) =>
+        wrapWords(inner, max).map((part) => `*${part.split(" ").join(KEEP)}*`).join(" ")
+      );
+      const units = [];
+      for (const sentence of kept.replace(/([.!?…])\s+/g, "$1\n").split("\n")) {
+        if (vis(sentence) <= max) { units.push(sentence); continue; }
+        for (const clause of sentence.replace(/([,;:])\s+/g, "$1\n").replace(/\s+(?=[¿¡])/g, "\n").split("\n")) {
+          if (vis(clause) <= max) units.push(clause); else units.push(...wrapWords(clause, max));
+        }
+      }
+      let cur = "";
+      for (const u of units) {
+        if (cur && vis(cur + " " + u) > max) { add(cur); cur = u; } else cur = cur ? cur + " " + u : u;
+      }
+      add(cur);
+    }
+    return out;
+  }
 
   /* ------------------------------------------------------------ the built-in flow (Sofía, by WhatsApp) */
   // The demo clinic: the same data as Sofía's voice agent ("Clínica Dental" in Madrid), here as "My Clínica Dental".
@@ -413,13 +483,17 @@
     let typingEl = null, sentAt = 0, busy = false, inQueue = Promise.resolve();
 
     function load() {
-      try { const s = JSON.parse(sessionStorage.getItem(STORE)); if (s && s.id && Array.isArray(s.msgs) && Array.isArray(s.hist)) return s; } catch {}
+      try {
+        const s = JSON.parse(sessionStorage.getItem(STORE));
+        if (s && s.id && Array.isArray(s.msgs) && Array.isArray(s.hist)) { if (!Array.isArray(s.queue)) s.queue = []; return s; }
+      } catch {}
       return fresh();
     }
     // hist: the conversation as Claude sees it ({ role, text }); sig: the server's signature of it;
-    // pending: what the visitor wrote while Sofía was still answering (sent with the next request)
+    // pending: what the visitor wrote while Sofía was still answering (sent with the next request);
+    // queue: Sofía's bubbles not shown yet
     function fresh() {
-      return { id: newId(), mode: null, msgs: [], hist: [], sig: "", pending: [], local: { step: "open", phase: "patient" }, speed: null };
+      return { id: newId(), mode: null, msgs: [], hist: [], sig: "", pending: [], queue: [], local: { step: "open", phase: "patient" }, speed: null };
     }
     const save = () => { try { sessionStorage.setItem(STORE, JSON.stringify(S)); } catch {} };
 
@@ -475,19 +549,34 @@
       save();
       showSpeed(true);
     }
-    // incoming messages one after another, each with a short "escribiendo…"
-    function incoming(m, delay) {
+    // Sofía's bubbles one after another, with "escribiendo…" before each: short before the first one of a
+    // reply, 5–10 s before the next ones. They wait in S.queue, so a reload doesn't lose them.
+    function show(list) {
+      S.queue.push(...list);
+      save();
+      list.forEach(() => next());
+    }
+    function next() {
+      const conv = S.id;
       inQueue = inQueue.then(() => new Promise((done) => {
+        if (S.id !== conv || !S.queue.length) return done();
         typing(true);
         setTimeout(() => {
+          if (S.id !== conv) return done(); // "Empezar de nuevo" meanwhile
           typing(false);
           arrived();
+          const m = S.queue.shift();
           push({ who: "in", text: m.text, cta: m.cta, at: timeNow() });
-          if (busy) typing(true); // another reply is still on its way
+          if (busy || S.queue.length) typing(true); // more is on its way
           done();
-        }, delay);
+        }, rand(sentAt ? FIRST_DELAY : NEXT_DELAY));
       }));
     }
+    // a reply → bubbles of 30 characters at most; the button, if any, goes on the last one
+    const bubbles = (text, cta) => {
+      const parts = shortMessages(text);
+      return parts.map((t, i) => ({ text: t, cta: cta && i === parts.length - 1 ? cta : undefined }));
+    };
     function error(text) {
       typing(false);
       const el = document.createElement("div");
@@ -527,11 +616,7 @@
         S.sig = j.sig || "";
         save();
         markRead();
-        const parts = j.text.split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean);
-        parts.forEach((text, i) => {
-          const cta = j.cta && i === parts.length - 1 ? CALL_CTA : undefined;
-          incoming({ text, cta }, i ? 650 + Math.min(1500, text.length * 14) : 200);
-        });
+        show(bubbles(j.text, j.cta ? CALL_CTA : undefined));
         if (S.pending.length) ask(); // the visitor wrote again meanwhile
         return;
       }
@@ -552,7 +637,7 @@
       const replies = localBot(S.local, text).map((x) => (typeof x === "string" ? { text: x } : x));
       save();
       setTimeout(markRead, 500);
-      replies.forEach((m, i) => incoming(m, (i ? 700 : 1100) + Math.min(1800, m.text.length * (i ? 10 : 16))));
+      show(replies.flatMap((m) => bubbles(m.text, m.cta)));
     }
 
     function deliver(text) {
@@ -590,6 +675,7 @@
     document.querySelectorAll('a[href="#demo"]').forEach((a) => a.addEventListener("click", () => setTimeout(() => input.focus({ preventScroll: true }), 450)));
 
     render();
+    S.queue.forEach(() => next()); // reloaded while bubbles were still to come
     // reloaded while a reply was on its way: ask again
     if (S.mode !== "local" && (S.pending.length || S.hist.at(-1)?.role === "user")) { sentAt = Date.now(); ask(); }
   }
@@ -597,5 +683,5 @@
   function init() { document.querySelectorAll("[data-wa-demo]").forEach(mount); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
   // for tests: the built-in flow without the page
-  window.__agendaWaBot = { localBot, numbers, perDay, patientValue, findSlots, parseWhen };
+  window.__agendaWaBot = { localBot, numbers, perDay, patientValue, findSlots, parseWhen, shortMessages };
 })();

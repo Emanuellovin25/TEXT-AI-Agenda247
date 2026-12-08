@@ -22,7 +22,10 @@ Deschide http://localhost:4174. Serverul local (`scripts/dev-server.cjs`) serve�
 
 ## Cine răspunde în demo
 
-1. **Sofía pe Claude Haiku**, când `ANTHROPIC_API_KEY` e setată. Pagina trimite toată conversația la `/api/chat` la fiecare mesaj, iar răspunsul vine în aceeași cerere. Între timp apar bifele albastre și „escribiendo…”. Fiecare paragraf al răspunsului devine o bulă de WhatsApp.
+1. **Sofía pe Claude Haiku**, când `ANTHROPIC_API_KEY` e setată. Pagina trimite toată conversația la `/api/chat` la fiecare mesaj, iar răspunsul vine în aceeași cerere. Între timp apar bifele albastre și „escribiendo…”. Răspunsul vine în bule scurte, ca de la un om:
+   - maximum 30 de caractere pe bulă (`MAX_CHARS`). Sofía are regula în prompt, iar ce trece de 30 îl taie pagina, pe unde ar tăia un om: rând, propoziție, virgulă, apoi cuvinte (niciodată după „a”, „de”, „la”…);
+   - „escribiendo…” înaintea fiecărei bule: 1–2 s înaintea primei (`FIRST_DELAY`), 5–10 s înaintea fiecărei următoare (`NEXT_DELAY`). Toate trei sunt în `assets/wa-demo/wa-demo.js`;
+   - un răspuns de 4–7 bule durează astfel 20–55 s. Bulele încă neafișate rămân în `sessionStorage` și vin și după un reload.
 2. **Flow-ul încorporat**, când cheia lipsește sau `/api` nu există: aceiași pași ca Sofía vocală, cu prețurile clinicii demo. Înțelege răspunsuri simple, nu e un AI. Alegerea se face la primul mesaj și rămâne pentru toată conversația.
 
 ## Sofía (promptul și „workflow-urile”)
