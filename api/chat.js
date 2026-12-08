@@ -74,12 +74,14 @@ function asSeen(msgs) {
   }
   return out;
 }
-// The opening exchange the page plays by itself (assets/wa-demo/wa-demo.js, INTRO). Exactly these two messages, as the
-// start of a conversation with no reply of Sofía's after them yet, need no signature: the page has none for them.
+// The opening the page plays by itself (assets/wa-demo/wa-demo.js, INTRO): Sofía writes first, before the visitor.
+// Exactly this message, as the start of a conversation with no reply of Sofía's after it yet, needs no signature: the
+// page has none for it. Claude gets it as a line of context, not as a turn (its conversation starts with the visitor).
 const INTRO = [
-  { role: "user", text: "Hola, ¿cuánto cuesta una limpieza?" },
-  { role: "assistant", text: "Hola, le atiende Sofía\n\nLa limpieza está desde 50\u00a0€, y este mes, si es nuevo, sale por *35\u00a0€*\n\n¿Es su primera visita o ya es paciente de la clínica?" },
+  { role: "assistant", text: "Hola, le atiende Sofía 👋\n\nEscríbame como si fuera un paciente real que contacta con su clínica" },
 ];
+const opensWithIntro = (msgs) => INTRO.every((m, i) => msgs[i] && msgs[i].role === m.role && msgs[i].text === m.text);
+const INTRO_LINE = `\n\nAl abrir el chat, antes de que el visitante escribiera nada, le escribiste tú: ${INTRO.map((m) => m.text.split(/\n+/).map((t) => `"${t}"`).join(" y ")).join(" ")}. Ya te has presentado: no vuelvas a hacerlo. Desde su primer mensaje es un paciente.`;
 const onlyIntro = (msgs, lastReply) =>
   lastReply === INTRO.length - 1 && INTRO.every((m, i) => msgs[i].role === m.role && msgs[i].text === m.text && !msgs[i].note && msgs[i].seen === undefined);
 const sign = (id, msgs) =>
@@ -172,7 +174,7 @@ function clean(body) {
     if (role === "assistant" && typeof m.seen === "string") msg.seen = m.seen.slice(0, MAX_ASSISTANT_CHARS);
     msgs.push(msg);
   }
-  if (msgs[0].role !== "user" || msgs.at(-1).role !== "user") return "messages";
+  if ((msgs[0].role !== "user" && !opensWithIntro(msgs)) || msgs.at(-1).role !== "user") return "messages";
   return { id, msgs };
 }
 
@@ -200,16 +202,18 @@ module.exports = async function handler(req, res) {
     return send(res, 409, { error: "La conversación no coincide. Empieza de nuevo." });
   }
   const msgs = asSeen(c.msgs);
+  const opened = opensWithIntro(msgs);
 
   const started = Date.now();
   const messages = [
-    // a reply that used tools is preceded by a note of them, so Sofía knows what she already did
-    ...msgs.flatMap((m) => [
+    // a reply that used tools is preceded by a note of them, so Sofía knows what she already did; the opening goes
+    // in the last system line instead, so the conversation starts with the visitor
+    ...(opened ? msgs.slice(INTRO.length) : msgs).flatMap((m) => [
       ...(m.note ? [{ role: "system", content: `Herramientas que usaste para tu siguiente respuesta (el paciente no las ve):\n${m.note}` }] : []),
       ...(m.text ? [{ role: m.role, content: m.text }] : []),
     ]),
     // what changes per request goes after the conversation, so the prompt and tools stay cached
-    { role: "system", content: madridContext() + patientLine(msgs) },
+    { role: "system", content: madridContext() + patientLine(msgs) + (opened ? INTRO_LINE : "") },
   ];
   const texts = [];
   const notes = [];

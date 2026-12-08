@@ -114,6 +114,11 @@
 .wa-send:disabled .ic-send { display: none; } .wa-send:disabled .ic-mic { display: block; width: calc(19 * var(--u)); height: calc(19 * var(--u)); }
 .wa-home { position: absolute; z-index: 3; left: 50%; bottom: calc(7 * var(--u)); width: 36%; height: calc(4.5 * var(--u)); border-radius: 3px; background: #111; transform: translateX(-50%); }
 .wa-screen :focus-visible { outline: 2px solid #0b7a49; outline-offset: 2px; }
+/* after Sofía's opening: the field glows softly while its placeholder types what a patient might send, until the
+   visitor touches it (wa-demo.js, invite) */
+.wa-screen[data-invite] .wa-field { border-color: rgb(37 211 102 / .6); animation: wa-invite 2.2s ease-in-out infinite; }
+.wa-screen[data-invite] .wa-field input::placeholder { color: #54656f; }
+@keyframes wa-invite { 0%, 100% { box-shadow: 0 0 0 0 rgb(37 211 102 / .5); } 65% { box-shadow: 0 0 0 calc(6 * var(--u)) rgb(37 211 102 / 0); } }
 /* the ring goes round the whole pill, not inside it round the text */
 .wa-field:focus-within { border-color: rgb(11 122 73 / .45); }
 .wa-field:has(input:focus-visible) { outline: 2px solid #0b7a49; outline-offset: 1px; }

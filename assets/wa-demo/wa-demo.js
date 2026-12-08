@@ -25,11 +25,11 @@
   "use strict";
   const CFG = window.AGENDA_CONFIG || {};
   const CLINIC = CFG.demoClinic || "Dental Sonrisa";
-  // The opening exchange: it plays by itself once the phone is in view, so the chat never opens empty. The same two
-  // messages, word for word, are INTRO in api/chat.js, which takes them without a signature.
+  // The opening: Sofía writes first, two bubbles, once the phone is in view, so the chat never opens empty and the
+  // visitor sees at once that they are to write. The same message, word for word, is INTRO in api/chat.js, which takes
+  // it without a signature: change it in both.
   const INTRO = [
-    { role: "user", text: "Hola, ¿cuánto cuesta una limpieza?" },
-    { role: "assistant", text: "Hola, le atiende Sofía\n\nLa limpieza está desde 50\u00a0€, y este mes, si es nuevo, sale por *35\u00a0€*\n\n¿Es su primera visita o ya es paciente de la clínica?" },
+    { role: "assistant", text: "Hola, le atiende Sofía 👋\n\nEscríbame como si fuera un paciente real que contacta con su clínica" },
   ];
   const API = "/api/chat";
   const OLD_STORE = "agenda247-wa-demo-v2"; // where earlier versions kept the chat: emptied on load
@@ -51,10 +51,10 @@
     const num = String(CFG.whatsapp || "34663291101").replace(/\D/g, "");
     return `https://wa.me/${num}?text=${encodeURIComponent(text)}`;
   };
-  // WhatsApp formatting: *bold*, line breaks, links
+  // WhatsApp formatting: line breaks, links. No bold: a *word* in asterisks shows plain, without them
   const rich = (text) =>
     esc(text)
-      .replace(/\*([^*\n]+)\*/g, "<b>$1</b>")
+      .replace(/\*([^*\n]+)\*/g, "$1")
       .replace(/\bhttps?:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
 
 
@@ -138,7 +138,7 @@
     { k: /juicio/, name: "muela del juicio", a: "La extracción de una muela del juicio está desde 150 €." },
     { k: /invisible|alineador|invisalign/, name: "ortodoncia invisible", a: "Los alineadores invisibles están desde 3.000 € y se pueden pagar en cuotas mensuales." },
     { k: /bracket|ortodon|aparato/, name: "ortodoncia", a: "La ortodoncia con brackets metálicos está desde 1.800 € el tratamiento, con cuotas desde 60 € al mes. Con alineadores invisibles, desde 3.000 €." },
-    { k: /limpieza|sarro/, name: "limpieza", a: "La limpieza dental está desde 50 €, y este mes los pacientes nuevos la tienen por *35 €*." },
+    { k: /limpieza|sarro/, name: "limpieza", a: "La limpieza dental está desde 50 €, y este mes los pacientes nuevos la tienen por 35 €." },
     { k: /blanque/, name: "blanqueamiento", a: "El blanqueamiento en clínica está desde 250 €, y si se hace también la limpieza tiene un 10 % de descuento." },
     { k: /implante/, name: "implante", a: "Un implante con su corona está desde 1.200 €, y se puede financiar sin intereses hasta en 12 meses." },
     { k: /empaste|caries/, name: "empaste", a: "Un empaste del color del diente está desde 60 €." },
@@ -291,7 +291,7 @@
     const confirmBooking = () => {
       L.step = "confirm";
       const what = L.urgent ? `urgencia por ${L.motive}` : L.nuevo ? `primera visita (${L.motive})` : L.motive;
-      return ask(`Le confirmo: *${L.name}*, ${what}. Teléfono: ${L.phone}. *${slotText(L.slot)}*. ¿Es correcto?`);
+      return ask(`Le confirmo: ${L.name}, ${what}. Teléfono: ${L.phone}. ${slotText(L.slot)}. ¿Es correcto?`);
     };
     const offerSlots = (off, pref) => {
       L.slots = findSlots(off ?? 0, pref, L.urgent);
@@ -341,7 +341,7 @@
           // his own numbers, per month: what not answering in time costs him
           const month = Math.round(L.count * 5) * 4;
           say(`Con ${String(L.count).replace(".", ",")} al día, se le escapan unos ${month} pacientes al mes.`);
-          if (v) say(`A ${euros(v)} cada uno, pierde *${euros(month * v)} al mes*.`);
+          if (v) say(`A ${euros(v)} cada uno, pierde ${euros(month * v)} al mes.`);
           L.step = "o_want";
           return ask("¿Le gustaría recuperarlos?");
         }
@@ -404,7 +404,7 @@
           if (L.motive) { L.step = "nuevo"; return firstVisit(); }
           L.step = "motive"; return ask("¡Claro! ¿Qué le gustaría tratarse?");
         }
-        if (greeting(n)) return ask(`¡Hola! Soy Sofía, de ${CLINIC}. ¿En qué le puedo ayudar?`);
+        if (greeting(n)) return ask(L.met ? "¡Hola! ¿En qué le puedo ayudar?" : `¡Hola! Soy Sofía, de ${CLINIC}. ¿En qué le puedo ayudar?`);
         L.step = "motive";
         return ask("Le ayudo con citas, precios y dudas de la clínica. ¿Qué le gustaría tratarse?");
       }
@@ -519,7 +519,6 @@
     </div>
     <div class="wa-body" role="log" aria-live="polite" aria-label="Conversación de WhatsApp con ${esc(CLINIC)}">
       <div class="wa-day">Hoy</div>
-      <div class="wa-note">Demo: escribe como si fueras un paciente. Pregunta un precio, cuenta qué te duele o pide cita: te contesta Sofía, la asistente virtual de la clínica.</div>
     </div>
     <form class="wa-bar" autocomplete="off">
       ${ICON.plus}
@@ -784,6 +783,7 @@
     function send(text) {
       text = text.replace(/\s+/g, " ").trim();
       if (!text) return;
+      stopInvite();
       lastSent = Date.now();
       if (!sentAt) sentAt = lastSent;
       unlockSound();
@@ -792,41 +792,69 @@
       deliver(text);
     }
 
-    /* The opening exchange (INTRO): the patient's question, "escribiendo…", then Sofía's answer bubble by bubble, a little
-       quicker than a real reply so the hero is alive within seconds. Once per page, when the phone is in view and
-       nobody has written yet. If the visitor starts writing meanwhile, the rest appears at once: the chat then holds the
-       whole exchange, as the server expects it. "Empezar de nuevo" opens an empty chat. */
+    /* The opening (INTRO): "escribiendo…", then Sofía's two bubbles one after the other, a little quicker than a real
+       reply so the hero is alive within seconds; then the field invites the visitor to write. When the phone is in view
+       and nobody has written yet, and again in every new chat ("Empezar de nuevo"). If the visitor starts writing
+       meanwhile, the rest appears at once: the chat then holds the whole opening, as the server expects it. */
     let introUsed = false, introEnd = null;
     function playIntro() {
       if (introUsed || S.msgs.length) return;
       introUsed = true;
-      const conv = S.id, parts = shortMessages(INTRO[1].text), timers = [];
-      let out = false, shown = 0;
+      const conv = S.id, parts = shortMessages(INTRO[0].text), timers = [];
+      let shown = 0;
       const live = () => S.id === conv && introEnd;
-      const showOut = () => { out = true; push({ who: "out", text: INTRO[0].text, at: timeNow() }, true); };
       const showIn = () => { push({ who: "in", text: parts[shown++], at: timeNow() }, true); };
       const done = () => {
         timers.forEach(clearTimeout);
         introEnd = null;
         if (S.id !== conv) return;
         typing(false);
-        if (!out) showOut();
         while (shown < parts.length) showIn();
-        markRead();
         S.hist = INTRO.map((m) => ({ ...m, intro: true }));
+        S.local.met = true;
+        setTimeout(() => { if (S.id === conv && !S.msgs.some((m) => m.who === "out")) invite(); }, 500);
       };
       introEnd = done;
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) return done();
-      let t = 500;
+      let t = 300;
       const at = (ms, fn) => timers.push(setTimeout(() => { if (live()) fn(); }, (t += ms)));
-      at(0, showOut);
-      at(900, markRead);
-      at(400, () => typing(true));
-      parts.forEach((text, i) => at(Math.min(2600, 900 + vis(text) * 30), () => {
-        typing(false); showIn();
+      at(0, () => typing(true));
+      parts.forEach((text, i) => at(i ? Math.min(2400, 700 + vis(text) * 22) : 1100, () => {
+        typing(false); showIn(); sound("in");
         if (i < parts.length - 1) typing(true); else done();
       }));
     }
+
+    /* After the opening the field invites the visitor in: it glows softly (wa-demo.css, [data-invite]) and its
+       placeholder types what a patient might send, until the visitor touches the field or writes. */
+    const EXAMPLES = ["¿Cuánto cuesta una limpieza?", "Me duele una muela", "Quiero pedir cita para el jueves"];
+    let inviting = false, inviteT = 0;
+    function invite() {
+      if (inviting || input.value || document.activeElement === input) return;
+      inviting = true;
+      screen.dataset.invite = "";
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) { input.placeholder = "Escriba aquí como un paciente…"; return; }
+      let ex = 0, i = 0, dir = 1;
+      const step = () => {
+        if (!inviting) return;
+        const text = EXAMPLES[ex];
+        i += dir;
+        input.placeholder = text.slice(0, i);
+        let wait = dir > 0 ? 45 + Math.random() * 70 : 22;
+        if (dir > 0 && i >= text.length) { dir = -1; wait = 1900; }
+        else if (dir < 0 && i <= 0) { dir = 1; ex = (ex + 1) % EXAMPLES.length; wait = 450; }
+        inviteT = setTimeout(step, wait);
+      };
+      inviteT = setTimeout(step, 400);
+    }
+    function stopInvite() {
+      if (!inviting) return;
+      inviting = false;
+      clearTimeout(inviteT);
+      delete screen.dataset.invite;
+      input.placeholder = "Mensaje";
+    }
+    input.addEventListener("focus", stopInvite);
     const endIntro = () => { if (introEnd) introEnd(); };
     if ("IntersectionObserver" in window) {
       const io = new IntersectionObserver((seen) => {
@@ -846,6 +874,7 @@
     });
     input.addEventListener("input", () => {
       endIntro();
+      stopInvite();
       const writing = !!input.value.trim();
       sendBtn.disabled = !writing;
       if (writing) setHeld(true);
@@ -853,7 +882,8 @@
     });
     // a new, empty chat: what was on its way to the old one is dropped (each step checks S.id)
     function startAgain() {
-      introUsed = true; introEnd = null; // the opening exchange plays once; a new chat starts empty
+      introUsed = false; introEnd = null; // the old opening's steps stop (each checks S.id); the new chat gets its own
+      stopInvite();
       sentAt = 0;
       busy = false;
       draining = false;
@@ -862,6 +892,7 @@
       setHeld(false); // after S: what waited for the visitor wakes up in the old chat and stops
       typing(false);
       render();
+      playIntro();
     }
     function onRestart() {
       restart.classList.remove("is-spin"); void restart.offsetWidth; restart.classList.add("is-spin");
