@@ -28,7 +28,7 @@
 */
 window.AGENDA_CONFIG = {
   demoUrl: "/demo",
-  demoClinic: "My Clínica Dental",
+  demoClinic: "Dental Sonrisa",
   whatsapp: "34663291101",
   whatsappText: "Hola, quiero información de Agenda24/7 para mi clínica.",
   email: "hola@agenda247.com",

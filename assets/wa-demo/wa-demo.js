@@ -1,5 +1,5 @@
 /*
-  Agenda24/7 · the WhatsApp demo (an iPhone with the chat of "My Clínica Dental" open)
+  Agenda24/7 · the WhatsApp demo (an iPhone with the chat of "Dental Sonrisa" open)
   ------------------------------------------------------------------------------------
   The visitor writes as a patient; Sofía answers.
 
@@ -20,7 +20,13 @@
 (function () {
   "use strict";
   const CFG = window.AGENDA_CONFIG || {};
-  const CLINIC = CFG.demoClinic || "My Clínica Dental";
+  const CLINIC = CFG.demoClinic || "Dental Sonrisa";
+  // The opening exchange: it plays by itself once the phone is in view, so the chat never opens empty. The same two
+  // messages, word for word, are INTRO in api/chat.js, which takes them without a signature.
+  const INTRO = [
+    { role: "user", text: "Hola, ¿cuánto cuesta una limpieza?" },
+    { role: "assistant", text: "Hola, le atiende Sofía\n\nLa limpieza está desde 50\u00a0€, y este mes, si es nuevo, sale por *35\u00a0€*\n\n¿Es su primera visita o ya es paciente de la clínica?" },
+  ];
   const API = "/api/chat";
   const OLD_STORE = "agenda247-wa-demo-v2"; // where earlier versions kept the chat: emptied on load
   const WAIT_MS = 45000; // no reply from /api/chat after this long: give up on that request
@@ -123,7 +129,7 @@
   }
 
   /* ------------------------------------------------------------ the built-in flow (Sofía, by WhatsApp) */
-  // The demo clinic: the same data as Sofía's voice agent ("Clínica Dental" in Madrid), here as "My Clínica Dental".
+  // The demo clinic: the same data as Sofía's voice agent ("Clínica Dental" in Madrid), here as "Dental Sonrisa".
   const KB = [
     { k: /juicio/, name: "muela del juicio", a: "La extracción de una muela del juicio está desde 150 €." },
     { k: /invisible|alineador|invisalign/, name: "ortodoncia invisible", a: "Los alineadores invisibles están desde 3.000 € y se pueden pagar en cuotas mensuales." },
@@ -569,7 +575,7 @@
     }
     // both "start again" buttons: there is something to start again only once a message is in the chat
     function canRestart(on) { restart.disabled = !on; again.hidden = !on; }
-    function push(m) { S.msgs.push(m); canRestart(true); return bubble(m, true); }
+    function push(m, quiet) { S.msgs.push(m); if (!quiet) canRestart(true); return bubble(m, true); }
     function markRead() {
       S.msgs.forEach((m) => { if (m.who === "out") m.read = true; });
       body.querySelectorAll(".wa-msg--out").forEach((el) => el.classList.add("is-read"));
@@ -748,7 +754,7 @@
       }
       // no key set (or no /api here): the built-in flow, from this message on
       S.mode = "local";
-      const texts = S.hist.filter((m) => m.role === "user").map((m) => m.text).concat(S.pending.splice(0));
+      const texts = S.hist.filter((m) => m.role === "user" && !m.intro).map((m) => m.text).concat(S.pending.splice(0));
       S.hist = [];
       texts.forEach(localReply);
     }
@@ -778,8 +784,52 @@
       deliver(text);
     }
 
+    /* The opening exchange (INTRO): the patient's question, "escribiendo…", then Sofía's answer bubble by bubble, a little
+       quicker than a real reply so the hero is alive within seconds. Once per page, when the phone is in view and
+       nobody has written yet. If the visitor starts writing meanwhile, the rest appears at once: the chat then holds the
+       whole exchange, as the server expects it. "Empezar de nuevo" opens an empty chat. */
+    let introUsed = false, introEnd = null;
+    function playIntro() {
+      if (introUsed || S.msgs.length) return;
+      introUsed = true;
+      const conv = S.id, parts = shortMessages(INTRO[1].text), timers = [];
+      let out = false, shown = 0;
+      const live = () => S.id === conv && introEnd;
+      const showOut = () => { out = true; push({ who: "out", text: INTRO[0].text, at: timeNow() }, true); };
+      const showIn = () => { push({ who: "in", text: parts[shown++], at: timeNow() }, true); };
+      const done = () => {
+        timers.forEach(clearTimeout);
+        introEnd = null;
+        if (S.id !== conv) return;
+        typing(false);
+        if (!out) showOut();
+        while (shown < parts.length) showIn();
+        markRead();
+        S.hist = INTRO.map((m) => ({ ...m, intro: true }));
+      };
+      introEnd = done;
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return done();
+      let t = 500;
+      const at = (ms, fn) => timers.push(setTimeout(() => { if (live()) fn(); }, (t += ms)));
+      at(0, showOut);
+      at(900, markRead);
+      at(400, () => typing(true));
+      parts.forEach((text, i) => at(Math.min(2600, 900 + vis(text) * 30), () => {
+        typing(false); showIn();
+        if (i < parts.length - 1) typing(true); else done();
+      }));
+    }
+    const endIntro = () => { if (introEnd) introEnd(); };
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((seen) => {
+        if (seen.some((e) => e.isIntersecting)) { io.disconnect(); setTimeout(playIntro, 300); }
+      }, { threshold: 0.6 });
+      io.observe(screen);
+    } else setTimeout(playIntro, 800);
+
     form.addEventListener("submit", (e) => {
       e.preventDefault();
+      endIntro();
       const t = input.value;
       input.value = "";
       sendBtn.disabled = true;
@@ -787,6 +837,7 @@
       send(t);
     });
     input.addEventListener("input", () => {
+      endIntro();
       const writing = !!input.value.trim();
       sendBtn.disabled = !writing;
       if (writing) setHeld(true);
@@ -794,6 +845,7 @@
     });
     // a new, empty chat: what was on its way to the old one is dropped (each step checks S.id)
     function startAgain() {
+      introUsed = true; introEnd = null; // the opening exchange plays once; a new chat starts empty
       sentAt = 0;
       busy = false;
       draining = false;

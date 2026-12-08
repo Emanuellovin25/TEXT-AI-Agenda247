@@ -6,8 +6,8 @@
 <title>Agenda24/7: contesta por WhatsApp a cada paciente en menos de un minuto</title>
 <meta name="description" content="Con Agenda24/7, Sofía contesta por WhatsApp a cada paciente que rellena el formulario de tu anuncio o te escribe, en menos de un minuto y a cualquier hora, y le da cita. Pruébala como si fueras un paciente.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Agenda24/7: contesta a cada paciente en menos de un minuto">
-<meta property="og:description" content="Si tardas en contestar, el paciente escribe a otra clínica. Sofía le responde por WhatsApp al momento y le da cita.">
+<meta property="og:title" content="Agenda24/7: deja de perder los pacientes que ya has pagado">
+<meta property="og:description" content="Quien rellena tu formulario escribe a varias clínicas y se queda con la primera que le contesta. Sofía le responde por WhatsApp en menos de un minuto y le da cita.">
 <meta property="og:image" content="share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -63,13 +63,38 @@
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
 <link rel="modulepreload" href="assets/moments/moments.js">
 <link rel="modulepreload" href="assets/moments/lib.js">
-<link rel="modulepreload" href="assets/moments/letters-assemble/moment.js">
 <link rel="modulepreload" href="assets/moments/iris-opens/moment.js">
 <script src="site-config.js" defer></script>
 <script src="assets/wa-demo/wa-demo.js" defer></script>
 <style>
   /* ---------- hero: the words beside the phone with the WhatsApp demo, on the painted ground ---------- */
-  .wa-hero { background: linear-gradient(#9fb5b3, #c9b79a); scroll-margin-top: calc(var(--nav, 64px) + 8px); }
+  /* the phone on the brand's own deep teal, lit from behind: no picture under it, nothing to compete with the chat */
+  .wa-hero { background:
+      radial-gradient(58% 46% at 50% 44%, rgb(120 196 200 / 0.30), rgb(120 196 200 / 0) 70%),
+      radial-gradient(120% 80% at 50% 120%, rgb(2 34 40 / 0.55), rgb(2 34 40 / 0) 60%),
+      linear-gradient(165deg, #0c6873 0%, #06525c 45%, #043c44 100%);
+    scroll-margin-top: calc(var(--nav, 64px) + 8px); }
+  .wa-hero::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1.2px); background-size: 22px 22px;
+    mask-image: radial-gradient(70% 60% at 50% 45%, #000 20%, transparent 75%); }
+  .wa-hero .wa-phone { box-shadow: 0 40px 80px -24px rgb(1 24 28 / 0.65), 0 12px 28px -12px rgb(1 24 28 / 0.5); }
+
+  /* what Sofía works with, under the hero's buttons: the real icons, quiet */
+  .works-with { margin-top: var(--s-8) !important; padding-top: var(--s-5); border-top: 1px solid var(--line); }
+  .works-with__label { display: block; font: 500 13px/1 var(--font-mono); letter-spacing: 0.02em; color: var(--muted); }
+  .works-with ul { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-4); margin: var(--s-4) 0 0; padding: 0; list-style: none; }
+  .works-with li { display: inline-flex; align-items: center; gap: var(--s-2); font-size: 15px; font-weight: 500; color: var(--ink); }
+  .works-with img { width: 20px; height: 20px; flex: none; }
+  @media (max-width: 1023px) { .works-with { margin-top: var(--s-6) !important; } }
+  /* a laptop's short screen: the four icons in one line beside the label (their names stay for screen readers);
+     from 1024 to 1279 the heading takes five lines and leaves no room: the row goes */
+  @media (min-width: 1024px) and (max-height: 859px) {
+    .works-with { display: flex; align-items: center; gap: var(--s-4); margin-top: var(--s-6) !important; padding-top: 0; border-top: 0; }
+    .works-with ul { margin: 0; gap: var(--s-4); }
+    .works-with img { width: 22px; height: 22px; }
+    .works-with__name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  }
+  @media (min-width: 1024px) and (max-width: 1279px) and (max-height: 959px) { .works-with { display: none; } }
   .wa-hero > .wa-stage { position: absolute; inset: 0; z-index: 1; padding: var(--s-5) var(--s-4) var(--s-3); }
   @media (max-width: 1023px) {
     /* the phone is the point of the page: under the words it keeps a phone's height, the hero grows */
@@ -77,18 +102,31 @@
   }
   @media (max-width: 639px) { .hero--split .hero__text .btn-row .btn--secondary { display: none; } }
 
-  #primero { overflow: clip; }   /* the assembling letters start scattered: they never show on the hero's screen */
-  #primero .mo-la__sub { color: var(--ink); }
-  @media (max-width: 639px) { #primero .mo-la__type { font-size: 17vw; } #primero .mo-la__sub { margin-top: var(--s-7); font-size: 19px; } }
-  @media (max-width: 1023px) { main > section#primero { min-height: 100svh; } }   /* the statement: one whole screen, nothing of the next section */
   /* the brand mark: the tooth, beside the name */
   .nav__logo { gap: 10px; }
   .nav__logo img.brand-logo { height: 38px; width: auto; flex: none; filter: drop-shadow(0 2px 6px rgb(30 110 230 / 0.18)); }
   @media (max-width: 639px) { .nav__logo img.brand-logo { height: 32px; } .nav__logo { gap: 8px; } }
   @media (max-width: 339px) { .nav__logo img.brand-logo { display: none; } }
 
-  /* the close: the name across the .wrap, "24/7" a step quieter; the footer's mark alone (the name is right above) */
-  .close__word > span { color: var(--muted); }
+  /* the close: the question and its two buttons in the middle; the name under them as a quiet watermark */
+  .close__head { display: grid; justify-items: center; gap: var(--s-4); text-align: center; }
+  .close__head h2 { max-width: 22ch; }
+  .close__head .t-lead { max-width: 60ch; color: var(--muted); }
+  /* the centred close is taller than the kit's split one: on a wide screen the footer grows past its screen rather than
+     let the name run into the links (the kit does the same below 1280) */
+  @media (min-width: 1280px) {
+    footer.closing { height: auto; min-height: 100svh; display: flex; flex-direction: column; }
+    footer.closing > .wrap { flex: 1 0 auto; height: auto; }
+  }
+  .close__head .btn-row { justify-content: center; margin-top: var(--s-3); }
+  .close__head .btn { height: 52px; padding-inline: var(--s-6); font-size: 17px; }
+  html[data-buttons] .close__head .btn--secondary { background: transparent; border: 1px solid color-mix(in oklab, var(--ink) 35%, transparent); color: var(--ink); text-decoration: none; }
+  html[data-buttons] .close__head .btn--secondary:hover { background: color-mix(in oklab, var(--ink) 10%, transparent); }
+  html[data-buttons] .close__head .btn--secondary::after { display: none; }
+  .close__head .btn img { width: 20px; height: 20px; }
+  @media (max-width: 639px) { .close__head .btn-row { flex-direction: column; align-self: stretch; } .close__head .btn { width: 100%; } }
+  .close__word { color: color-mix(in oklab, var(--ink) 15%, transparent); }
+  .close__word > span { color: color-mix(in oklab, var(--ink) 9%, transparent); }
   /* "Agenda24/7" is ten letters, not the kit's eight: sized to the .wrap's width (about 5.45em wide), room kept under the g */
   .close__word { font-size: calc(min(100vw - 2 * var(--gut), var(--container)) / 5.45); line-height: 1.12; }
   .footer__brand { display: inline-flex; align-items: center; min-height: 44px; }
@@ -105,15 +143,6 @@
   .clock-rows .is-won time { color: #1b7a50; }
   .clock-rows .is-won .rows__name { font-weight: 500; }
   #minuto .frame--photo img { object-position: 45% 50%; }
-
-  /* the pair under the statement: try the demo, then WhatsApp */
-  .cta-pair { display: flex; flex-direction: column; gap: var(--s-3); margin-top: var(--s-6); }
-  .cta-pair > .btn { width: 100%; height: 52px; font-size: 17px; }
-  html[data-buttons] .cta-pair > .btn--secondary { background: var(--bg); border-color: var(--line-strong); padding-inline: var(--s-5); text-decoration: none; }
-  html[data-buttons] .cta-pair > .btn--secondary:hover { background: color-mix(in oklab, var(--bg) 94%, var(--ink)); border-color: color-mix(in oklab, var(--ink) 35%, transparent); }
-  html[data-buttons] .cta-pair > .btn--secondary::after { display: none; }
-  .cta-pair .btn img { width: 20px; height: 20px; }
-  @media (min-width: 640px) { .cta-pair { flex-direction: row; flex-wrap: wrap; } .cta-pair > .btn { width: auto; padding-inline: var(--s-6); } }
 
   /* ---------- the clinic's side: one app window, the patients beside the open conversation (app-frame recipe) ---------- */
   .app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
@@ -194,10 +223,10 @@
 </head>
 <body>
 <!-- type: software: an AI WhatsApp receptionist sold to dental clinics in Spain (es-ES copy).
-     The page is the demo first: the hero is an iPhone with the WhatsApp chat of "My Clínica Dental" open,
-     where the visitor writes as a patient (assets/wa-demo: Sofía on Claude Haiku through /api/chat, or the built-in flow).
-     Then four short sections around one idea: whoever answers first gets the patient.
-     moments: letters-assemble (#primero, the statement) and iris-opens (#como, the dark band)
+     The page is the demo first: the hero is an iPhone with the WhatsApp chat of "Dental Sonrisa" open, where an
+     opening exchange plays once and the visitor goes on as a patient (assets/wa-demo: Sofía on Claude Haiku through
+     /api/chat, or the built-in flow). The copy speaks to one pain: the patients the clinic pays for and loses by answering late.
+     moment: iris-opens (#como, the dark band)
      PLACEHOLDERS (fill in site-config.js): WhatsApp number, email, price, the demo clinic's name -->
 
 <header class="nav nav--centre">
@@ -205,7 +234,7 @@
     <a class="skip-link" href="#top">Saltar al contenido</a>
     <a class="nav__logo" href="#top"><img class="brand-logo" src="assets/img/logo.webp" alt="" width="218" height="192" decoding="async">Agenda24/7</a>
     <nav class="nav__links" aria-label="Principal">
-      <div class="nav__item"><a class="nav__link" href="#primero">Por qué</a></div>
+      <div class="nav__item"><a class="nav__link" href="#minuto">Por qué</a></div>
       <div class="nav__item"><a class="nav__link" href="#como">Cómo funciona</a></div>
       <div class="nav__item"><a class="nav__link" href="#faq">Preguntas</a></div>
     </nav>
@@ -223,14 +252,23 @@
   <section class="hero hero--split" data-enter aria-labelledby="hero-h">
     <div class="wrap"><div class="hero-text grid hero__grid">
       <div class="hero__text span-5">
-        <h1 id="hero-h">Contesta a cada paciente en menos de un minuto</h1>
-        <p class="hero__lead">Pagas anuncios para que te escriban. Si tardas en contestar, ese paciente escribe a otra clínica. Sofía le responde por WhatsApp al momento, las 24 horas, y le da cita.</p>
+        <h1 id="hero-h">Deja de perder los pacientes que ya has pagado</h1>
+        <p class="hero__lead">Quien rellena el formulario de tu anuncio escribe a varias clínicas y se queda con la primera que le contesta. Sofía le responde por WhatsApp en menos de un minuto, a cualquier hora, y le da cita.</p>
         <div class="btn-row">
-          <a class="btn btn--primary" href="#demo">Escríbele ahora<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
-          <a class="btn btn--secondary" href="https://wa.me/34663291101?text=Hola%2C%20quiero%20a%20Sof%C3%ADa%20contestando%20el%20WhatsApp%20de%20mi%20cl%C3%ADnica." data-link="whatsapp" data-wa-text="Hola, quiero a Sofía contestando el WhatsApp de mi clínica.">La quiero para mi clínica</a>
+          <a class="btn btn--primary" href="#demo">Escríbele como un paciente<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+          <a class="btn btn--secondary" href="https://wa.me/34663291101?text=Hola%2C%20quiero%20a%20Sof%C3%ADa%20contestando%20el%20WhatsApp%20de%20mi%20cl%C3%ADnica." data-link="whatsapp" data-wa-text="Hola, quiero a Sofía contestando el WhatsApp de mi clínica.">La quiero en mi clínica</a>
+        </div>
+        <div class="works-with">
+          <span class="works-with__label">Funciona con</span>
+          <ul>
+            <li><img src="assets/icons/whatsapp.svg" data-icon="whatsapp" alt="" width="20" height="20"><span class="works-with__name">WhatsApp</span></li>
+            <li><img src="assets/icons/facebook.svg" data-icon="facebook" alt="" width="20" height="20"><span class="works-with__name">Facebook</span></li>
+            <li><img src="assets/icons/instagram.svg" data-icon="instagram" alt="" width="20" height="20"><span class="works-with__name">Instagram</span></li>
+            <li><img src="assets/icons/google-calendar.svg" data-icon="google-calendar" alt="" width="20" height="20"><span class="works-with__name">Google Calendar</span></li>
+          </ul>
         </div>
       </div>
-      <div class="hero__media wa-hero span-6 start-7" id="demo" data-fx="painterly-landscape" data-fx-seed="7" data-fx-palette='{"bg":"#9fb5b3","accent":"#c9a77c"}' data-fx-params='{"blur":1,"brush":0.35,"slope":0,"hillY":0.3,"horizon":0.62,"calm":0.2,"calmX":0.5,"calmY":0.3}'>
+      <div class="hero__media wa-hero span-6 start-7" id="demo">
         <div class="wa-stage" data-wa-demo>
           <noscript><a class="btn btn--primary" href="https://wa.me/34663291101">Escríbenos por WhatsApp</a></noscript>
         </div>
@@ -238,30 +276,18 @@
     </div></div>
   </section>
 
-  <!-- STATEMENT: letters-assemble (moment 1): the idea of the whole page in four words -->
-  <section class="section" id="primero" data-moment="letters-assemble" aria-labelledby="primero-h">
-    <div class="wrap">
-      <h2 class="mo-la__type" id="primero-h">Quien contesta primero, gana</h2>
-      <p class="mo-la__sub">Quien rellena el formulario de tu anuncio casi nunca escribe solo a tu clínica. Pide información a varias y se queda con la primera que le contesta, aunque no sea la más barata.</p>
-      <div class="cta-pair">
-        <a class="btn btn--primary" href="#demo">Prueba la demo<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
-        <a class="btn btn--secondary" href="https://wa.me/34663291101?text=Hola%2C%20quiero%20una%20demo%20de%20Agenda24%2F7%20para%20mi%20cl%C3%ADnica." data-link="whatsapp" data-wa-text="Hola, quiero una demo de Agenda24/7 para mi clínica."><img src="assets/icons/whatsapp.svg" data-icon="whatsapp" alt="" width="20" height="20">Quiero una demo para mi clínica</a>
-      </div>
-    </div>
-  </section>
-
   <!-- PAIN: split-text-left; a form nobody answers, minute by minute. The photograph is a stand-in for the client's own -->
   <section class="section" id="minuto" aria-labelledby="minuto-h">
     <div class="wrap">
       <div class="grid fill">
         <div class="span-5">
-          <h2 id="minuto-h">Lo que pasa cuando tardas en contestar</h2>
-          <p class="t-lead measure" style="margin-top: var(--s-5)">Estás en el gabinete con un paciente y en recepción no paran de sonar las llamadas. El formulario llega, nadie lo ve, y lo que pagaste por ese anuncio acaba en la agenda de otra clínica.</p>
+          <h2 id="minuto-h">Quien contesta primero se queda el paciente</h2>
+          <p class="t-lead measure" style="margin-top: var(--s-5)">Tú estás en el gabinete y en recepción no paran las llamadas. El formulario de tu anuncio espera; el paciente no. Escribe a otra clínica, y lo que pagaste por él acaba en su agenda.</p>
           <ul class="rows clock-rows" aria-label="Un formulario sin contestar, minuto a minuto">
             <li><time>10:02</time><span class="rows__name">Rellena el formulario de tu anuncio</span></li>
-            <li><time>10:04</time><span class="rows__name">Nadie contesta: escribe a otra clínica</span></li>
+            <li><time>10:04</time><span class="rows__name">Nadie le contesta: escribe a otra clínica</span></li>
             <li><time>10:05</time><span class="rows__name">La otra clínica le contesta y le da cita</span></li>
-            <li class="is-lost"><time>13:30</time><span class="rows__name">Le llamas tú. Ya tiene cita en otra parte.</span></li>
+            <li class="is-lost"><time>13:30</time><span class="rows__name">Por fin le llamas. Ya tiene cita en otra parte.</span></li>
             <li class="is-won"><time>10:02</time><span class="rows__name">Con Sofía: le contesta en segundos y la cita queda en tu agenda.</span></li>
           </ul>
         </div>
@@ -277,8 +303,8 @@
   <section class="section" id="clinica" aria-labelledby="clinica-h">
     <div class="wrap">
       <div class="grid">
-        <div class="span-5"><h2 id="clinica-h">Cada paciente, contestado y con cita</h2></div>
-        <p class="t-lead span-6 start-7">Sofía contesta cada formulario y cada mensaje en cuanto llega. Tú ves a los pacientes del día, qué le ha dicho a cada uno y la cita que le ha dado. <a class="link" href="#demo">Escríbele como un paciente</a></p>
+        <div class="span-5"><h2 id="clinica-h">Ningún formulario se queda sin contestar</h2></div>
+        <p class="t-lead span-6 start-7">Sofía contesta cada formulario y cada mensaje en cuanto llega, con tus precios y tus horarios. Tú solo miras quién ha pedido cita, qué le ha dicho y cuándo viene.</p>
       </div>
       <div class="ui app fill" role="img" aria-label="El panel de Agenda24/7: los pacientes de hoy con su motivo, de dónde llegan y su estado, y la conversación de Sofía con María López, que pregunta el precio de una limpieza y elige cita el jueves a las 17:00." data-ui-pause-host>
         <div class="app__pane app__pane--list">
@@ -379,7 +405,7 @@
     <div class="wrap">
       <div class="grid fill">
         <div class="span-5">
-          <h2 id="como-h">Lista en tres pasos. <span class="muted">Con el WhatsApp de tu clínica.</span></h2>
+          <h2 id="como-h">Lista en tres pasos. <span class="muted">Sin cambiar tu WhatsApp ni tu agenda.</span></h2>
           <ol class="steps-list">
             <li><span><b>Nos pasas tu información.</b> Tratamientos, precios, financiación, horarios y dirección. Sofía contesta solo con eso.</span></li>
             <li><span><b>Conectamos tus anuncios y tu agenda.</b> Los formularios de Facebook, Instagram o tu web, y el calendario donde das las citas.</span></li>
@@ -413,6 +439,10 @@
             <div class="qa__a"><p>Sí. Tus pacientes ven el nombre de tu clínica, como en la demo, y la conversación queda en tu WhatsApp.</p></div>
           </details>
           <details class="qa__item" name="faq">
+            <summary><span class="qa__q">¿Y si ya tengo recepcionista?</span><span class="qa__icon" aria-hidden="true"></span></summary>
+            <div class="qa__a"><p>Sofía no la sustituye: contesta cuando ella no llega, porque atiende a quien tiene delante, está al teléfono o la clínica está cerrada. Por la mañana tu recepcionista se encuentra las citas ya dadas.</p></div>
+          </details>
+          <details class="qa__item" name="faq">
             <summary><span class="qa__q">¿Notarán mis pacientes que Sofía es una IA?</span><span class="qa__icon" aria-hidden="true"></span></summary>
             <div class="qa__a"><p>Escribe como una recepcionista, en español de España y con mensajes cortos. Si alguien se lo pregunta, dice que es la asistente virtual de la clínica; nunca lo niega.</p></div>
           </details>
@@ -438,25 +468,28 @@
 <footer class="footer closing footer--dark ground-inverse" id="contact" aria-labelledby="close-h">
   <div class="wrap">
     <div class="closing__cta close--word">
-      <div class="section-head--split">
-        <div><h2 id="close-h">Escríbele a Sofía como lo haría un paciente</h2><p class="t-lead">Pregúntale un precio o pide cita, y mira cuánto tarda en contestarte.</p></div>
-        <a class="btn btn--primary" href="#demo">Prueba la demo<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      <div class="close__head">
+        <h2 id="close-h">¿Cuántos pacientes has pagado este mes para otra clínica?</h2>
+        <p class="t-lead">Dos formularios sin contestar a la semana son más de cien pacientes al año. Escríbele a Sofía como lo haría uno de ellos y mira cuánto tarda en contestarte.</p>
+        <div class="btn-row">
+          <a class="btn btn--primary" href="#demo">Prueba la demo<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+          <a class="btn btn--secondary" href="https://wa.me/34663291101?text=Hola%2C%20quiero%20a%20Sof%C3%ADa%20contestando%20el%20WhatsApp%20de%20mi%20cl%C3%ADnica." data-link="whatsapp" data-wa-text="Hola, quiero a Sofía contestando el WhatsApp de mi clínica."><img src="assets/icons/whatsapp.svg" data-icon="whatsapp" alt="" width="20" height="20">La quiero en mi clínica</a>
+        </div>
       </div>
       <p class="close__word" aria-hidden="true">Agenda<span>24/7</span></p>
     </div>
     <div class="closing__links">
       <div class="grid">
-        <div class="span-4 stack-4">
+        <div class="span-6 stack-4">
           <a class="footer__brand" href="#top" aria-label="Agenda24/7, volver arriba"><img class="brand-logo" src="assets/img/logo.webp" alt="" width="218" height="192" loading="lazy" decoding="async"></a>
           <p class="footer__lede">Recepcionista de WhatsApp con IA para clínicas dentales en España.</p>
         </div>
         <div class="span-2 footer__col"><h3>Demo</h3><ul><li><a href="#demo">Escríbele a Sofía</a></li><li><a href="/demo">Demo a pantalla completa</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Por qué</h3><ul><li><a href="#primero">Quien contesta primero</a></li><li><a href="#minuto">El minuto que pierdes</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Agenda24/7</h3><ul><li><a href="#clinica">Lo que ves tú</a></li><li><a href="#como">Cómo funciona</a></li><li><a href="#faq">Preguntas</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Agenda24/7</h3><ul><li><a href="#minuto">Por qué</a></li><li><a href="#clinica">Lo que ves tú</a></li><li><a href="#como">Cómo funciona</a></li><li><a href="#faq">Preguntas</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Contacto</h3><ul><li><a href="https://wa.me/34663291101?text=Hola%2C%20quiero%20informaci%C3%B3n%20de%20Agenda24%2F7%20para%20mi%20cl%C3%ADnica." data-link="whatsapp">WhatsApp</a></li><li><a href="tel:+34663291101">+34 663 291 101</a></li><li><a href="mailto:hola@agenda247.com" data-link="email">Correo</a></li></ul></div>
       </div>
       <div class="footer__legal">
-        <span>&copy; 2026 Agenda24/7</span>
+        <span>&copy; 2026 Agenda24/7 · REFLUXE LOIAL SRL</span>
         <nav class="footer__policies" aria-label="Información legal"><a href="/aviso-legal">Aviso legal</a><a href="/privacidad">Privacidad</a><a href="/cookies">Cookies</a></nav>
       </div>
     </div>

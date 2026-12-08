@@ -74,6 +74,14 @@ function asSeen(msgs) {
   }
   return out;
 }
+// The opening exchange the page plays by itself (assets/wa-demo/wa-demo.js, INTRO). Exactly these two messages, as the
+// start of a conversation with no reply of Sofía's after them yet, need no signature: the page has none for them.
+const INTRO = [
+  { role: "user", text: "Hola, ¿cuánto cuesta una limpieza?" },
+  { role: "assistant", text: "Hola, le atiende Sofía\n\nLa limpieza está desde 50\u00a0€, y este mes, si es nuevo, sale por *35\u00a0€*\n\n¿Es su primera visita o ya es paciente de la clínica?" },
+];
+const onlyIntro = (msgs, lastReply) =>
+  lastReply === INTRO.length - 1 && INTRO.every((m, i) => msgs[i].role === m.role && msgs[i].text === m.text && !msgs[i].note && msgs[i].seen === undefined);
 const sign = (id, msgs) =>
   crypto.createHmac("sha256", secret()).update(JSON.stringify([id, msgs.map((m) => [m.role, m.text, m.note || ""])])).digest("base64url");
 function sameSig(a, b) {
@@ -188,7 +196,7 @@ module.exports = async function handler(req, res) {
   }
   // everything up to Sofía's last reply must be what this server signed
   const lastReply = c.msgs.map((m) => m.role).lastIndexOf("assistant");
-  if (lastReply >= 0 && !sameSig(body.sig, sign(id, c.msgs.slice(0, lastReply + 1)))) {
+  if (lastReply >= 0 && !onlyIntro(c.msgs, lastReply) && !sameSig(body.sig, sign(id, c.msgs.slice(0, lastReply + 1)))) {
     return send(res, 409, { error: "La conversación no coincide. Empieza de nuevo." });
   }
   const msgs = asSeen(c.msgs);

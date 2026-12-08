@@ -2,7 +2,7 @@
 // sum and the 15-minute call with the creator of the system. Everything is computed here, on the server,
 // in Madrid time, so the model never does dates or sums itself (the same split as the voice agent).
 //
-// - The clinic is the demo's "My Clínica Dental": its diary is simulated (opening hours plus a fixed pattern
+// - The clinic is the demo's "Dental Sonrisa": its diary is simulated (opening hours plus a fixed pattern
 //   of busy slots), and patient bookings are not stored anywhere.
 // - The call with the creator follows the voice agent's rules (VOICE AI/lib/siteDemo.ts, Spain): today and
 //   the next two days, every 30 minutes, Sunday–Thursday 7:00–21:00, Friday until 15:00, never on Saturday.
@@ -327,7 +327,7 @@ async function reservarLlamada(input, now, ctx) {
 const TOOLS = [
   {
     name: "consultar_agenda",
-    description: "Mira la agenda de My Clínica Dental (citas de 30 minutos, hora de Madrid) y devuelve el primer día con huecos libres a partir del día pedido, con dos horas sugeridas para ofrecer. Si el día pedido está cerrado o lleno, lo dice en dia_pedido y devuelve el siguiente día con hueco. Úsala siempre antes de ofrecer horas.",
+    description: "Mira la agenda de Dental Sonrisa (citas de 30 minutos, hora de Madrid) y devuelve el primer día con huecos libres a partir del día pedido, con dos horas sugeridas para ofrecer. Si el día pedido está cerrado o lleno, lo dice en dia_pedido y devuelve el siguiente día con hueco. Úsala siempre antes de ofrecer horas.",
     input_schema: {
       type: "object",
       properties: {
