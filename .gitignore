@@ -9,3 +9,7 @@ shots/
 node_modules
 .DS_Store
 video/out/
+
+# Keys (local preview reads .env.local)
+.env*
+!.env.example

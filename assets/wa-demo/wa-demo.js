@@ -4,12 +4,12 @@
   The visitor writes as a patient; Sofía answers.
 
   Who answers:
-  - CloseBot, when the site's /api/chat is set up (CLOSEBOT_* and Redis in Vercel, see README.md). The message
-    goes to CloseBot's webhook source; CloseBot sends its reply to /api/closebot-reply, and this page picks it
-    up by asking /api/chat every 1.5 s while a reply is due.
-  - Otherwise (CloseBot not set up yet, or a local preview with no /api), the built-in flow below: the same
-    steps as Sofía's voice agent, written for WhatsApp, with the demo clinic's prices. The choice is made on the
-    first message and kept for the whole conversation.
+  - Sofía on Claude Haiku, through the site's /api/chat (ANTHROPIC_API_KEY in Vercel, see README.md). The page
+    keeps the conversation and sends all of it with every message; the reply comes back in the same request,
+    one WhatsApp bubble per paragraph. While it is on its way: blue ticks, then "escribiendo…".
+  - Otherwise (no key set, or a preview with no /api), the built-in flow below: the same steps as Sofía's
+    voice agent, written for WhatsApp, with the demo clinic's prices. The choice is made on the first message
+    and kept for the whole conversation.
 
   The conversation lives in sessionStorage, so it survives a reload or going from the home page to /demo.
   Mount: any element with data-wa-demo (one per page).
@@ -19,8 +19,8 @@
   const CFG = window.AGENDA_CONFIG || {};
   const CLINIC = CFG.demoClinic || "My Clínica Dental";
   const API = "/api/chat";
-  const STORE = "agenda247-wa-demo-v1";
-  const WAIT_MS = 90000; // no reply from CloseBot after this long: say so
+  const STORE = "agenda247-wa-demo-v2";
+  const WAIT_MS = 45000; // no reply from /api/chat after this long: give up on that request
 
   /* ------------------------------------------------------------ helpers */
   const norm = (s) => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
@@ -410,11 +410,16 @@
     tick(); setInterval(tick, 15000);
 
     let S = load();
-    let typingEl = null, waitTimer = 0, pollTimer = 0, pollUntil = 0, sentAt = 0, inQueue = Promise.resolve();
+    let typingEl = null, sentAt = 0, busy = false, inQueue = Promise.resolve();
 
     function load() {
-      try { const s = JSON.parse(sessionStorage.getItem(STORE)); if (s && s.id && Array.isArray(s.msgs)) return s; } catch {}
-      return { id: newId(), mode: null, msgs: [], next: 0, local: { step: "open", phase: "patient" }, speed: null };
+      try { const s = JSON.parse(sessionStorage.getItem(STORE)); if (s && s.id && Array.isArray(s.msgs) && Array.isArray(s.hist)) return s; } catch {}
+      return fresh();
+    }
+    // hist: the conversation as Claude sees it ({ role, text }); sig: the server's signature of it;
+    // pending: what the visitor wrote while Sofía was still answering (sent with the next request)
+    function fresh() {
+      return { id: newId(), mode: null, msgs: [], hist: [], sig: "", pending: [], local: { step: "open", phase: "patient" }, speed: null };
     }
     const save = () => { try { sessionStorage.setItem(STORE, JSON.stringify(S)); } catch {} };
 
@@ -476,16 +481,15 @@
         typing(true);
         setTimeout(() => {
           typing(false);
-          clearTimeout(waitTimer);
           arrived();
           push({ who: "in", text: m.text, cta: m.cta, at: timeNow() });
+          if (busy) typing(true); // another reply is still on its way
           done();
         }, delay);
       }));
     }
     function error(text) {
       typing(false);
-      clearTimeout(waitTimer);
       const el = document.createElement("div");
       el.className = "wa-msg wa-msg--err";
       el.textContent = text;
@@ -493,51 +497,69 @@
       body.scrollTop = body.scrollHeight;
     }
 
-    /* CloseBot: ask /api/chat for the replies while one is due */
-    function listen(ms) {
-      pollUntil = Math.max(pollUntil, Date.now() + ms);
-      if (!pollTimer) pollTimer = setTimeout(poll, 1200);
-    }
-    async function poll() {
-      pollTimer = 0;
-      try {
-        const r = await fetch(`${API}?contactId=${encodeURIComponent(S.id)}&from=${S.next}`, { cache: "no-store" });
-        const j = await r.json();
-        if (Array.isArray(j.messages) && j.messages.length) {
-          S.next = j.next; save();
-          j.messages.forEach((m, i) => incoming({ text: String(m.text || "") }, i ? 900 : 350));
-          pollUntil = Math.max(pollUntil, Date.now() + 45000); // CloseBot may send a second message
-        }
-      } catch {}
-      if (Date.now() < pollUntil && !document.hidden) pollTimer = setTimeout(poll, 1500);
-    }
-    document.addEventListener("visibilitychange", () => { if (!document.hidden && S.mode === "closebot") listen(20000); });
+    /* Sofía on Claude: /api/chat answers in the same request */
+    const CALL_CTA = { label: "Escribirnos por WhatsApp", href: waLink("Hola, acabo de reservar la llamada de 15 minutos en la demo de WhatsApp de Sofía.") };
 
-    async function deliver(text) {
-      if (S.mode !== "local") {
-        let r = null, j = {};
-        try {
-          r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contactId: S.id, message: text }) });
-          j = await r.json().catch(() => ({}));
-        } catch {}
-        if (r && r.ok && j.ok) {
-          S.mode = "closebot"; save();
-          setTimeout(() => { markRead(); typing(true); }, 700);
-          clearTimeout(waitTimer);
-          waitTimer = setTimeout(() => error("Sofía no ha contestado. Prueba a escribir otra vez."), WAIT_MS);
-          listen(WAIT_MS);
-          return;
-        }
-        if (S.mode === "closebot") {
-          error(r && r.status === 429 ? "Has llegado al límite de mensajes de esta demo." : "No se ha podido enviar el mensaje. Inténtalo de nuevo.");
-          return;
-        }
-        S.mode = "local"; save(); // CloseBot not set up (or no /api here): the built-in flow
+    async function ask() {
+      const conv = S.id;
+      busy = true;
+      S.hist.push(...S.pending.splice(0).map((text) => ({ role: "user", text })));
+      save();
+      const readT = setTimeout(markRead, 600);
+      const typeT = setTimeout(() => typing(true), 1100);
+      let r = null, j = {};
+      try {
+        r = await fetch(API, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: S.id, messages: S.hist, sig: S.sig }),
+          signal: AbortSignal.timeout ? AbortSignal.timeout(WAIT_MS) : undefined,
+        });
+        j = await r.json().catch(() => ({}));
+      } catch {}
+      clearTimeout(readT); clearTimeout(typeT);
+      busy = false;
+      if (S.id !== conv) return; // "Empezar de nuevo" while it was on its way
+
+      if (r && r.ok && j.ok && typeof j.text === "string") {
+        S.mode = "ai";
+        S.hist.push(j.note ? { role: "assistant", text: j.text, note: j.note } : { role: "assistant", text: j.text });
+        S.sig = j.sig || "";
+        save();
+        markRead();
+        const parts = j.text.split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean);
+        parts.forEach((text, i) => {
+          const cta = j.cta && i === parts.length - 1 ? CALL_CTA : undefined;
+          incoming({ text, cta }, i ? 650 + Math.min(1500, text.length * 14) : 200);
+        });
+        if (S.pending.length) ask(); // the visitor wrote again meanwhile
+        return;
       }
+      if (S.mode === "ai") {
+        typing(false);
+        error((j && j.error) || "No se ha podido enviar el mensaje. Inténtalo de nuevo.");
+        return; // what was sent stays in hist and goes again with the next message
+      }
+      // no key set (or no /api here): the built-in flow, from this message on
+      S.mode = "local";
+      const texts = S.hist.filter((m) => m.role === "user").map((m) => m.text).concat(S.pending.splice(0));
+      S.hist = [];
+      save();
+      texts.forEach(localReply);
+    }
+
+    function localReply(text) {
       const replies = localBot(S.local, text).map((x) => (typeof x === "string" ? { text: x } : x));
       save();
       setTimeout(markRead, 500);
       replies.forEach((m, i) => incoming(m, (i ? 700 : 1100) + Math.min(1800, m.text.length * (i ? 10 : 16))));
+    }
+
+    function deliver(text) {
+      if (S.mode === "local") return localReply(text);
+      S.pending.push(text);
+      save();
+      if (!busy) ask();
     }
 
     function send(text) {
@@ -557,9 +579,10 @@
     });
     input.addEventListener("input", () => { sendBtn.disabled = !input.value.trim(); });
     restart.addEventListener("click", () => {
-      clearTimeout(waitTimer); clearTimeout(pollTimer); pollTimer = 0; pollUntil = 0; sentAt = 0;
+      sentAt = 0;
       inQueue = Promise.resolve();
-      S = { id: newId(), mode: null, msgs: [], next: 0, local: { step: "open", phase: "patient" }, speed: null };
+      typing(false);
+      S = fresh();
       save(); render();
       input.focus({ preventScroll: true });
     });
@@ -567,7 +590,8 @@
     document.querySelectorAll('a[href="#demo"]').forEach((a) => a.addEventListener("click", () => setTimeout(() => input.focus({ preventScroll: true }), 450)));
 
     render();
-    if (S.mode === "closebot") listen(15000);
+    // reloaded while a reply was on its way: ask again
+    if (S.mode !== "local" && (S.pending.length || S.hist.at(-1)?.role === "user")) { sentAt = Date.now(); ask(); }
   }
 
   function init() { document.querySelectorAll("[data-wa-demo]").forEach(mount); }

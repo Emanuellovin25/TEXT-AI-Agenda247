@@ -1,55 +1,191 @@
-// /api/chat · the WhatsApp demo ↔ CloseBot
+// /api/chat · the WhatsApp demo ↔ Sofía on Claude Haiku
 //
-// POST { contactId, message }      → the message goes to CloseBot's webhook source. { ok: true }
-// GET  ?contactId=…&from=N          → CloseBot's replies from the N-th on: { messages: [{ text, at }], next }
+// POST { id, messages: [{ role: "user" | "assistant", text, note? }], sig }
+//   → { ok: true, text, note, sig, cta }
+//   `text` is Sofía's reply (one WhatsApp bubble per paragraph); the page adds it to `messages` as
+//   { role: "assistant", text, note } and sends `sig` back with the next message. `note` lists the tools
+//   Sofía used for that reply (not shown): with it she knows next time that the appointment is already booked.
 //
-// Not set up yet (see _closebot.js): { configured: false }, and the page answers with its built-in flow.
+// The conversation lives in the page (sessionStorage), not here. `sig` is an HMAC of the conversation so
+// far, so the page can't send replies Sofía never wrote. Without ANTHROPIC_API_KEY: { configured: false },
+// and the page answers with its built-in flow.
 //
-// What CloseBot receives (map it in the source's "Message Map": contactIdPath = contactId, bodyPath = message):
-//   { "contactId": "…", "message": "…", "name": "Paciente (demo web)", "channel": "web-demo", "sentAt": "ISO date" }
+// Sofía's prompt is in _prompt.js, her tools (diary, booking, lost patients, call with the creator) in _tools.js.
 
-const { MAX_MESSAGES, TTL, env, configured, redis, validId, repliesKey, countKey, readBody, send } = require("./_closebot");
+const crypto = require("node:crypto");
+const { Anthropic } = require("@anthropic-ai/sdk");
+const PROMPT = require("./_prompt");
+const { TOOLS, runTool, madridContext } = require("./_tools");
+
+const MODEL = "claude-haiku-5-5";
+// a chat that has to answer fast; the flow is in the prompt and the tools (CHAT_EFFORT=medium to compare)
+const EFFORT = ["low", "medium", "high"].includes(process.env.CHAT_EFFORT) ? process.env.CHAT_EFFORT : "low";
+const MAX_TOKENS = 2048;       // replies are one to three sentences; thinking counts toward this too
+const MAX_STEPS = 6;           // model calls per reply (each tool round is one more)
+const MAX_USER_MESSAGES = 30;  // per conversation
+const MAX_USER_CHARS = 500;
+const MAX_ASSISTANT_CHARS = 3000;
+const MAX_NOTE_CHARS = 2000;
+const RATE = { windowMs: 10 * 60 * 1000, max: 60 }; // requests per IP (per server instance, best effort)
+const FALLBACK = "Perdone, no le he entendido bien, ¿me lo explica de otra forma?";
+
+let client = null;
+const anthropic = () => (client ??= new Anthropic({ timeout: 30_000, maxRetries: 1 }));
+
+/* ------------------------------------------------------------ helpers */
+
+function send(res, status, obj) {
+  res.statusCode = status;
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
+  res.end(JSON.stringify(obj));
+}
+
+async function readBody(req) {
+  if (req.body && typeof req.body === "object") return req.body;
+  if (typeof req.body === "string") return JSON.parse(req.body || "{}");
+  let raw = "";
+  for await (const chunk of req) {
+    raw += chunk;
+    if (raw.length > 100_000) throw new Error("too large");
+  }
+  return JSON.parse(raw || "{}");
+}
+
+const secret = () =>
+  process.env.CHAT_SECRET ||
+  crypto.createHash("sha256").update(`agenda247-wa-demo|${process.env.ANTHROPIC_API_KEY}`).digest();
+const sign = (id, msgs) =>
+  crypto.createHmac("sha256", secret()).update(JSON.stringify([id, msgs.map((m) => [m.role, m.text, m.note || ""])])).digest("base64url");
+function sameSig(a, b) {
+  const x = Buffer.from(String(a || "")), y = Buffer.from(String(b || ""));
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
+
+const hits = new Map();
+function limited(ip) {
+  const now = Date.now();
+  if (hits.size > 5000) hits.clear();
+  const list = (hits.get(ip) || []).filter((t) => now - t < RATE.windowMs);
+  list.push(now);
+  hits.set(ip, list);
+  return list.length > RATE.max;
+}
+
+/** The conversation as the page sends it, checked. Returns the messages or an error string. */
+function clean(body) {
+  const id = String(body.id || "");
+  if (!/^[\w-]{8,64}$/.test(id)) return "id";
+  if (!Array.isArray(body.messages) || !body.messages.length || body.messages.length > MAX_USER_MESSAGES * 2 + 2) return "messages";
+  const msgs = [];
+  for (const m of body.messages) {
+    const role = m && m.role;
+    const text = typeof m?.text === "string" ? m.text.trim() : "";
+    if ((role !== "user" && role !== "assistant") || !text) return "messages";
+    if (text.length > (role === "user" ? MAX_USER_CHARS : MAX_ASSISTANT_CHARS)) return "messages";
+    const note = role === "assistant" && typeof m.note === "string" ? m.note.slice(0, MAX_NOTE_CHARS) : "";
+    msgs.push(note ? { role, text, note } : { role, text });
+  }
+  if (msgs[0].role !== "user" || msgs.at(-1).role !== "user") return "messages";
+  return { id, msgs };
+}
+
+/* ------------------------------------------------------------ the handler */
 
 module.exports = async function handler(req, res) {
-  if (!configured()) return send(res, 200, { configured: false });
+  if (!process.env.ANTHROPIC_API_KEY) return send(res, 200, { configured: false });
+  if (req.method !== "POST") return send(res, 405, { error: "POST" });
+
+  const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].trim();
+  if (limited(ip)) return send(res, 429, { error: "Demasiados mensajes. Espera unos minutos." });
+
+  let body;
+  try { body = await readBody(req); } catch { return send(res, 400, { error: "JSON" }); }
+  const c = clean(body);
+  if (typeof c === "string") return send(res, 400, { error: c });
+  const { id, msgs } = c;
+
+  if (msgs.filter((m) => m.role === "user").length > MAX_USER_MESSAGES) {
+    return send(res, 429, { error: "Has llegado al límite de mensajes de esta demo." });
+  }
+  // everything up to Sofía's last reply must be what this server signed
+  const lastReply = msgs.map((m) => m.role).lastIndexOf("assistant");
+  if (lastReply >= 0 && !sameSig(body.sig, sign(id, msgs.slice(0, lastReply + 1)))) {
+    return send(res, 409, { error: "La conversación no coincide. Empieza de nuevo." });
+  }
+
+  const started = Date.now();
+  const messages = [
+    // a reply that used tools is preceded by a note of them, so Sofía knows what she already did
+    ...msgs.flatMap((m) => [
+      ...(m.note ? [{ role: "system", content: `Herramientas que usaste para tu siguiente respuesta (el paciente no las ve):\n${m.note}` }] : []),
+      { role: m.role, content: m.text },
+    ]),
+    // what changes per request goes after the conversation, so the prompt and tools stay cached
+    { role: "system", content: madridContext() },
+  ];
+  const texts = [];
+  const notes = [];
+  const usage = { input: 0, cacheRead: 0, cacheWrite: 0, output: 0, steps: 0 };
+  let cta = false;
+  let refused = false;
 
   try {
-    if (req.method === "GET") {
-      const url = new URL(req.url, "http://x");
-      const id = url.searchParams.get("contactId");
-      const from = Math.max(0, parseInt(url.searchParams.get("from"), 10) || 0);
-      if (!validId(id)) return send(res, 400, { error: "contactId" });
-      const [items] = await redis([["LRANGE", repliesKey(id), String(from), "-1"]]);
-      const messages = (items || []).map((s) => { try { return JSON.parse(s); } catch { return { text: String(s) }; } });
-      return send(res, 200, { messages, next: from + messages.length });
-    }
-
-    if (req.method === "POST") {
-      const body = await readBody(req);
-      const id = body.contactId;
-      const message = typeof body.message === "string" ? body.message.replace(/\s+/g, " ").trim().slice(0, 500) : "";
-      if (!validId(id) || !message) return send(res, 400, { error: "contactId y message son obligatorios" });
-
-      const [count] = await redis([["INCR", countKey(id)], ["EXPIRE", countKey(id), String(TTL)]]);
-      if (count > MAX_MESSAGES) return send(res, 429, { error: "Límite de mensajes de la demo" });
-
-      const base = (env("CLOSEBOT_API_BASE") || "https://api.closebot.com").replace(/\/$/, "");
-      const r = await fetch(`${base}/webhook/event/${encodeURIComponent(env("CLOSEBOT_SOURCE_ID"))}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-CB-KEY": env("CLOSEBOT_API_KEY") },
-        body: JSON.stringify({ contactId: id, message, name: "Paciente (demo web)", channel: "web-demo", sentAt: new Date().toISOString() }),
+    for (let step = 0; step < MAX_STEPS; step++) {
+      const response = await anthropic().messages.create({
+        model: MODEL,
+        max_tokens: MAX_TOKENS,
+        system: [{ type: "text", text: PROMPT, cache_control: { type: "ephemeral" } }],
+        tools: TOOLS,
+        output_config: { effort: EFFORT },
+        messages,
       });
-      if (!r.ok) {
-        console.error("CloseBot", r.status, (await r.text()).slice(0, 300));
-        return send(res, 502, { error: "CloseBot no ha aceptado el mensaje" });
-      }
-      return send(res, 200, { ok: true });
-    }
+      usage.steps++;
+      usage.input += response.usage.input_tokens || 0;
+      usage.cacheRead += response.usage.cache_read_input_tokens || 0;
+      usage.cacheWrite += response.usage.cache_creation_input_tokens || 0;
+      usage.output += response.usage.output_tokens || 0;
 
-    res.setHeader("Allow", "GET, POST");
-    return send(res, 405, { error: "Método no permitido" });
+      if (response.stop_reason === "refusal") { refused = true; break; }
+      for (const b of response.content) if (b.type === "text" && b.text.trim()) texts.push(b.text.trim());
+      if (response.stop_reason !== "tool_use") break;
+
+      // run the tools and send the results back (thinking blocks included, unchanged)
+      messages.push({ role: "assistant", content: response.content });
+      const calls = response.content.filter((b) => b.type === "tool_use");
+      const results = await Promise.all(
+        calls.map(async (call) => {
+          const { result, isError } = await runTool(call.name, call.input, { id, history: msgs });
+          if (call.name === "reservar_llamada" && result.ok) cta = true;
+          notes.push(`${call.name}(${JSON.stringify(call.input)}) → ${JSON.stringify(result)}`.slice(0, 400));
+          return { type: "tool_result", tool_use_id: call.id, content: JSON.stringify(result), ...(isError ? { is_error: true } : {}) };
+        })
+      );
+      messages.push({ role: "user", content: results });
+    }
   } catch (e) {
-    console.error(e);
-    return send(res, 500, { error: "Error del servidor" });
+    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) {
+      console.error("[chat] Anthropic key:", e.status, e.message);
+      return send(res, 500, { error: "Sofía no está disponible ahora mismo." });
+    }
+    if (e instanceof Anthropic.RateLimitError || (e instanceof Anthropic.APIError && e.status >= 500)) {
+      console.error("[chat] busy:", e.status, e.message);
+      return send(res, 503, { error: "Sofía está muy ocupada. Escribe otra vez en unos segundos." });
+    }
+    if (e instanceof Anthropic.APIError) {
+      console.error("[chat] API error:", e.status, e.message);
+      return send(res, 502, { error: "No se ha podido contestar. Inténtalo de nuevo." });
+    }
+    console.error("[chat]", e);
+    return send(res, 500, { error: "No se ha podido contestar. Inténtalo de nuevo." });
   }
+
+  let text = refused ? "" : texts.join("\n\n").replace(/\n{3,}/g, "\n\n").trim();
+  if (!text) text = FALLBACK;
+  if (text.length > MAX_ASSISTANT_CHARS) text = text.slice(0, MAX_ASSISTANT_CHARS - 1).trim() + "…";
+
+  const note = notes.join("\n").slice(0, MAX_NOTE_CHARS);
+  const history = [...msgs, note ? { role: "assistant", text, note } : { role: "assistant", text }];
+  console.log("[chat]", JSON.stringify({ id: id.slice(0, 8), turn: history.filter((m) => m.role === "user").length, ms: Date.now() - started, effort: EFFORT, ...usage, tools: notes.map((n) => n.split("(")[0]), refused }));
+  return send(res, 200, { ok: true, text, ...(note ? { note } : {}), sig: sign(id, history), cta });
 };

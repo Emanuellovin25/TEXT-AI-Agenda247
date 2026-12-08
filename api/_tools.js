@@ -1,0 +1,417 @@
+// Sofía's tools for the WhatsApp demo: the demo clinic's diary, the patient booking, the lost-patients
+// sum and the 15-minute call with the creator of the system. Everything is computed here, on the server,
+// in Madrid time, so the model never does dates or sums itself (the same split as the voice agent).
+//
+// - The clinic is the demo's "My Clínica Dental": its diary is simulated (opening hours plus a fixed pattern
+//   of busy slots), and patient bookings are not stored anywhere.
+// - The call with the creator follows the voice agent's rules (VOICE AI/lib/siteDemo.ts, Spain): today and
+//   the next two days, every 30 minutes, Sunday–Thursday 7:00–21:00, Friday until 15:00, never on Saturday.
+//   The booked call goes to LEAD_WEBHOOK_URL when it is set (Make, Zapier, n8n, a GoHighLevel inbound
+//   webhook…), and always to the function's log.
+
+const TZ = "Europe/Madrid";
+const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const pad = (n) => String(n).padStart(2, "0");
+const hm = (mins) => `${pad(Math.floor(mins / 60))}:${pad(mins % 60)}`;
+const euros = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " €";
+
+/* ------------------------------------------------------------ Madrid time */
+
+/** The wall clock in Madrid at a given moment. */
+function wall(at) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", weekday: "short", hourCycle: "h23",
+  }).formatToParts(at);
+  const g = (t) => parts.find((p) => p.type === t)?.value ?? "";
+  return {
+    y: Number(g("year")), m: Number(g("month")), d: Number(g("day")),
+    h: Number(g("hour")), min: Number(g("minute")),
+    wd: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(g("weekday")),
+  };
+}
+
+/** The moment (UTC) of a Madrid wall-clock time (summer time included). */
+function zoned(day, mins) {
+  const naive = Date.UTC(day.y, day.m - 1, day.d, 0, mins);
+  let t = naive;
+  for (let i = 0; i < 2; i++) {
+    const w = wall(new Date(t));
+    t += naive - Date.UTC(w.y, w.m - 1, w.d, w.h, w.min);
+  }
+  return new Date(t);
+}
+
+/** "2026-12-09T17:00:00+01:00" */
+function iso(day, mins) {
+  const at = zoned(day, mins);
+  const off = Math.round((Date.UTC(day.y, day.m - 1, day.d, 0, mins) - at.getTime()) / 60000);
+  const sign = off < 0 ? "-" : "+";
+  return `${day.y}-${pad(day.m)}-${pad(day.d)}T${hm(mins)}:00${sign}${hm(Math.abs(off))}`;
+}
+
+const ymd = (day) => `${day.y}-${pad(day.m)}-${pad(day.d)}`;
+const weekday = (day) => new Date(Date.UTC(day.y, day.m - 1, day.d)).getUTCDay();
+function addDays(day, n) {
+  const b = new Date(Date.UTC(day.y, day.m - 1, day.d + n));
+  return { y: b.getUTCFullYear(), m: b.getUTCMonth() + 1, d: b.getUTCDate() };
+}
+function parseDay(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || "").trim());
+  if (!m) return null;
+  const day = { y: +m[1], m: +m[2], d: +m[3] };
+  return ymd(addDays(day, 0)) === ymd(day) ? day : null; // rejects 2026-02-31
+}
+function parseTime(s) {
+  const m = /^(\d{1,2})[:.h](\d{2})$/.exec(String(s || "").trim());
+  if (!m || +m[1] > 23 || +m[2] > 59) return null;
+  return +m[1] * 60 + +m[2];
+}
+const daysBetween = (a, b) => Math.round((Date.UTC(b.y, b.m - 1, b.d) - Date.UTC(a.y, a.m - 1, a.d)) / 86400000);
+
+/** "hoy lunes 8 de diciembre", "mañana martes 9 de diciembre", "jueves 11 de diciembre" */
+function dayLabel(day, today) {
+  const n = daysBetween(today, day);
+  const pre = n === 0 ? "hoy " : n === 1 ? "mañana " : "";
+  return `${pre}${DIAS[weekday(day)]} ${day.d} de ${MESES[day.m - 1]}`;
+}
+
+/** The system message sent with every request: Madrid's date and time and the dates of the next days. */
+function madridContext(now = new Date()) {
+  const w = wall(now);
+  const today = { y: w.y, m: w.m, d: w.d };
+  const next = [];
+  for (let i = 0; i < 8; i++) {
+    const day = addDays(today, i);
+    const pre = i === 0 ? "hoy " : i === 1 ? "mañana " : "";
+    next.push(`${pre}${DIAS[weekday(day)]} ${day.d} (${ymd(day)})`);
+  }
+  return `Ahora en Madrid: ${DIAS[w.wd]} ${w.d} de ${MESES[w.m - 1]} de ${w.y}, ${hm(w.h * 60 + w.min)}. Próximos días: ${next.join(", ")}.`;
+}
+
+/* ------------------------------------------------------------ the demo clinic's diary */
+
+const APPT = 30;          // minutes per appointment
+const CLINIC_NOTICE = 60; // no appointment that starts sooner than this from now
+const BUSY_SHARE = 45;    // about this % of the slots are taken, always the same ones
+
+/** Opening hours in minutes, or null when closed: Monday–Friday 9–21, Saturday 10–14, Sunday closed. */
+function clinicHours(day) {
+  const wd = weekday(day);
+  if (wd === 0) return null;
+  return wd === 6 ? [600, 840] : [540, 1260];
+}
+function busy(day, mins) {
+  let h = 2166136261; // FNV-1a: a fixed, realistic-looking pattern of taken slots
+  for (const c of `${ymd(day)} ${hm(mins)}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return (h >>> 0) % 100 < BUSY_SHARE;
+}
+const inFranja = (mins, franja) => (franja === "manana" ? mins < 840 : franja === "tarde" ? mins >= 840 : true);
+
+/** The free slots of one day ({ open: false } when the clinic is closed). */
+function freeSlots(day, now, franja) {
+  const hours = clinicHours(day);
+  if (!hours) return { open: false, slots: [] };
+  const earliest = now.getTime() + CLINIC_NOTICE * 60000;
+  const slots = [];
+  for (let t = hours[0]; t + APPT <= hours[1]; t += APPT) {
+    if (zoned(day, t).getTime() < earliest || busy(day, t) || !inFranja(t, franja)) continue;
+    slots.push(t);
+  }
+  return { open: true, slots };
+}
+
+/** Two slots to offer: the earliest ones when it is urgent, otherwise one morning and one afternoon (or two spaced out). */
+function suggest(slots, franja, urgent) {
+  if (slots.length <= 2 || urgent) return slots.slice(0, 2);
+  const first = slots[0];
+  if (franja === "cualquiera") {
+    const pm = slots.find((t) => t >= 960);
+    if (first < 840 && pm) return [first, pm];
+  }
+  return [first, slots.find((t) => t >= first + 90) ?? slots[1]];
+}
+
+function normFranja(f) {
+  const s = String(f || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  return s.startsWith("man") ? "manana" : s.startsWith("tar") ? "tarde" : "cualquiera";
+}
+
+function consultarAgenda(input, now) {
+  const w = wall(now);
+  const today = { y: w.y, m: w.m, d: w.d };
+  const urgent = input.urgente === true;
+  const franja = urgent ? "cualquiera" : normFranja(input.franja);
+  let start = today;
+  let pedido = null;
+  const asked = urgent ? null : parseDay(input.fecha);
+  if (input.fecha && !urgent && !asked) return { error: "fecha debe ir en formato AAAA-MM-DD" };
+  if (asked) {
+    if (daysBetween(today, asked) < 0) pedido = { fecha: ymd(asked), disponible: false, motivo: "esa fecha ya ha pasado" };
+    else if (daysBetween(today, asked) > 120) pedido = { fecha: ymd(asked), disponible: false, motivo: "la agenda solo está abierta para los próximos cuatro meses" };
+    else start = asked;
+  }
+  for (let i = 0; i < 30; i++) {
+    const day = addDays(start, i);
+    const { open, slots } = freeSlots(day, now, franja);
+    if (!slots.length) {
+      if (i === 0 && asked && !pedido) {
+        pedido = { fecha: ymd(day), dia: dayLabel(day, today), disponible: false, motivo: !open ? "ese día la clínica está cerrada" : franja === "cualquiera" ? "ese día ya no queda ningún hueco" : `ese día ya no queda hueco por la ${franja === "manana" ? "mañana" : "tarde"}` };
+      }
+      continue;
+    }
+    return {
+      ...(pedido ? { dia_pedido: pedido } : {}),
+      dia: dayLabel(day, today),
+      fecha: ymd(day),
+      franja: franja === "manana" ? "mañana" : franja,
+      sugeridos: suggest(slots, franja, urgent).map(hm),
+      otros_huecos_libres: slots.slice(0, 12).map(hm),
+    };
+  }
+  return { ...(pedido ? { dia_pedido: pedido } : {}), error: "no hay huecos libres en los próximos 30 días" };
+}
+
+function reservarCita(input, now) {
+  const day = parseDay(input.fecha);
+  const t = parseTime(input.hora);
+  if (!day || t == null) return { ok: false, motivo: "fecha (AAAA-MM-DD) y hora (HH:MM) son obligatorias" };
+  if (!String(input.paciente || "").trim()) return { ok: false, motivo: "falta el nombre del paciente" };
+  const { slots } = freeSlots(day, now, "cualquiera");
+  if (!slots.includes(t)) {
+    const alt = consultarAgenda({ fecha: ymd(day), franja: t < 840 ? "manana" : "tarde" }, now);
+    return { ok: false, motivo: "esa hora no está libre", alternativas: alt.error ? null : { dia: alt.dia, fecha: alt.fecha, horas: alt.sugeridos } };
+  }
+  const today = (({ y, m, d }) => ({ y, m, d }))(wall(now));
+  // the demo clinic has no real diary: the booking is confirmed but not stored
+  return { ok: true, estado: "cita reservada", dia: dayLabel(day, today), hora: hm(t), duracion_minutos: APPT };
+}
+
+/* ------------------------------------------------------------ lost patients */
+
+function num(v) {
+  if (typeof v === "number") return Number.isFinite(v) && v > 0 ? v : null;
+  const n = Number(String(v ?? "").replace(/\./g, "").replace(",", ".").replace(/[^\d.]/g, ""));
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/** Patients a day × 5 working days = a week; × 4 weeks = a month; × the value of a patient. */
+function lossEstimate(perDay, value) {
+  const semana = Math.round(perDay * 5);
+  const mes = semana * 4;
+  const out = { pacientes_por_semana: semana, pacientes_por_mes: mes };
+  if (value) Object.assign(out, { valor_paciente: euros(value), euros_por_semana: euros(semana * value), euros_por_mes: euros(mes * value) });
+  return out;
+}
+
+function calcularPerdidas(input) {
+  const perDay = num(input.pacientes_por_dia);
+  if (!perDay) return { error: "pacientes_por_dia tiene que ser un número mayor que cero" };
+  return lossEstimate(perDay, num(input.valor_paciente));
+}
+
+/* ------------------------------------------------------------ the call with the creator */
+
+const CALL = 15;         // minutes
+const CALL_STEP = 30;
+const CALL_NOTICE = 30;  // no call that starts sooner than this from now
+const CALL_DAYS = 2;     // today and the next two days
+
+/** Allowed starts of one day, in Madrid time: Sunday–Thursday 7:00 until the call ends at 21:00, Friday from 7:00 with the last start at 15:00, never on Saturday. */
+function callStarts(day) {
+  const wd = weekday(day);
+  if (wd === 6) return [];
+  const last = wd === 5 ? 900 : 1260 - CALL;
+  const out = [];
+  for (let t = 420; t <= last; t += CALL_STEP) out.push(t);
+  return out;
+}
+
+function callDays(now) {
+  const w = wall(now);
+  const today = { y: w.y, m: w.m, d: w.d };
+  const earliest = now.getTime() + CALL_NOTICE * 60000;
+  const days = [];
+  for (let i = 0; i <= CALL_DAYS; i++) {
+    const day = addDays(today, i);
+    const horarios = callStarts(day).filter((t) => zoned(day, t).getTime() >= earliest);
+    days.push({ day, dia: dayLabel(day, today), fecha: ymd(day), horarios });
+  }
+  return days;
+}
+
+function horariosLlamada(now) {
+  return {
+    zona_horaria: "hora peninsular de España",
+    duracion_minutos: CALL,
+    dias: callDays(now).map(({ dia, fecha, horarios }) => ({ dia, fecha, horarios: horarios.map(hm) })),
+  };
+}
+
+async function reservarLlamada(input, now, ctx) {
+  const nombre = String(input.nombre || "").trim();
+  const clinica = String(input.clinica || "").trim();
+  const whatsapp = String(input.whatsapp || "").replace(/[^\d+]/g, "");
+  if (!nombre || !clinica) return { ok: false, motivo: "faltan el nombre y la clínica" };
+  if (whatsapp.replace(/\D/g, "").length < 9) return { ok: false, motivo: "el número de WhatsApp no parece completo: pídeselo otra vez" };
+
+  let slot = null;
+  if (input.fecha || input.hora) {
+    const day = parseDay(input.fecha);
+    const t = parseTime(input.hora);
+    const days = callDays(now);
+    const found = day && t != null && days.find((d) => d.fecha === ymd(day) && d.horarios.includes(t));
+    if (!found) return { ok: false, motivo: "ese horario no está disponible", horarios: horariosLlamada(now).dias };
+    slot = { dia: found.dia, inicio: iso(day, t), fin: iso(day, t + CALL), hora: hm(t) };
+  }
+
+  const perDay = num(input.pacientes_perdidos_al_dia);
+  const value = num(input.valor_paciente);
+  const loss = perDay ? lossEstimate(perDay, value) : null;
+  const said = (v) => (String(v ?? "").trim() || "No lo dijo");
+  const titulo = `Llamada 15 min – ${nombre} – ${clinica} (España)`;
+  const descripcion = [
+    `Dueño: ${nombre}`,
+    `Clínica: ${clinica}`,
+    `WhatsApp: ${whatsapp}`,
+    `Horario: ${slot ? `${slot.dia} a las ${slot.hora} (hora de España)` : "Ninguno le venía bien: escribirle para buscar otro"}`,
+    `¿Contestan en menos de un minuto?: ${said(input.contestan_menos_de_un_minuto)}`,
+    `Pacientes perdidos al día: ${perDay ?? "No lo mencionó"}`,
+    `Valor medio de un paciente: ${value ? euros(value) : "No lo mencionó"}`,
+    `Pérdida estimada: ${loss ? [`${loss.pacientes_por_semana} pacientes/semana`, `${loss.pacientes_por_mes} pacientes/mes`, loss.euros_por_mes ? `${loss.euros_por_mes}/mes` : null].filter(Boolean).join(" · ") : "No se calculó"}`,
+    `¿Quiere recuperarlos?: ${said(input.quiere_recuperarlos)}`,
+    "Origen: demo de WhatsApp de la web de España",
+  ].join("\n");
+
+  const lead = {
+    tipo: "llamada_creador",
+    titulo,
+    descripcion,
+    nombre, clinica, whatsapp,
+    inicio: slot?.inicio ?? null,
+    fin: slot?.fin ?? null,
+    zona_horaria: TZ,
+    duracion_minutos: CALL,
+    conversacion: ctx?.history ?? [],
+    conversacion_id: ctx?.id ?? null,
+    creado: now.toISOString(),
+  };
+  console.log("[lead]", JSON.stringify({ titulo, descripcion, inicio: lead.inicio }));
+
+  let sent = false;
+  const url = process.env.LEAD_WEBHOOK_URL;
+  if (url) {
+    try {
+      const r = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(lead),
+        signal: AbortSignal.timeout(6000),
+      });
+      sent = r.ok;
+      if (!r.ok) console.error("[lead] webhook", r.status);
+    } catch (e) {
+      console.error("[lead] webhook", e.message);
+    }
+  }
+  // "reservada" only when the webhook took it; otherwise it is only in the log
+  return slot
+    ? { ok: true, estado: sent ? "llamada reservada" : "queda anotada (sin confirmar en el calendario)" }
+    : { ok: true, estado: "queda anotado: el creador le escribe para buscar otro horario" };
+}
+
+/* ------------------------------------------------------------ the tools as the model sees them */
+
+const TOOLS = [
+  {
+    name: "consultar_agenda",
+    description: "Mira la agenda de My Clínica Dental (citas de 30 minutos, hora de Madrid) y devuelve el primer día con huecos libres a partir del día pedido, con dos horas sugeridas para ofrecer. Si el día pedido está cerrado o lleno, lo dice en dia_pedido y devuelve el siguiente día con hueco. Úsala siempre antes de ofrecer horas.",
+    input_schema: {
+      type: "object",
+      properties: {
+        fecha: { type: "string", description: "Día que pide el paciente, en formato AAAA-MM-DD (míralo en los próximos días del mensaje de sistema). Omítela si no ha dicho día o si es urgente." },
+        franja: { type: "string", enum: ["mañana", "tarde", "cualquiera"], description: "Si prefiere por la mañana, por la tarde o le da igual." },
+        urgente: { type: "boolean", description: "true si es una urgencia: devuelve los primeros huecos de hoy o mañana." },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "reservar_cita",
+    description: "Crea la cita del paciente en la agenda de la clínica. Úsala solo después de que el paciente haya confirmado nombre, motivo, día y hora.",
+    input_schema: {
+      type: "object",
+      properties: {
+        paciente: { type: "string", description: "Nombre y apellidos del paciente." },
+        motivo: { type: "string", description: "Lo que quiere o le molesta, con sus palabras, y el tratamiento para el que se da cita." },
+        paciente_nuevo: { type: "string", description: "Sí, No o No lo mencionó." },
+        dolor_o_urgencia: { type: "string", description: "No, o una descripción breve: desde cuándo, si hay hinchazón." },
+        cita_para: { type: "string", description: "Él mismo, o nombre y edad de la otra persona y nombre de quien escribe." },
+        comentarios: { type: "string", description: "Todo lo demás que le sirva a la clínica (miedo al dentista, seguro o mutua, forma de pago, preferencia de horario) o Ninguno." },
+        fecha: { type: "string", description: "Día elegido, AAAA-MM-DD." },
+        hora: { type: "string", description: "Hora elegida, HH:MM." },
+      },
+      required: ["paciente", "motivo", "fecha", "hora"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "calcular_perdidas",
+    description: "Calcula cuántos pacientes pierde la clínica a la semana (pacientes al día × 5) y al mes (× 4) y cuánto dinero representan en euros. Úsala siempre en lugar de hacer cuentas.",
+    input_schema: {
+      type: "object",
+      properties: {
+        pacientes_por_dia: { type: "number", description: "Cuántos pacientes cree que se le escapan al día. Si dio un rango, el número de en medio." },
+        valor_paciente: { type: "number", description: "Cuánto vale de media un paciente, en euros. Si dio un rango, el número de en medio. Omítelo si no lo dijo." },
+      },
+      required: ["pacientes_por_dia"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "horarios_llamada_creador",
+    description: "Devuelve los horarios libres (hoy y los dos días siguientes, hora peninsular de España) para la llamada de 15 minutos con el creador del sistema. Úsala en el Final de la demo antes de ofrecer horarios.",
+    input_schema: { type: "object", properties: {}, additionalProperties: false },
+  },
+  {
+    name: "reservar_llamada",
+    description: "Reserva la llamada de 15 minutos con el creador del sistema y le pasa todos los datos del dueño de la clínica. Úsala cuando el dueño confirme. Sin fecha ni hora si ningún horario le viene bien.",
+    input_schema: {
+      type: "object",
+      properties: {
+        nombre: { type: "string", description: "Nombre del dueño o doctor (no el del paciente de la demo)." },
+        clinica: { type: "string", description: "Nombre de su clínica." },
+        whatsapp: { type: "string", description: "Su número de WhatsApp, solo cifras (con prefijo si lo dio)." },
+        fecha: { type: "string", description: "Día elegido, AAAA-MM-DD, de horarios_llamada_creador." },
+        hora: { type: "string", description: "Hora elegida, HH:MM, de horarios_llamada_creador." },
+        contestan_menos_de_un_minuto: { type: "string", description: "Sí, No o vacío si no lo dijo." },
+        pacientes_perdidos_al_dia: { type: "number", description: "El número que dio, si lo dio." },
+        valor_paciente: { type: "number", description: "Valor medio de un paciente en euros, si lo dio." },
+        quiere_recuperarlos: { type: "string", description: "Sí, No o vacío si no lo dijo." },
+      },
+      required: ["nombre", "clinica", "whatsapp"],
+      additionalProperties: false,
+    },
+  },
+];
+
+/** Runs one tool. Returns { result, isError }; never throws. */
+async function runTool(name, input, ctx, now = new Date()) {
+  try {
+    const args = input && typeof input === "object" ? input : {};
+    let result;
+    if (name === "consultar_agenda") result = consultarAgenda(args, now);
+    else if (name === "reservar_cita") result = reservarCita(args, now);
+    else if (name === "calcular_perdidas") result = calcularPerdidas(args);
+    else if (name === "horarios_llamada_creador") result = horariosLlamada(now);
+    else if (name === "reservar_llamada") result = await reservarLlamada(args, now, ctx);
+    else return { result: { error: `herramienta desconocida: ${name}` }, isError: true };
+    return { result, isError: Boolean(result && result.error) };
+  } catch (e) {
+    console.error("[tool]", name, e);
+    return { result: { error: "la herramienta ha fallado" }, isError: true };
+  }
+}
+
+module.exports = { TOOLS, runTool, madridContext, _test: { consultarAgenda, reservarCita, calcularPerdidas, horariosLlamada, callDays, freeSlots, iso, wall } };
