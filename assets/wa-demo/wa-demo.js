@@ -6,8 +6,9 @@
   Who answers:
   - Sofía on Claude Haiku, through the site's /api/chat (ANTHROPIC_API_KEY in Vercel, see README.md). The page
     keeps the conversation and sends all of it with every message; the reply comes back in the same request,
-    then shown as WhatsApp bubbles of 30 characters at most, one after another with "escribiendo…" in between
-    (1–2 s before the first, 5–10 s before each of the next, so it reads like a person typing).
+    then shown as WhatsApp bubbles of 70 characters at most, one after another with "escribiendo…" in between
+    (the first 4 s after "escribiendo…" appears, the next ones 5–10 s apart, so it reads like a person typing),
+    with WhatsApp's sounds for a message sent and received.
   - Otherwise (no key set, or a preview with no /api), the built-in flow below: the same steps as Sofía's
     voice agent, written for WhatsApp, with the demo clinic's prices. The choice is made on the first message
     and kept for the whole conversation.
@@ -22,11 +23,9 @@
   const API = "/api/chat";
   const STORE = "agenda247-wa-demo-v2";
   const WAIT_MS = 45000; // no reply from /api/chat after this long: give up on that request
-  const MAX_CHARS = 30;             // visible characters per bubble (the *bold* marks don't count)
-  const FIRST_DELAY = [1000, 2000]; // "escribiendo…" before the first bubble of a reply, once it is in (ms)
+  const MAX_CHARS = 70;             // visible characters per bubble (the *bold* marks don't count)
+  const FIRST_DELAY = 4000;         // the first bubble of a reply: this long after "escribiendo…" appears (ms)
   const NEXT_DELAY = [5000, 10000]; // "escribiendo…" before each of the next bubbles (ms)
-  // what the chat opens with, already there: Sofía tells the visitor what to do (api/_prompt.js knows it)
-  const GREETING = ["¡Hola! Soy Sofía 👋", "Haz como si fueras", "un paciente de tu clínica", "y escríbeme lo que quieras"];
 
   /* ------------------------------------------------------------ helpers */
   const norm = (s) => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
@@ -49,35 +48,41 @@
   const rand = ([a, b]) => Math.round(a + Math.random() * (b - a));
 
   /* ------------------------------------------------------------ short WhatsApp messages */
-  // Sofía writes messages of 30 characters at most; anything longer is cut here the way a person would:
-  // by line, then sentence, then clause (after a comma, or before a question), then words. *Bold* stays whole.
+  // Sofía writes messages of 70 characters at most, one idea each. A line longer than that is cut here
+  // the way a person would: after each sentence, and a sentence still too long after a comma or before
+  // "y", "o", "¿"…,
+  // never after "a", "de", "la"… and never leaving a few words on their own. *Bold* stays bold.
   const vis = (s) => s.replace(/\*/g, "").length;
-  const KEEP = "\uE000"; // stands for a space inside *bold* while cutting
-  // where a message may end inside a clause: never after "a", "de", "la"… nor before "€";
-  // best before "o", "y", "para"…
+  const KEEP = ""; // stands for a space inside *bold* while cutting
+  const EMOJI = /^\p{Extended_Pictographic}/u;
   const WEAK_END = /^(a|al|de|del|el|la|las|los|lo|un|una|unos|unas|en|con|por|para|sin|su|sus|mi|mis|tu|y|o|e|u|que|se|le|les|me|te|nos|no|muy|más|cada)$/i;
-  const GOOD_START = /^(o|y|e|u|pero|porque|aunque|si|ni|pues|cuando|como)$/i;
-  const SOFT_START = /^(para|con|sin|por|desde|hasta|en|a|de)$/i;
-  function breakCost(last, next) {
-    if (/^[€%]/.test(next)) return 1000;
+  const GOOD_START = /^(o|y|e|u|pero|porque|aunque|si|ni|pues|cuando|como|además)$/i;
+  const SOFT_START = /^(para|con|sin|por|desde|hasta|en|a|de|que)$/i;
+  // what a cut between words[j - 1] and words[j] costs (less is better)
+  function breakCost(words, j) {
+    const next = words[j];
+    let last = words[j - 1];
+    if (/^[€%]/.test(next) || EMOJI.test(next)) return 1000;   // "200 | €", "demo! | 🎉"
+    if (EMOJI.test(last) && j > 1) last = words[j - 2];         // "demo! 🎉 | Le…" ends a sentence
+    if (/[.!?…]\*?$/.test(last)) return -400;
     let cost = WEAK_END.test(last) ? 400 : 0;
-    if (/[.,;:!?…]$/.test(last)) cost -= 100;
-    if (/^[¿¡]/.test(next) || GOOD_START.test(next)) cost -= 250;
+    if (/[,;:]\*?$/.test(last)) cost -= 150;
+    if (/^\*?[¿¡]/.test(next) || GOOD_START.test(next)) cost -= 250;
     else if (SOFT_START.test(next)) cost -= 50;
     return cost;
   }
-  // a clause longer than one message: as few messages as possible, of even length, cut where a person would
+  // as few messages as possible, of even length, cut where it costs least
   function wrapWords(s, max) {
     const words = s.split(/\s+/).filter(Boolean);
     if (vis(words.join(" ")) <= max) return [words.join(" ")];
-    const n = words.length;
+    const n = words.length, k = 30 / max;
     const best = new Array(n + 1).fill(Infinity), cut = new Array(n + 1);
     best[n] = 0;
     for (let i = n - 1; i >= 0; i--) {
       for (let j = i + 1; j <= n; j++) {
         const len = vis(words.slice(i, j).join(" "));
         if (len > max && j > i + 1) break;
-        const cost = 600 + Math.max(0, max - len) ** 2 + (j < n ? breakCost(words[j - 1], words[j]) : 0) + best[j];
+        const cost = 600 + (Math.max(0, max - len) * k) ** 2 + (j < n ? breakCost(words, j) : 0) + best[j];
         if (cost < best[i]) { best[i] = cost; cut[i] = j; }
       }
     }
@@ -96,16 +101,12 @@
       const kept = line.replace(/\*([^*\n]+)\*/g, (m, inner) =>
         wrapWords(inner, max).map((part) => `*${part.split(" ").join(KEEP)}*`).join(" ")
       );
-      const units = [];
-      for (const sentence of kept.replace(/([.!?…])\s+/g, "$1\n").split("\n")) {
-        if (vis(sentence) <= max) { units.push(sentence); continue; }
-        for (const clause of sentence.replace(/([,;:])\s+/g, "$1\n").replace(/\s+(?=[¿¡])/g, "\n").split("\n")) {
-          if (vis(clause) <= max) units.push(clause); else units.push(...wrapWords(clause, max));
-        }
-      }
+      // whole sentences first ("…de la demo! 🎉" keeps its emoji); only one longer than a message is cut
+      // inside, and its pieces are never joined to the next sentence
       let cur = "";
-      for (const u of units) {
-        if (cur && vis(cur + " " + u) > max) { add(cur); cur = u; } else cur = cur ? cur + " " + u : u;
+      for (const sentence of kept.replace(/([.!?…]\*?(?:\s*\p{Extended_Pictographic}\uFE0F?)*)\s+/gu, "$1\n").split("\n")) {
+        if (vis(sentence) > max) { add(cur); cur = ""; wrapWords(sentence, max).forEach(add); continue; }
+        if (cur && vis(cur + " " + sentence) > max) { add(cur); cur = sentence; } else cur = cur ? cur + " " + sentence : sentence;
       }
       add(cur);
     }
@@ -299,7 +300,7 @@
           if (yes(n)) return call();
           return ask(L.lastQ || "¿Le gustaría recuperarlos?");
         default:
-          say("¡Gracias por probar la demo! Para empezar otra conversación, pulse «Empezar de nuevo» debajo del teléfono.");
+          say("¡Gracias por probar la demo! Para empezar otra conversación, pulse el botón ↻ de arriba.");
           return out;
       }
     }
@@ -353,7 +354,7 @@
           if (L.motive) { L.step = "nuevo"; return firstVisit(); }
           L.step = "motive"; return ask("¡Claro! ¿Qué le gustaría tratarse?");
         }
-        if (greeting(n)) return ask("¡Hola! ¿En qué le puedo ayudar?");
+        if (greeting(n)) return ask(`¡Hola! Soy Sofía, de ${CLINIC}. ¿En qué le puedo ayudar?`);
         L.step = "motive";
         return ask("Le ayudo con citas, precios y dudas de la clínica. ¿Qué le gustaría tratarse?");
       }
@@ -425,6 +426,7 @@
     back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5 7.5 12l7.5 7.5"/></svg>',
     video: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="m15.5 10.5 6-3.5v10l-6-3.5z"/></svg>',
     call: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>',
+    reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9"/><path d="M4.5 4.5V9H9"/></svg>',
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
     send: '<svg class="ic-send" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.4 20.2 21 12 4.4 3.8 4.4 10.2 15.5 12 4.4 13.8z"/></svg>',
     mic: '<svg class="ic-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
@@ -450,12 +452,12 @@
         <span class="wa-back" aria-hidden="true">${ICON.back}</span>
         <span class="wa-av"><img src="assets/img/logo.webp" alt="" width="218" height="192" decoding="async"></span>
         <span class="wa-who"><span class="wa-name">${esc(CLINIC)}</span><span class="wa-presence">en línea</span></span>
-        <span class="wa-icons" aria-hidden="true">${ICON.video}${ICON.call}</span>
+        <span class="wa-icons"><span aria-hidden="true">${ICON.call}</span><button class="wa-reset" type="button" title="Empezar de nuevo" aria-label="Empezar de nuevo" disabled>${ICON.reset}</button></span>
       </div>
     </div>
     <div class="wa-body" role="log" aria-live="polite" aria-label="Conversación de WhatsApp con ${esc(CLINIC)}">
       <div class="wa-day">Hoy</div>
-      ${GREETING.map((t, i) => `<div class="wa-msg wa-msg--in${i ? "" : " is-first"}" style="animation:none">${esc(t)}<span class="wa-meta">${timeNow()}</span></div>`).join("")}
+      <div class="wa-note">Demo: escribe como si fueras un paciente. Pregunta un precio, cuenta qué te duele o pide cita: te contesta Sofía, la asistente virtual de la clínica.</div>
     </div>
     <form class="wa-bar" autocomplete="off">
       ${ICON.plus}
@@ -467,7 +469,6 @@
 </div>
 <div class="wa-under">
   <span class="wa-speed" aria-live="polite">Escríbele y mide cuánto tarda</span>
-  <button class="wa-restart" type="button" hidden>Empezar de nuevo</button>
 </div>`;
   }
 
@@ -475,14 +476,14 @@
     root.innerHTML = template();
     const $ = (s) => root.querySelector(s);
     const screen = $(".wa-screen"), body = $(".wa-body"), form = $(".wa-bar"), input = $("input"), sendBtn = $(".wa-send");
-    const presence = $(".wa-presence"), speed = $(".wa-speed"), restart = $(".wa-restart");
+    const presence = $(".wa-presence"), speed = $(".wa-speed"), restart = $(".wa-reset");
     const baseline = body.innerHTML;
 
     const tick = () => { $(".clock").textContent = timeNow(); };
     tick(); setInterval(tick, 15000);
 
     let S = load();
-    let typingEl = null, sentAt = 0, busy = false, inQueue = Promise.resolve();
+    let typingEl = null, typingSince = 0, sentAt = 0, busy = false, inQueue = Promise.resolve();
 
     function load() {
       try {
@@ -516,10 +517,10 @@
       body.innerHTML = baseline;
       typingEl = null;
       S.msgs.forEach((m) => bubble(m, false));
-      restart.hidden = S.msgs.length === 0;
+      restart.disabled = S.msgs.length === 0;
       showSpeed(false);
     }
-    function push(m) { S.msgs.push(m); save(); restart.hidden = false; return bubble(m, true); }
+    function push(m) { S.msgs.push(m); save(); restart.disabled = false; return bubble(m, true); }
     function markRead() {
       S.msgs.forEach((m) => { if (m.who === "out") m.read = true; });
       save();
@@ -533,6 +534,7 @@
         typingEl.setAttribute("aria-label", "Sofía está escribiendo");
         typingEl.innerHTML = "<i></i><i></i><i></i>";
         body.appendChild(typingEl);
+        typingSince = Date.now();
         body.scrollTop = body.scrollHeight;
       } else if (!on && typingEl) { typingEl.remove(); typingEl = null; }
       if (on) screen.dataset.typing = ""; else delete screen.dataset.typing;
@@ -551,9 +553,12 @@
       save();
       showSpeed(true);
     }
-    // Sofía's bubbles one after another, with "escribiendo…" before each: short before the first one of a
-    // reply, 5–10 s before the next ones. They wait in S.queue, so a reload doesn't lose them.
+    // Sofía's bubbles one after another, with "escribiendo…" before each: the first one of a reply comes
+    // 4 s after "escribiendo…" appeared (sooner if the reply took longer than that), the next ones 5–10 s
+    // apart. They wait in S.queue, so a reload doesn't lose them.
     function show(list) {
+      if (!list.length) return;
+      list[0].first = true;
       S.queue.push(...list);
       save();
       list.forEach(() => next());
@@ -563,18 +568,48 @@
       inQueue = inQueue.then(() => new Promise((done) => {
         if (S.id !== conv || !S.queue.length) return done();
         typing(true);
+        const wait = S.queue[0].first ? Math.max(0, typingSince + FIRST_DELAY - Date.now()) : rand(NEXT_DELAY);
         setTimeout(() => {
           if (S.id !== conv) return done(); // "Empezar de nuevo" meanwhile
           typing(false);
           arrived();
           const m = S.queue.shift();
           push({ who: "in", text: m.text, cta: m.cta, at: timeNow() });
+          sound("in");
           if (busy || S.queue.length) typing(true); // more is on its way
           done();
-        }, rand(sentAt ? FIRST_DELAY : NEXT_DELAY));
+        }, wait);
       }));
     }
-    // a reply → bubbles of 30 characters at most; the button, if any, goes on the last one
+
+    // WhatsApp's two sounds, made here (no audio files): a soft "pop" for a message sent, a higher two-note
+    // one for a message received. Browsers only allow sound after a click or a key, so the first message the
+    // visitor sends turns it on.
+    let audio = null;
+    function unlockSound() {
+      try {
+        audio ??= new (window.AudioContext || window.webkitAudioContext)();
+        if (audio.state === "suspended") audio.resume();
+      } catch { audio = null; }
+    }
+    function sound(kind) {
+      if (!audio || audio.state !== "running") return;
+      const notes = kind === "out" ? [[520, 0, 0.09]] : [[880, 0, 0.09], [1320, 0.08, 0.14]]; // [Hz, start, length]
+      const t0 = audio.currentTime;
+      for (const [hz, at, len] of notes) {
+        const osc = audio.createOscillator(), gain = audio.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(hz, t0 + at);
+        if (kind === "out") osc.frequency.exponentialRampToValueAtTime(hz * 1.6, t0 + at + len);
+        gain.gain.setValueAtTime(0.0001, t0 + at);
+        gain.gain.exponentialRampToValueAtTime(kind === "out" ? 0.12 : 0.16, t0 + at + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + at + len);
+        osc.connect(gain).connect(audio.destination);
+        osc.start(t0 + at);
+        osc.stop(t0 + at + len + 0.02);
+      }
+    }
+    // a reply → bubbles of 70 characters at most; the button, if any, goes on the last one
     const bubbles = (text, cta) => {
       const parts = shortMessages(text);
       return parts.map((t, i) => ({ text: t, cta: cta && i === parts.length - 1 ? cta : undefined }));
@@ -653,7 +688,9 @@
       text = text.replace(/\s+/g, " ").trim();
       if (!text) return;
       if (!sentAt) sentAt = Date.now();
+      unlockSound();
       push({ who: "out", text, at: timeNow() });
+      sound("out");
       deliver(text);
     }
 
@@ -666,6 +703,7 @@
     });
     input.addEventListener("input", () => { sendBtn.disabled = !input.value.trim(); });
     restart.addEventListener("click", () => {
+      restart.classList.remove("is-spin"); void restart.offsetWidth; restart.classList.add("is-spin");
       sentAt = 0;
       inQueue = Promise.resolve();
       typing(false);

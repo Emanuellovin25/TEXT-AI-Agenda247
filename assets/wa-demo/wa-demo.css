@@ -47,6 +47,13 @@
 .wa-screen[data-typing] .wa-presence { color: #1b8755; }
 .wa-icons { display: inline-flex; align-items: center; gap: calc(11 * var(--u)); color: var(--wa-ink); }
 .wa-icons svg { width: calc(19 * var(--u)); height: calc(19 * var(--u)); }
+/* "start again", on the phone: the chat goes back to empty */
+.wa-icons > span { display: inline-flex; }
+.wa-reset { display: inline-grid; place-items: center; width: calc(26 * var(--u)); height: calc(26 * var(--u)); margin: calc(-4 * var(--u)) calc(-4 * var(--u)) calc(-4 * var(--u)) 0; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; transition: background .15s, opacity .15s; }
+.wa-reset:hover:not(:disabled) { background: rgb(11 20 26 / .07); }
+.wa-reset:disabled { opacity: .35; cursor: default; }
+.wa-reset.is-spin svg { animation: wa-spin .5s cubic-bezier(.2, .8, .2, 1); }
+@keyframes wa-spin { from { transform: rotate(0); } to { transform: rotate(-360deg); } }
 
 /* the conversation */
 .wa-body {
@@ -108,15 +115,12 @@
 .wa-screen :focus-visible { outline: 2px solid #0b7a49; outline-offset: 2px; }
 .wa-field:focus-within { border-color: rgb(11 122 73 / .45); }
 
-/* under the phone: how long Sofía took, and "start again" */
+/* under the phone: how long Sofía took */
 .wa-under { flex: none; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 14px; min-height: 40px; font: 400 15px/1.35 var(--font-text, "Geist", system-ui, sans-serif); color: var(--ink, #06525c); text-align: center; }
 .wa-speed { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--bg, #f7f9f8); border: 1px solid var(--line, rgb(6 82 92 / .14)); font-variant-numeric: tabular-nums; }
 .wa-speed::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #1f9d6a; flex: none; }
 .wa-speed b { font-weight: 600; }
 .wa-speed.is-live { animation: wa-pop .5s cubic-bezier(.2, .8, .2, 1); }
 @keyframes wa-pop { 40% { transform: scale(1.06); } }
-.wa-restart { padding: 8px 14px; border-radius: 999px; background: var(--bg, #f7f9f8); border: 1px solid var(--line, rgb(6 82 92 / .14)); color: inherit; font: inherit; cursor: pointer; transition: background .15s; }
-.wa-restart:hover { background: color-mix(in srgb, var(--bg, #f7f9f8) 92%, #06525c); }
-.wa-restart[hidden] { display: none; }
 
 @media (prefers-reduced-motion: reduce) { .wa-stage *, .wa-stage *::before { animation: none !important; transition: none !important; } }

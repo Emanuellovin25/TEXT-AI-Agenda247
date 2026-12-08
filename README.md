@@ -17,15 +17,15 @@ Deschide http://localhost:4174. Serverul local (`scripts/dev-server.cjs`) serve�
 
 - `index.html`: telefonul cu demo-ul chiar în prima secțiune, apoi „Quien contesta primero, gana”, cronologia unui formular fără răspuns, cei trei pași și 6 întrebări.
 - `demo.html` (`/demo`): același telefon pe tot ecranul, pentru link direct din reclame sau mesaje.
-- `assets/wa-demo/`: telefonul (CSS) și logica lui (JS), folosite de ambele pagini. Conversația rămâne în `sessionStorage`, deci supraviețuiește unui reload. „Empezar de nuevo” o ia de la capăt. Sub telefon apare în câte secunde a răspuns Sofía.
+- `assets/wa-demo/`: telefonul (CSS) și logica lui (JS), folosite de ambele pagini. Conversația rămâne în `sessionStorage`, deci supraviețuiește unui reload. Butonul ↻ din capul conversației, pe telefon, o ia de la capăt. Sub telefon apare în câte secunde a răspuns Sofía.
 - `site-config.js`: numărul de WhatsApp, emailul, prețul și `demoClinic` (numele clinicii din demo, acum „My Clínica Dental”).
 
 ## Cine răspunde în demo
 
-1. **Sofía pe Claude Haiku**, când `ANTHROPIC_API_KEY` e setată. Pagina trimite toată conversația la `/api/chat` la fiecare mesaj, iar răspunsul vine în aceeași cerere. Între timp apar bifele albastre și „escribiendo…”. Răspunsul vine în bule scurte, ca de la un om:
-   - maximum 30 de caractere pe bulă (`MAX_CHARS`). Sofía are regula în prompt, iar ce trece de 30 îl taie pagina, pe unde ar tăia un om: rând, propoziție, virgulă, apoi cuvinte (niciodată după „a”, „de”, „la”…);
-   - „escribiendo…” înaintea fiecărei bule: 1–2 s înaintea primei (`FIRST_DELAY`), 5–10 s înaintea fiecărei următoare (`NEXT_DELAY`). Toate trei sunt în `assets/wa-demo/wa-demo.js`;
-   - un răspuns de 4–7 bule durează astfel 20–55 s. Bulele încă neafișate rămân în `sessionStorage` și vin și după un reload.
+1. **Sofía pe Claude Haiku**, când `ANTHROPIC_API_KEY` e setată. Pagina trimite toată conversația la `/api/chat` la fiecare mesaj, iar răspunsul vine în aceeași cerere. Între timp apar bifele albastre și „escribiendo…”. Răspunsul vine în bule separate, ca de la un om:
+   - maximum 70 de caractere pe bulă (`MAX_CHARS`), câte o idee întreagă. Sofía are regula în prompt. Dacă totuși scrie mai lung, pagina taie după fiecare propoziție și, doar dacă propoziția tot e prea lungă, după o virgulă sau înainte de „y”, „o”, „¿”, în bucăți de lungimi apropiate (niciodată după „a”, „de”, „la”…);
+   - prima bulă apare la 4 s după ce pornește „escribiendo…” (`FIRST_DELAY`), următoarele la 5–10 s una după alta (`NEXT_DELAY`). Toate trei sunt în `assets/wa-demo/wa-demo.js`. Bulele încă neafișate rămân în `sessionStorage` și vin și după un reload;
+   - sunete ca în WhatsApp, făcute din browser (fără fișiere audio): unul când trimite vizitatorul, altul la fiecare bulă a Sofíei. Browserele dau voie la sunet abia după un click sau o tastă, deci pornesc de la primul mesaj trimis.
 2. **Flow-ul încorporat**, când cheia lipsește sau `/api` nu există: aceiași pași ca Sofía vocală, cu prețurile clinicii demo. Înțelege răspunsuri simple, nu e un AI. Alegerea se face la primul mesaj și rămâne pentru toată conversația.
 
 ## Sofía (promptul și „workflow-urile”)
