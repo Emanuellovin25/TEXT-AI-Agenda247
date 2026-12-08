@@ -23,29 +23,30 @@ Deschide http://localhost:4174. Serverul local (`scripts/dev-server.cjs`) serve�
 ## Cine răspunde în demo
 
 1. **Sofía pe Claude Haiku**, când `ANTHROPIC_API_KEY` e setată. Pagina trimite toată conversația la `/api/chat` la fiecare mesaj, iar răspunsul vine în aceeași cerere. Între timp apar bifele albastre și „escribiendo…”. Răspunsul vine în bule separate, ca de la un om:
-   - maximum 70 de caractere pe bulă (`MAX_CHARS`), câte o idee întreagă. Sofía are regula în prompt. Dacă totuși scrie mai lung, pagina taie după fiecare propoziție și, doar dacă propoziția tot e prea lungă, după o virgulă sau înainte de „y”, „o”, „¿”, în bucăți de lungimi apropiate (niciodată după „a”, „de”, „la”…);
-   - prima bulă apare la 4 s după ce pornește „escribiendo…” (`FIRST_DELAY`), următoarele la 5–10 s una după alta (`NEXT_DELAY`). Toate trei sunt în `assets/wa-demo/wa-demo.js`. Bulele încă neafișate rămân în `sessionStorage` și vin și după un reload;
+   - fiecare propoziție pleacă într-o bulă separată, de maximum 70 de caractere (`MAX_CHARS`). Sofía are în prompt regula „mai multe mesaje scurte, câte o frază întreagă”. O propoziție de peste 70 o taie pagina, după o virgulă sau înainte de „y”, „o”, „¿”, în bucăți de lungimi apropiate (niciodată după „a”, „de”, „la”…);
+   - „escribiendo…” durează cât ar dura scrisul bulei: 1 s la fiecare 5 caractere (`MS_PER_CHAR`), deci 25 de caractere → 5 s, 50 → 10 s, 70 → 14 s, și cel puțin 1 s (`MIN_TYPING`). Pentru prima bulă se numără din momentul în care apare „escribiendo…”, cât răspunsul e încă pe drum. Toate trei sunt în `assets/wa-demo/wa-demo.js`. Bulele încă neafișate rămân în `sessionStorage` și vin și după un reload;
    - sunete ca în WhatsApp, făcute din browser (fără fișiere audio): unul când trimite vizitatorul, altul la fiecare bulă a Sofíei. Browserele dau voie la sunet abia după un click sau o tastă, deci pornesc de la primul mesaj trimis.
 2. **Flow-ul încorporat**, când cheia lipsește sau `/api` nu există: aceiași pași ca Sofía vocală, cu prețurile clinicii demo. Înțelege răspunsuri simple, nu e un AI. Alegerea se face la primul mesaj și rămâne pentru toată conversația.
 
 ## Sofía (promptul și „workflow-urile”)
 
 - **Promptul:** `api/_prompt.js`. E fluxul agentului vocal (`Sitio web – Agenda24/7 ES (Sofía)` din ElevenLabs), scris pentru WhatsApp:
-  - partea cu pacientul: motivul, durerea, prima vizită, două ore libere, numele, confirmarea, cita rezervată;
-  - apoi „Final de la demo” cu proprietarul: „¿contestan en menos de un minuto?”, câți pacienți pierde pe zi, cât valorează un pacient, calculul pierderilor, „¿Le gustaría recuperarlos?”, apoi apelul de 15 minute cu creatorul.
+  - partea cu pacientul: motivul, durerea, prima vizită, două ore libere, numele, apoi telefonul, confirmarea cu toate datele, cita rezervată;
+  - apoi „Final de la demo” cu proprietarul: „¿contestan en menos de un minuto?”, câți pacienți pierde pe zi, cât valorează un pacient, calculul pierderilor, „¿Le gustaría recuperarlos?”, apoi apelul de 15 minute cu creatorul. Pentru apel întreabă dacă îl rezervă pe același nume și număr ca la programare („¿La reservo a nombre de Ana García López y le escribimos al 612 345 678?”), apoi numele clinicii și ora. La fiecare răspuns trece direct la următoarea întrebare, fără „gracias”.
 - **Uneltele:** `api/_tools.js`. Toate calculele se fac pe server, în ora Madridului, ca modelul să nu greșească date sau înmulțiri.
 
 | Unealta | Ce face |
 |---|---|
 | `consultar_agenda` | Orele libere ale clinicii demo: luni–vineri 9–21, sâmbătă 10–14, duminică închis. Programările durează 30 de minute. Agenda e simulată (unele ore sunt mereu ocupate, ca să pară reală). Dă două ore de oferit și, dacă ziua cerută e plină, următoarea zi cu loc. |
-| `reservar_cita` | Verifică ora și confirmă programarea pacientului. Nu se salvează nicăieri: e o clinică de demo. |
+| `reservar_cita` | Verifică ora și telefonul (minimum 9 cifre) și confirmă programarea pacientului. Nu se salvează nicăieri: e o clinică de demo. |
 | `calcular_perdidas` | Pacienți pe zi × 5 = pe săptămână, × 4 = pe lună, × valoarea unui pacient (1.500 €). |
 | `horarios_llamada_creador` | Orele pentru apelul cu tine, după regulile Sofíei vocale: azi și următoarele 2 zile, din 30 în 30 de minute, duminică–joi 7:00–21:00, vineri până la 15:00, sâmbătă niciodată. Nu verifică Google Calendar. |
 | `reservar_llamada` | Trimite apelul rezervat (nume, clinică, WhatsApp, ora, pierderile calculate, toată conversația) la `LEAD_WEBHOOK_URL`. Îl scrie întotdeauna și în logul funcției din Vercel. |
 
 - **Ora curentă** din Madrid ajunge la model ca mesaj de sistem după conversație, ca promptul și uneltele să rămână în cache (prompt caching).
 - **Setări:** effort `low` (răspuns rapid). Se poate schimba cu `CHAT_EFFORT=medium` sau `high`.
-- **Memoria uneltelor:** fiecare răspuns care a folosit o unealtă primește o notă cu ce a făcut. Nota rămâne în conversație (nu se vede pe telefon), ca Sofía să știe la mesajul următor că programarea e deja rezervată.
+- **Memoria uneltelor:** fiecare răspuns care a folosit o unealtă primește o notă cu ce a făcut. Nota rămâne în conversație (nu se vede pe telefon), ca Sofía să știe la mesajul următor că programarea e deja rezervată. Din nota programării, serverul ia numele și telefonul și i le dă Sofíei pentru apelul cu creatorul (nota e semnată, deci pagina nu le poate schimba).
+- **Plase de siguranță pe server** (`api/chat.js`): Haiku scrie uneori ce face („repito la pregunta…”, „cuando dice que…”) sau confirmă un răspuns cu „Gracias, Dental Smile” / „Perfecto, lo apunto”. Frazele astea nu ajung pe telefon (apar în log ca `[chat] dropped…`). Tot acolo se pune „¿” la o întrebare care nu îl are.
 - **Limite:**
   - 30 de mesaje pe conversație și 500 de caractere pe mesaj;
   - 60 de cereri la 10 minute pe IP (per instanță, orientativ);

@@ -178,6 +178,7 @@ function reservarCita(input, now) {
   const t = parseTime(input.hora);
   if (!day || t == null) return { ok: false, motivo: "fecha (AAAA-MM-DD) y hora (HH:MM) son obligatorias" };
   if (!String(input.paciente || "").trim()) return { ok: false, motivo: "falta el nombre del paciente" };
+  if (String(input.telefono || "").replace(/\D/g, "").length < 9) return { ok: false, motivo: "falta el teléfono del paciente (9 cifras): pídeselo" };
   const { slots } = freeSlots(day, now, "cualquiera");
   if (!slots.includes(t)) {
     const alt = consultarAgenda({ fecha: ymd(day), franja: t < 840 ? "manana" : "tarde" }, now);
@@ -339,11 +340,12 @@ const TOOLS = [
   },
   {
     name: "reservar_cita",
-    description: "Crea la cita del paciente en la agenda de la clínica. Úsala solo después de que el paciente haya confirmado nombre, motivo, día y hora.",
+    description: "Crea la cita del paciente en la agenda de la clínica. Úsala solo después de que el paciente haya confirmado nombre, teléfono, motivo, día y hora.",
     input_schema: {
       type: "object",
       properties: {
         paciente: { type: "string", description: "Nombre y apellidos del paciente." },
+        telefono: { type: "string", description: "Teléfono de contacto del paciente, como lo ha escrito." },
         motivo: { type: "string", description: "Lo que quiere o le molesta, con sus palabras, y el tratamiento para el que se da cita." },
         paciente_nuevo: { type: "string", description: "Sí, No o No lo mencionó." },
         dolor_o_urgencia: { type: "string", description: "No, o una descripción breve: desde cuándo, si hay hinchazón." },
@@ -352,7 +354,7 @@ const TOOLS = [
         fecha: { type: "string", description: "Día elegido, AAAA-MM-DD." },
         hora: { type: "string", description: "Hora elegida, HH:MM." },
       },
-      required: ["paciente", "motivo", "fecha", "hora"],
+      required: ["paciente", "telefono", "motivo", "fecha", "hora"],
       additionalProperties: false,
     },
   },

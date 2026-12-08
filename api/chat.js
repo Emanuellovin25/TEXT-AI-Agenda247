@@ -72,6 +72,62 @@ function limited(ip) {
   return list.length > RATE.max;
 }
 
+// The name and phone the visitor gave for the demo appointment, from the note of the booking (signed, so the
+// page can't make them up). The end of the demo offers them for the call with the creator.
+function patientData(msgs) {
+  let found = null;
+  for (const m of msgs) {
+    for (const line of (m.note || "").split("\n")) {
+      if (!line.startsWith("reservar_cita(") || !line.includes('→ {"ok":true')) continue;
+      const field = (k) => {
+        const x = new RegExp(`"${k}":"((?:[^"\\\\]|\\\\.)*)"`).exec(line);
+        try { return x ? JSON.parse(`"${x[1]}"`).trim() : ""; } catch { return ""; }
+      };
+      if (field("paciente") && field("telefono")) found = { nombre: field("paciente"), telefono: field("telefono") };
+    }
+  }
+  return found;
+}
+
+const patientLine = (msgs) => {
+  const d = patientData(msgs);
+  return d ? `\n\nDatos que dio para la cita de la demo (para ofrecérselos en la llamada con el creador): nombre "${d.nombre}", teléfono "${d.telefono}".` : "";
+};
+
+// Sofía now and then writes what she is doing ("repito la pregunta", "cuando dice que no…") before the reply
+// itself: those sentences never reach the phone.
+const META = /\b(repito|repetir|vuelvo a (hacer|preguntar))\b.{0,25}\bpregunta|\bpregunta (siguiente|que toca)|\bsiguiente pregunta|\b(cuando|si) (dice|contesta|responde) (que|otra)|\bpaso \d|\b(mis|las) instrucciones\b|\bel (usuario|visitante)\b/i;
+// "Gracias, Dental Smile.", "Perfecto, lo apunto.", "Perfecto, Emanuel." before the next question: the visitor
+// only answered, so the reply goes straight to the question
+const ACK = /^(perfecto|muy bien|vale|genial|estupendo|de acuerdo|entendido|anotado|apuntado)\b/i;
+function isThanks(s) {
+  if (!s || s.includes("?")) return false;
+  if (/\bgracias\b/i.test(s) && s.split(/\s+/).length <= 6) return true;
+  if (!ACK.test(s)) return false;
+  return /^\p{L}+[.!]?$/u.test(s)                                     // "Entendido."
+    || /\b(apunt|anot|ya (lo |le )?tengo|es[eo]s? (datos|número|nombre)|lo dejamos)/i.test(s) // "lo apunto", "ya lo tengo", "a ese número"
+    || /^\p{L}+( \p{L}+)?,\s+\p{Lu}[\p{L}'-]*( \p{Lu}[\p{L}'-]*){0,3}[.!]?$/u.test(s); // "Perfecto, Emanuel."
+}
+function dropThanks(text) {
+  if (!text.includes("?")) return text; // a goodbye can thank
+  for (let k = 0; k < 2; k++) {
+    const paras = text.split(/\n{2,}/);
+    const sentences = paras[0].split(/(?<=[.!])\s+/);
+    if (!isThanks(sentences[0].trim()) || (sentences.length === 1 && paras.length === 1)) break;
+    sentences.shift();
+    if (sentences.join(" ").trim()) paras[0] = sentences.join(" ").trim(); else paras.shift();
+    text = paras.join("\n\n");
+  }
+  return text;
+}
+
+const dropMeta = (text) =>
+  text
+    .split("\n")
+    .map((line) => (META.test(line) ? line.split(/(?<=[.!?…])\s+/).filter((s) => !META.test(s)).join(" ") : line))
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n");
+
 /** The conversation as the page sends it, checked. Returns the messages or an error string. */
 function clean(body) {
   const id = String(body.id || "");
@@ -122,7 +178,7 @@ module.exports = async function handler(req, res) {
       { role: m.role, content: m.text },
     ]),
     // what changes per request goes after the conversation, so the prompt and tools stay cached
-    { role: "system", content: madridContext() },
+    { role: "system", content: madridContext() + patientLine(msgs) },
   ];
   const texts = [];
   const notes = [];
@@ -157,7 +213,8 @@ module.exports = async function handler(req, res) {
         calls.map(async (call) => {
           const { result, isError } = await runTool(call.name, call.input, { id, history: msgs });
           if (call.name === "reservar_llamada" && result.ok) cta = true;
-          notes.push(`${call.name}(${JSON.stringify(call.input)}) → ${JSON.stringify(result)}`.slice(0, 400));
+          const input = call.name === "reservar_cita" ? { paciente: call.input.paciente, telefono: call.input.telefono, ...call.input } : call.input;
+          notes.push(`${call.name}(${JSON.stringify(input)}) → ${JSON.stringify(result)}`.slice(0, 400));
           return { type: "tool_result", tool_use_id: call.id, content: JSON.stringify(result), ...(isError ? { is_error: true } : {}) };
         })
       );
@@ -181,6 +238,9 @@ module.exports = async function handler(req, res) {
   }
 
   let text = refused ? "" : texts.join("\n\n").replace(/\n{3,}/g, "\n\n").trim();
+  const shown = dropThanks(dropMeta(text).trim()).trim();
+  if (shown !== text) console.warn("[chat] dropped steps or thanks Sofía wrote:", JSON.stringify(text.slice(0, 300)));
+  text = shown.replace(/(^|[.!…]\s+|\n)([^¿?\n.!…]*\?)/g, (m, lead, q) => lead + (q.includes("¿") ? q : "¿" + q)); // "Y cuánto vale…?" → "¿Y cuánto vale…?"
   if (!text) text = FALLBACK;
   if (text.length > MAX_ASSISTANT_CHARS) text = text.slice(0, MAX_ASSISTANT_CHARS - 1).trim() + "…";
 

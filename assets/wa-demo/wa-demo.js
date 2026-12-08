@@ -7,7 +7,7 @@
   - Sofía on Claude Haiku, through the site's /api/chat (ANTHROPIC_API_KEY in Vercel, see README.md). The page
     keeps the conversation and sends all of it with every message; the reply comes back in the same request,
     then shown as WhatsApp bubbles of 70 characters at most, one after another with "escribiendo…" in between
-    (the first 4 s after "escribiendo…" appears, the next ones 5–10 s apart, so it reads like a person typing),
+    ("escribiendo…" for 1 s per 5 characters of the bubble, so it reads like a person typing),
     with WhatsApp's sounds for a message sent and received.
   - Otherwise (no key set, or a preview with no /api), the built-in flow below: the same steps as Sofía's
     voice agent, written for WhatsApp, with the demo clinic's prices. The choice is made on the first message
@@ -24,8 +24,8 @@
   const STORE = "agenda247-wa-demo-v2";
   const WAIT_MS = 45000; // no reply from /api/chat after this long: give up on that request
   const MAX_CHARS = 70;             // visible characters per bubble (the *bold* marks don't count)
-  const FIRST_DELAY = 4000;         // the first bubble of a reply: this long after "escribiendo…" appears (ms)
-  const NEXT_DELAY = [5000, 10000]; // "escribiendo…" before each of the next bubbles (ms)
+  const MS_PER_CHAR = 200;          // "escribiendo…" lasts 1 s per 5 characters: 25 → 5 s, 50 → 10 s
+  const MIN_TYPING = 1000;          // and at least this long, for a "Sí" or a "Vale" (ms)
 
   /* ------------------------------------------------------------ helpers */
   const norm = (s) => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
@@ -45,11 +45,10 @@
       .replace(/\*([^*\n]+)\*/g, "<b>$1</b>")
       .replace(/\bhttps?:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
 
-  const rand = ([a, b]) => Math.round(a + Math.random() * (b - a));
 
   /* ------------------------------------------------------------ short WhatsApp messages */
-  // Sofía writes messages of 70 characters at most, one idea each. A line longer than that is cut here
-  // the way a person would: after each sentence, and a sentence still too long after a comma or before
+  // Sofía writes short messages, one sentence each, 70 characters at most. The page sends every sentence
+  // as a bubble of its own, and cuts one still too long the way a person would: after a comma or before
   // "y", "o", "¿"…,
   // never after "a", "de", "la"… and never leaving a few words on their own. *Bold* stays bold.
   const vis = (s) => s.replace(/\*/g, "").length;
@@ -90,25 +89,33 @@
     for (let i = 0; i < n; i = cut[i]) lines.push(words.slice(i, cut[i]).join(" "));
     return lines;
   }
+  // a line → its sentences ("…de la demo! 🎉" keeps its emoji; "Dr. Pérez" or "… y luego" are not an end)
+  const ABBR = /(^|\s)(dr|dra|sr|sra|srta|dña|d|aprox|etc|tel|pág|núm|av|avda)\.$/i;
+  function sentences(line) {
+    return line
+      .replace(/([.!?…]\*?(?:\s*\p{Extended_Pictographic}\uFE0F?)*)(\s+|$)/gu, (m, end, gap, at, all) => {
+        const next = all.charAt(at + m.length);
+        if (!gap) return m; // the end of the line
+        if (/^[a-záéíóúñü]/.test(next)) return m;
+        if (/\.\*?$/.test(end) && ABBR.test(all.slice(0, at + end.length).replace(/\*$/, ""))) return m;
+        return end + "\n";
+      })
+      .split("\n");
+  }
+  // each sentence goes as a message of its own, like a person sends them; one longer than a message is cut
   function shortMessages(text, max = MAX_CHARS) {
     const out = [];
     const add = (t) => { t = t.replace(/[\s,;]+$/, "").trim(); if (t) out.push(t.split(KEEP).join(" ")); };
     for (const raw of String(text).replace(/\s*\|\s*/g, "\n").split(/\n+/)) {
       const line = raw.trim();
       if (!line) continue;
-      if (vis(line) <= max) { add(line); continue; }
-      // a *bold* longer than one message becomes several, each of them bold
+      // *bold* is kept whole (a bold longer than one message becomes several, each of them bold)
       const kept = line.replace(/\*([^*\n]+)\*/g, (m, inner) =>
         wrapWords(inner, max).map((part) => `*${part.split(" ").join(KEEP)}*`).join(" ")
       );
-      // whole sentences first ("…de la demo! 🎉" keeps its emoji); only one longer than a message is cut
-      // inside, and its pieces are never joined to the next sentence
-      let cur = "";
-      for (const sentence of kept.replace(/([.!?…]\*?(?:\s*\p{Extended_Pictographic}\uFE0F?)*)\s+/gu, "$1\n").split("\n")) {
-        if (vis(sentence) > max) { add(cur); cur = ""; wrapWords(sentence, max).forEach(add); continue; }
-        if (cur && vis(cur + " " + sentence) > max) { add(cur); cur = sentence; } else cur = cur ? cur + " " + sentence : sentence;
+      for (const sentence of sentences(kept)) {
+        if (vis(sentence) <= max) add(sentence); else wrapWords(sentence, max).forEach(add);
       }
-      add(cur);
     }
     return out;
   }
@@ -246,6 +253,17 @@
   const painLabel = (n) => (/muela/.test(n) ? "dolor de muela" : /roto|rota|partid/.test(n) ? "diente roto" : /flemon|hinch|inflam/.test(n) ? "flemón" : "dolor dental");
   const INVITES = ["¿Quiere que le reserve un hueco?", "¿Qué día le vendría bien venir?", "Si quiere, le busco hueco ahora mismo."];
 
+  // a phone number in a message (9 figures or more), written the Spanish way: 612 345 678
+  function phoneIn(raw) {
+    const m = String(raw).match(/\+?\d[\d\s.-]{7,}\d/);
+    if (!m) return null;
+    let d = m[0].replace(/\D/g, "");
+    if (d.length < 9 || d.length > 15) return null;
+    const cc = d.length === 11 && d.startsWith("34") ? "+34 " : "";
+    if (cc) d = d.slice(2);
+    return d.length === 9 ? `${cc}${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}` : (m[0].startsWith("+") ? "+" : "") + d;
+  }
+
   function localBot(L, raw) {
     const n = norm(raw);
     const out = [];
@@ -256,6 +274,12 @@
       if (prefix) say(prefix);
       L.phase = "owner"; L.step = "o_fast";
       return ask("¡Enhorabuena, ha llegado al final de la demo! 🎉 Permítame una pregunta: en su clínica, ¿contestan a todos los formularios y mensajes en menos de un minuto?");
+    };
+    // name, phone, then everything confirmed in one message
+    const confirmBooking = () => {
+      L.step = "confirm";
+      const what = L.urgent ? `urgencia por ${L.motive}` : L.nuevo ? `primera visita (${L.motive})` : L.motive;
+      return ask(`Le confirmo: *${L.name}*, ${what}. Teléfono: ${L.phone}. *${slotText(L.slot)}*. ¿Es correcto?`);
     };
     const offerSlots = (off, pref) => {
       L.slots = findSlots(off ?? 0, pref, L.urgent);
@@ -396,21 +420,31 @@
         return ask("Perfecto. ¿Me dice su nombre y apellidos?");
       }
       case "name": {
-        const name = yes(n) && n.split(" ").length < 3 ? null : cleanName(raw); // "vale", "perfecto" are not names
+        const tel = phoneIn(raw);
+        const name = (yes(n) || no(n)) && n.split(" ").length < 3 ? null : cleanName(raw.replace(/[+\d][\d\s.-]{7,}\d/g, " ").replace(/[,;.]?\s*(y\s+)?(mi|el)?\s*(m[oó]vil|tel[eé]fono|n[uú]mero|whatsapp|tlf)\b.*$/i, "")); // "vale", "no" are not names
         if (!name) return ask("¿Me dice su nombre y apellidos, por favor?");
         L.name = name;
-        L.step = "confirm";
-        const what = L.urgent ? `urgencia por ${L.motive}` : L.nuevo ? `primera visita (${L.motive})` : L.motive;
-        return ask(`Le confirmo: *${name}*, ${what}, *${slotText(L.slot)}*. Su número de WhatsApp queda anotado en la cita. ¿Es correcto?`);
+        if (tel) L.phone = tel;
+        if (L.phone) return confirmBooking();
+        L.step = "phone";
+        return ask("¿Me deja un teléfono de contacto?");
+      }
+      case "phone": {
+        const tel = phoneIn(raw);
+        if (!tel && !L.phoneAsked) { L.phoneAsked = true; return ask("¿Me lo escribe con las 9 cifras? Por ejemplo, 612 345 678."); }
+        L.phone = tel || raw.trim().slice(0, 30);
+        return confirmBooking();
       }
       case "confirm":
-        if (no(n) && !/^si\b/.test(n)) { L.step = "fix"; return ask("¿Qué quiere cambiar, el nombre o el día y la hora?"); }
+        if (no(n) && !/^si\b/.test(n)) { L.step = "fix"; return ask("¿Qué quiere cambiar, el nombre, el teléfono o el día y la hora?"); }
         if (yes(n) || bye(n)) { L.booked = true; return demoEnd("¡Perfecto, ya tiene su cita reservada! ✅"); }
         return ask("¿Es correcto?");
       case "fix": {
         const w = parseWhen(n);
         if (w.off != null) return offerSlots(w.off, w.pref);
         if (/dia|hora|fecha|otro|otra/.test(n)) { L.step = "when"; return ask("¿Qué día le viene mejor, y por la mañana o por la tarde?"); }
+        if (phoneIn(raw)) { L.phone = phoneIn(raw); return confirmBooking(); }
+        if (/telefono|numero|movil/.test(n)) { L.step = "phone"; L.phoneAsked = false; return ask("¿Cuál es el teléfono correcto?"); }
         if (/nombre/.test(n) && !cleanName(raw.replace(/.*nombre( es)?/i, ""))) { L.step = "name"; return ask("¿Cómo es su nombre y apellidos?"); }
         L.step = "name";
         return localBot(L, raw.replace(/^.*nombre( es)?\s*/i, ""));
@@ -553,12 +587,11 @@
       save();
       showSpeed(true);
     }
-    // Sofía's bubbles one after another, with "escribiendo…" before each: the first one of a reply comes
-    // 4 s after "escribiendo…" appeared (sooner if the reply took longer than that), the next ones 5–10 s
-    // apart. They wait in S.queue, so a reload doesn't lose them.
+    // Sofía's bubbles one after another, with "escribiendo…" before each for as long as typing it would take:
+    // 1 s per 5 characters, counted from when "escribiendo…" appeared (for the first bubble of a reply, that
+    // was while the reply was on its way). They wait in S.queue, so a reload doesn't lose them.
+    const typingTime = (text) => Math.max(MIN_TYPING, vis(text) * MS_PER_CHAR);
     function show(list) {
-      if (!list.length) return;
-      list[0].first = true;
       S.queue.push(...list);
       save();
       list.forEach(() => next());
@@ -568,7 +601,7 @@
       inQueue = inQueue.then(() => new Promise((done) => {
         if (S.id !== conv || !S.queue.length) return done();
         typing(true);
-        const wait = S.queue[0].first ? Math.max(0, typingSince + FIRST_DELAY - Date.now()) : rand(NEXT_DELAY);
+        const wait = Math.max(0, typingSince + typingTime(S.queue[0].text) - Date.now());
         setTimeout(() => {
           if (S.id !== conv) return done(); // "Empezar de nuevo" meanwhile
           typing(false);
