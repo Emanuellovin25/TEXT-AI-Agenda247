@@ -27,6 +27,7 @@
   const MAX_CHARS = 70;             // visible characters per bubble (the *bold* marks don't count)
   const MS_PER_CHAR = 200;          // "escribiendo…" lasts 1 s per 5 characters: 25 → 5 s, 50 → 10 s
   const MIN_TYPING = 1000;          // and at least this long, for a "Sí" or a "Vale" (ms)
+  const RESUME_MS = 1500;           // the visitor emptied the field: Sofía goes on writing after this long
 
   /* ------------------------------------------------------------ helpers */
   const norm = (s) => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
@@ -273,8 +274,8 @@
     const firstVisit = () => ask("¿Ya es paciente de la clínica o sería su primera visita?");
     const demoEnd = (prefix) => {
       if (prefix) say(prefix);
-      L.phase = "owner"; L.step = "o_fast";
-      return ask("¡Enhorabuena, ha llegado al final de la demo! 🎉 Permítame una pregunta: en su clínica, ¿contestan a todos los formularios y mensajes en menos de un minuto?");
+      L.phase = "owner"; L.step = "o_lose";
+      return ask("¡Enhorabuena, ha llegado al final de la demo! 🎉 Una pregunta sobre su clínica: ¿le pasa que pierde pacientes porque no les contestan a tiempo?");
     };
     // name, phone, then everything confirmed in one message
     const confirmBooking = () => {
@@ -300,23 +301,37 @@
       };
       const noThanks = () => { L.step = "done"; say("Claro, sin compromiso. Debajo del teléfono tiene un botón para escribirnos por WhatsApp cuando quiera. ¡Que tenga un muy buen día!"); return out; };
       switch (L.step) {
-        case "o_fast":
-          if (no(n)) { L.step = "o_count"; return ask("¿Más o menos cuántos pacientes al día cree que se le escapan por no contestar a tiempo?"); }
-          if (yes(n) || /siempre/.test(n)) { L.step = "o_want"; return ask("Muy bien. Aun así, ¿le gustaría tener a alguien como yo contestando por la noche, los domingos o cuando todo el equipo está ocupado?"); }
-          return ask("¿Consiguen contestar a todos los mensajes en menos de un minuto?");
+        case "o_lose":
+          // "no sé", "a veces", "alguno": yes, it happens. Not good news for them: no "Muy bien", but understanding
+          if (/\b(no (lo )?se|a veces|alguno|alguna vez|puede ser|supongo|bastantes|muchos)\b/.test(n) || (yes(n) && !no(n))) {
+            L.step = "o_count";
+            say("Entiendo, con el día a día no da tiempo a todo.");
+            return ask("¿Cuántos pacientes al día le escriben y esperan más de 2 minutos?");
+          }
+          if (no(n) || /nunca|siempre/.test(n)) { L.step = "o_want"; return ask("Muy bien. Aun así, ¿le gustaría tener a alguien como yo contestando por la noche, los domingos o cuando todo el equipo está ocupado?"); }
+          return ask("¿Le pasa que pierde pacientes por no contestar a tiempo?");
         case "o_count": {
-          const c = perDay(raw);
-          if (c) { L.count = c; L.step = "o_value"; return ask("¿Y de media cuánto vale para usted un paciente?"); }
-          if (!L.askedCount) { L.askedCount = true; return ask("Vale, pero de media, ¿serían uno o dos al día, o más?"); }
+          // a number, even a rough one; without one, asked again twice at most, with options to pick from
+          // ("más" = the highest one offered)
+          const c = perDay(raw) ?? (L.countTop && /\bmas\b/.test(n) ? L.countTop : null);
+          if (c) { L.count = c; L.step = "o_value"; return ask("¿Y cuánto vale de media un paciente para usted?"); }
+          L.countTries = (L.countTries || 0) + 1;
+          if (L.countTries === 1) { L.countTop = 5; return ask("Vale, pero por ejemplo, ¿2 al día, 5 o más?"); }
+          if (L.countTries === 2) { L.countTop = 10; return ask("Aunque sea a ojo, en un día normal: ¿uno o dos, cinco, diez o más?"); }
           L.step = "o_want";
           return ask("¿Le gustaría tener a alguien como yo contestando al momento, de día y de noche?");
         }
         case "o_value": {
-          const v = patientValue(raw);
-          const week = Math.round(L.count * 5), month = week * 4;
-          say(v
-            ? `O sea, que de media se le escapan ${week} pacientes a la semana, ${month} al mes. Si cada paciente vale ${euros(v)}, son *${euros(week * v)} a la semana* y *${euros(month * v)} al mes*.`
-            : `O sea, que de media se le escapan ${week} pacientes a la semana, ${month} al mes.`);
+          const v = patientValue(raw) ?? (L.valueTries && /\bmas\b/.test(n) ? 1000 : null);
+          if (!v) {
+            L.valueTries = (L.valueTries || 0) + 1;
+            if (L.valueTries === 1) return ask("Más o menos, de media: ¿200 €, 500 €, 1.000 € o más?");
+            if (L.valueTries === 2) return ask("Aunque sea a ojo: ¿un paciente le deja cerca de 200 € o de 1.000 €?");
+          }
+          // his own numbers, per month: what not answering in time costs him
+          const month = Math.round(L.count * 5) * 4;
+          say(`Con ${String(L.count).replace(".", ",")} al día, se le escapan unos ${month} pacientes al mes.`);
+          if (v) say(`A ${euros(v)} cada uno, pierde *${euros(month * v)} al mes*.`);
           L.step = "o_want";
           return ask("¿Le gustaría recuperarlos?");
         }
@@ -520,11 +535,14 @@
 
     try { sessionStorage.removeItem(OLD_STORE); } catch {}
     let S = fresh();
-    let typingEl = null, typingSince = 0, sentAt = 0, busy = false, inQueue = Promise.resolve();
+    let typingEl = null, typingSince = 0, sentAt = 0, lastSent = 0, busy = false;
+    // held: the visitor is writing (there is text in the field). Sofía stops writing and waits: no
+    // "escribiendo…", no new bubble, until they send it (or empty the field).
+    let held = false, resumeT = 0, holdWaiters = [], releaseWaiters = [];
 
-    // hist: the conversation as Claude sees it ({ role, text }); sig: the server's signature of it;
-    // pending: what the visitor wrote while Sofía was still answering (sent with the next request);
-    // queue: Sofía's bubbles not shown yet
+    // hist: the conversation as Claude sees it ({ role, text, note }), as the server signed it; sig: that
+    // signature; pending: what the visitor wrote while Sofía was still answering (sent with the next request);
+    // queue: Sofía's bubbles not shown yet ({ text, cta, of }: `of` is the reply they belong to)
     function fresh() {
       return { id: newId(), mode: null, msgs: [], hist: [], sig: "", pending: [], queue: [], local: { step: "open", phase: "patient" }, speed: null };
     }
@@ -557,6 +575,7 @@
       body.querySelectorAll(".wa-msg--out").forEach((el) => el.classList.add("is-read"));
     }
     function typing(on) {
+      if (held) on = false; // the visitor is writing: Sofía waits
       if (on && !typingEl) {
         typingEl = document.createElement("div");
         typingEl.className = "wa-msg wa-msg--in wa-msg--typing";
@@ -582,31 +601,62 @@
       sentAt = 0;
       showSpeed(true);
     }
+    // The visitor writing: Sofía stops at once ("escribiendo…" goes), and waits. When the field is empty again
+    // for RESUME_MS she goes on; when they send it, she answers that (see cutReply).
+    function setHeld(on) {
+      clearTimeout(resumeT);
+      if (on === held) return;
+      held = on;
+      (on ? holdWaiters : releaseWaiters).splice(0).forEach((wake) => wake());
+      if (on) typing(false);
+      else if (busy) typing(true); // her reply is still on its way: she writes again
+    }
+    const whenHeld = () => new Promise((wake) => (held ? wake() : holdWaiters.push(wake)));
+    const whenFree = () => new Promise((wake) => (held ? releaseWaiters.push(wake) : wake()));
+    const sleep = (ms) => new Promise((wake) => setTimeout(wake, ms));
+
     // Sofía's bubbles one after another, with "escribiendo…" before each for as long as typing it would take:
     // 1 s per 5 characters, counted from when "escribiendo…" appeared (for the first bubble of a reply, that
-    // was while the reply was on its way). They wait in S.queue.
+    // was while the reply was on its way). They wait in S.queue. If the visitor starts writing, she stops,
+    // and that bubble starts again from nothing once she goes on.
     const typingTime = (text) => Math.max(MIN_TYPING, vis(text) * MS_PER_CHAR);
-    function show(list) {
-      S.queue.push(...list);
-      list.forEach(() => next());
+    let draining = false, cuts = 0;
+    function show(list, entry) {
+      const of = entry ? { entry, shown: [] } : null; // a reply of Sofía on Claude: which bubbles were seen
+      S.queue.push(...list.map((m) => ({ ...m, of })));
+      drain();
     }
-    function next() {
+    async function drain() {
+      if (draining) return;
+      draining = true;
       const conv = S.id;
-      inQueue = inQueue.then(() => new Promise((done) => {
-        if (S.id !== conv || !S.queue.length) return done();
+      while (S.id === conv && S.queue.length) {
+        if (held) { typing(false); await whenFree(); continue; }
         typing(true);
+        const cut = cuts;
         const wait = Math.max(0, typingSince + typingTime(S.queue[0].text) - Date.now());
-        setTimeout(() => {
-          if (S.id !== conv) return done(); // "Empezar de nuevo" meanwhile
-          typing(false);
-          arrived();
-          const m = S.queue.shift();
-          push({ who: "in", text: m.text, cta: m.cta, at: timeNow() });
-          sound("in");
-          if (busy || S.queue.length) typing(true); // more is on its way
-          done();
-        }, wait);
-      }));
+        const woke = await Promise.race([sleep(wait).then(() => "time"), whenHeld().then(() => "held")]);
+        // "Empezar de nuevo", the visitor writing, or the rest of the reply dropped: look again
+        if (woke !== "time" || S.id !== conv || cut !== cuts || !S.queue.length) continue;
+        typing(false);
+        arrived();
+        const m = S.queue.shift();
+        m.of?.shown.push(m.text);
+        push({ who: "in", text: m.text, cta: m.cta, at: timeNow() });
+        sound("in");
+        if (busy || S.queue.length) typing(true); // more is on its way
+      }
+      if (S.id === conv) draining = false;
+    }
+    // The visitor sent a message before Sofía had shown all of her reply: the bubbles still to come are
+    // dropped, and the reply is, from now on, only what the visitor saw (sent as `seen`, see api/chat.js).
+    // She answers the new message instead, as a person reading it would.
+    function cutReply() {
+      if (!S.queue.length) return;
+      for (const m of S.queue) if (m.of) m.of.entry.seen = m.of.shown.join("\n");
+      S.queue.length = 0;
+      cuts++;
+      typing(false);
     }
 
     // WhatsApp's two sounds, made here (no audio files): a soft "pop" for a message sent, a higher two-note
@@ -675,11 +725,20 @@
 
       if (r && r.ok && j.ok && typeof j.text === "string") {
         S.mode = "ai";
-        S.hist.push(j.note ? { role: "assistant", text: j.text, note: j.note } : { role: "assistant", text: j.text });
+        if (Array.isArray(j.hist)) S.hist = j.hist;
+        else S.hist.push(j.note ? { role: "assistant", text: j.text, note: j.note } : { role: "assistant", text: j.text });
+        const entry = S.hist.at(-1);
         S.sig = j.sig || "";
         markRead();
-        show(bubbles(j.text, j.cta ? CALL_CTA : undefined));
-        if (S.pending.length) ask(); // the visitor wrote again meanwhile
+        if (S.pending.length) {
+          // the visitor sent another message while this reply was on its way: they saw none of it, and
+          // Sofía answers everything they wrote, timed from their last message
+          entry.seen = "";
+          sentAt = lastSent;
+          ask();
+          return;
+        }
+        show(bubbles(j.text, j.cta ? CALL_CTA : undefined), entry);
         return;
       }
       if (S.mode === "ai") {
@@ -702,7 +761,8 @@
     }
 
     function deliver(text) {
-      if (S.mode === "local") return localReply(text);
+      if (S.mode === "local") return localReply(text); // the built-in flow goes on with its steps: nothing is dropped
+      cutReply();
       S.pending.push(text);
       if (!busy) ask();
     }
@@ -710,7 +770,8 @@
     function send(text) {
       text = text.replace(/\s+/g, " ").trim();
       if (!text) return;
-      if (!sentAt) sentAt = Date.now();
+      lastSent = Date.now();
+      if (!sentAt) sentAt = lastSent;
       unlockSound();
       push({ who: "out", text, at: timeNow() });
       sound("out");
@@ -722,18 +783,25 @@
       const t = input.value;
       input.value = "";
       sendBtn.disabled = true;
+      setHeld(false);
       send(t);
     });
-    input.addEventListener("input", () => { sendBtn.disabled = !input.value.trim(); });
+    input.addEventListener("input", () => {
+      const writing = !!input.value.trim();
+      sendBtn.disabled = !writing;
+      if (writing) setHeld(true);
+      else { clearTimeout(resumeT); resumeT = setTimeout(() => setHeld(false), RESUME_MS); }
+    });
     // a new, empty chat: what was on its way to the old one is dropped (each step checks S.id)
     function startAgain() {
       sentAt = 0;
       busy = false;
-      inQueue = Promise.resolve();
-      typing(false);
+      draining = false;
       S = fresh();
-      render();
       input.value = ""; sendBtn.disabled = true;
+      setHeld(false); // after S: what waited for the visitor wakes up in the old chat and stops
+      typing(false);
+      render();
     }
     function onRestart() {
       restart.classList.remove("is-spin"); void restart.offsetWidth; restart.classList.add("is-spin");

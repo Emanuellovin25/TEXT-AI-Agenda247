@@ -197,12 +197,12 @@ function num(v) {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
-/** Patients a day × 5 working days = a week; × 4 weeks = a month; × the value of a patient. */
+/** Patients a day × 20 working days = a month (5 a week × 4); × the value of a patient. Only the month: one
+ *  figure, his own numbers, is what makes the point. */
 function lossEstimate(perDay, value) {
-  const semana = Math.round(perDay * 5);
-  const mes = semana * 4;
-  const out = { pacientes_por_semana: semana, pacientes_por_mes: mes };
-  if (value) Object.assign(out, { valor_paciente: euros(value), euros_por_semana: euros(semana * value), euros_por_mes: euros(mes * value) });
+  const mes = Math.round(perDay * 5) * 4;
+  const out = { pacientes_por_dia: perDay, pacientes_por_mes: mes };
+  if (value) Object.assign(out, { valor_paciente: euros(value), euros_por_mes: euros(mes * value) });
   return out;
 }
 
@@ -277,10 +277,10 @@ async function reservarLlamada(input, now, ctx) {
     `Clínica: ${clinica}`,
     `WhatsApp: ${whatsapp}`,
     `Horario: ${slot ? `${slot.dia} a las ${slot.hora} (hora de España)` : "Ninguno le venía bien: escribirle para buscar otro"}`,
-    `¿Contestan en menos de un minuto?: ${said(input.contestan_menos_de_un_minuto)}`,
-    `Pacientes perdidos al día: ${perDay ?? "No lo mencionó"}`,
+    `¿Pierde pacientes por no contestar a tiempo?: ${said(input.pierde_pacientes)}`,
+    `Pacientes al día que esperan más de 2 minutos: ${perDay ?? "No lo mencionó"}`,
     `Valor medio de un paciente: ${value ? euros(value) : "No lo mencionó"}`,
-    `Pérdida estimada: ${loss ? [`${loss.pacientes_por_semana} pacientes/semana`, `${loss.pacientes_por_mes} pacientes/mes`, loss.euros_por_mes ? `${loss.euros_por_mes}/mes` : null].filter(Boolean).join(" · ") : "No se calculó"}`,
+    `Pérdida estimada: ${loss ? [`${loss.pacientes_por_mes} pacientes/mes`, loss.euros_por_mes ? `${loss.euros_por_mes}/mes` : null].filter(Boolean).join(" · ") : "No se calculó"}`,
     `¿Quiere recuperarlos?: ${said(input.quiere_recuperarlos)}`,
     "Origen: demo de WhatsApp de la web de España",
   ].join("\n");
@@ -360,12 +360,12 @@ const TOOLS = [
   },
   {
     name: "calcular_perdidas",
-    description: "Calcula cuántos pacientes pierde la clínica a la semana (pacientes al día × 5) y al mes (× 4) y cuánto dinero representan en euros. Úsala siempre en lugar de hacer cuentas.",
+    description: "Calcula cuántos pacientes pierde la clínica al mes (pacientes al día × 20 días laborables) y cuánto dinero son al mes en euros. Úsala siempre en lugar de hacer cuentas.",
     input_schema: {
       type: "object",
       properties: {
-        pacientes_por_dia: { type: "number", description: "Cuántos pacientes cree que se le escapan al día. Si dio un rango, el número de en medio." },
-        valor_paciente: { type: "number", description: "Cuánto vale de media un paciente, en euros. Si dio un rango, el número de en medio. Omítelo si no lo dijo." },
+        pacientes_por_dia: { type: "number", description: "Cuántos pacientes al día le escriben y esperan más de 2 minutos (los que se le escapan a otra clínica). De un rango, el número de en medio; de \"más de X\", X." },
+        valor_paciente: { type: "number", description: "Cuánto vale de media un paciente, en euros. De un rango, el número de en medio; de \"más de X\", X. Omítelo si no lo dijo." },
       },
       required: ["pacientes_por_dia"],
       additionalProperties: false,
@@ -387,8 +387,8 @@ const TOOLS = [
         whatsapp: { type: "string", description: "Su número de WhatsApp, solo cifras (con prefijo si lo dio)." },
         fecha: { type: "string", description: "Día elegido, AAAA-MM-DD, de horarios_llamada_creador." },
         hora: { type: "string", description: "Hora elegida, HH:MM, de horarios_llamada_creador." },
-        contestan_menos_de_un_minuto: { type: "string", description: "Sí, No o vacío si no lo dijo." },
-        pacientes_perdidos_al_dia: { type: "number", description: "El número que dio, si lo dio." },
+        pierde_pacientes: { type: "string", description: "¿Le pasa que pierde pacientes por no contestar a tiempo? Sí, No o vacío si no lo dijo." },
+        pacientes_perdidos_al_dia: { type: "number", description: "Los pacientes al día que esperan más de 2 minutos, si lo dijo." },
         valor_paciente: { type: "number", description: "Valor medio de un paciente en euros, si lo dio." },
         quiere_recuperarlos: { type: "string", description: "Sí, No o vacío si no lo dijo." },
       },

@@ -1,10 +1,13 @@
 // /api/chat · the WhatsApp demo ↔ Sofía on Claude Haiku
 //
-// POST { id, messages: [{ role: "user" | "assistant", text, note? }], sig }
-//   → { ok: true, text, note, sig, cta }
-//   `text` is Sofía's reply (one WhatsApp bubble per paragraph); the page adds it to `messages` as
-//   { role: "assistant", text, note } and sends `sig` back with the next message. `note` lists the tools
-//   Sofía used for that reply (not shown): with it she knows next time that the appointment is already booked.
+// POST { id, messages: [{ role: "user" | "assistant", text, note?, seen? }], sig }
+//   → { ok: true, text, note, sig, cta, hist }
+//   `text` is Sofía's reply (the page shows it as short WhatsApp bubbles); `hist` is the conversation with it,
+//   as signed: the page keeps it as `messages` and sends `sig` back with the next message. `note` lists the
+//   tools Sofía used for that reply (not shown): with it she knows next time that the appointment is booked.
+//   `seen`: when the visitor started writing before all of a reply was on the screen, Sofía stopped, and the
+//   page sends the bubbles the visitor did see (possibly none). From then on the reply is only that part, so
+//   Sofía answers the new message knowing what the visitor read. It can only shorten a signed reply.
 //
 // The conversation lives in the open page (a reload starts a new one), not here. `sig` is an HMAC of the conversation so
 // far, so the page can't send replies Sofía never wrote. Without ANTHROPIC_API_KEY: { configured: false },
@@ -55,6 +58,22 @@ async function readBody(req) {
 const secret = () =>
   process.env.CHAT_SECRET ||
   crypto.createHash("sha256").update(`agenda247-wa-demo|${process.env.ANTHROPIC_API_KEY}`).digest();
+// the letters and digits only: a reply's bubbles are its text cut and trimmed, so this compares them
+const bare = (s) => String(s).normalize("NFC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+// the conversation as the visitor saw it: a reply they saw only part of is that part; one they saw none of
+// keeps only its note (what Sofía did), or goes
+function asSeen(msgs) {
+  const out = [];
+  for (const m of msgs) {
+    if (m.role !== "assistant" || typeof m.seen !== "string") { out.push(m); continue; }
+    const seen = m.seen.trim();
+    const { seen: _, ...rest } = m;
+    if (seen && !bare(m.text).startsWith(bare(seen))) { out.push(rest); continue; } // not a part of it: all of it
+    if (seen) out.push({ ...rest, text: seen });
+    else if (m.note) out.push({ ...rest, text: "" });
+  }
+  return out;
+}
 const sign = (id, msgs) =>
   crypto.createHmac("sha256", secret()).update(JSON.stringify([id, msgs.map((m) => [m.role, m.text, m.note || ""])])).digest("base64url");
 function sameSig(a, b) {
@@ -137,10 +156,13 @@ function clean(body) {
   for (const m of body.messages) {
     const role = m && m.role;
     const text = typeof m?.text === "string" ? m.text.trim() : "";
-    if ((role !== "user" && role !== "assistant") || !text) return "messages";
+    if ((role !== "user" && role !== "assistant") || (!text && role === "user")) return "messages";
     if (text.length > (role === "user" ? MAX_USER_CHARS : MAX_ASSISTANT_CHARS)) return "messages";
     const note = role === "assistant" && typeof m.note === "string" ? m.note.slice(0, MAX_NOTE_CHARS) : "";
-    msgs.push(note ? { role, text, note } : { role, text });
+    if (!text && !note) return "messages"; // a reply nobody saw keeps its note only
+    const msg = note ? { role, text, note } : { role, text };
+    if (role === "assistant" && typeof m.seen === "string") msg.seen = m.seen.slice(0, MAX_ASSISTANT_CHARS);
+    msgs.push(msg);
   }
   if (msgs[0].role !== "user" || msgs.at(-1).role !== "user") return "messages";
   return { id, msgs };
@@ -159,23 +181,24 @@ module.exports = async function handler(req, res) {
   try { body = await readBody(req); } catch { return send(res, 400, { error: "JSON" }); }
   const c = clean(body);
   if (typeof c === "string") return send(res, 400, { error: c });
-  const { id, msgs } = c;
+  const { id } = c;
 
-  if (msgs.filter((m) => m.role === "user").length > MAX_USER_MESSAGES) {
+  if (c.msgs.filter((m) => m.role === "user").length > MAX_USER_MESSAGES) {
     return send(res, 429, { error: "Has llegado al límite de mensajes de esta demo." });
   }
   // everything up to Sofía's last reply must be what this server signed
-  const lastReply = msgs.map((m) => m.role).lastIndexOf("assistant");
-  if (lastReply >= 0 && !sameSig(body.sig, sign(id, msgs.slice(0, lastReply + 1)))) {
+  const lastReply = c.msgs.map((m) => m.role).lastIndexOf("assistant");
+  if (lastReply >= 0 && !sameSig(body.sig, sign(id, c.msgs.slice(0, lastReply + 1)))) {
     return send(res, 409, { error: "La conversación no coincide. Empieza de nuevo." });
   }
+  const msgs = asSeen(c.msgs);
 
   const started = Date.now();
   const messages = [
     // a reply that used tools is preceded by a note of them, so Sofía knows what she already did
     ...msgs.flatMap((m) => [
       ...(m.note ? [{ role: "system", content: `Herramientas que usaste para tu siguiente respuesta (el paciente no las ve):\n${m.note}` }] : []),
-      { role: m.role, content: m.text },
+      ...(m.text ? [{ role: m.role, content: m.text }] : []),
     ]),
     // what changes per request goes after the conversation, so the prompt and tools stay cached
     { role: "system", content: madridContext() + patientLine(msgs) },
@@ -247,5 +270,5 @@ module.exports = async function handler(req, res) {
   const note = notes.join("\n").slice(0, MAX_NOTE_CHARS);
   const history = [...msgs, note ? { role: "assistant", text, note } : { role: "assistant", text }];
   console.log("[chat]", JSON.stringify({ id: id.slice(0, 8), turn: history.filter((m) => m.role === "user").length, ms: Date.now() - started, effort: EFFORT, ...usage, tools: notes.map((n) => n.split("(")[0]), refused }));
-  return send(res, 200, { ok: true, text, ...(note ? { note } : {}), sig: sign(id, history), cta });
+  return send(res, 200, { ok: true, text, ...(note ? { note } : {}), sig: sign(id, history), cta, hist: history });
 };
