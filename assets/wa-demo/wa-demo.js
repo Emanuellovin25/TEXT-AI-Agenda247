@@ -15,6 +15,10 @@
 
   The conversation lives only in the open page: a reload, opening the page again or coming back to it starts
   a new chat. "Empezar de nuevo" (under the phone, and ↻ in the chat's header) starts one at any time.
+  Full screen: the chat as big as the visitor's device allows. On a phone (or a phone on its side) it takes the whole
+  screen like WhatsApp itself, with the phone's own status bar; ‹ or the browser's Back leaves it. Anything wider:
+  the phone grows to the height of the window over the dimmed page; Esc, ✕, Back or a click beside it leaves. It
+  opens from the page's "#demo" links and "Ver en grande" (under the phone), and on a phone from a tap on the chat.
   Mount: any element with data-wa-demo (one per page).
 */
 (function () {
@@ -486,6 +490,8 @@
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
     send: '<svg class="ic-send" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.4 20.2 21 12 4.4 3.8 4.4 10.2 15.5 12 4.4 13.8z"/></svg>',
     mic: '<svg class="ic-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
+    expand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>',
+    close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
     ticks: '<svg viewBox="0 0 16 11" fill="currentColor" aria-hidden="true"><path d="M11.07.65 4.5 7.6 1.65 4.7.5 5.85l4 4.05 7.72-8.1zM14.85.65 8.3 7.6l-.75-.76-1.15 1.17 1.9 1.94 7.72-8.13z"/></svg>',
     wa: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35zM12.05 21.5a9.46 9.46 0 0 1-4.82-1.32l-.35-.21-3.58.94.96-3.49-.23-.36a9.43 9.43 0 0 1-1.45-5.03c0-5.22 4.25-9.47 9.48-9.47 2.53 0 4.91.99 6.7 2.78a9.41 9.41 0 0 1 2.77 6.7c0 5.22-4.25 9.46-9.47 9.46zm8.06-17.53A11.33 11.33 0 0 0 12.05.63C5.77.63.66 5.74.66 12.02c0 2.01.52 3.97 1.52 5.69L.57 23.6l6.04-1.58a11.36 11.36 0 0 0 5.43 1.38c6.28 0 11.39-5.11 11.39-11.39 0-3.04-1.18-5.9-3.33-8.05z"/></svg>',
   };
@@ -505,7 +511,7 @@
         </span>
       </div>
       <div class="wa-head">
-        <span class="wa-back" aria-hidden="true">${ICON.back}</span>
+        <button class="wa-back" type="button" aria-label="Volver a la página" aria-hidden="true" tabindex="-1">${ICON.back}</button>
         <span class="wa-av"><img src="assets/img/logo.webp" alt="" width="218" height="192" decoding="async"></span>
         <span class="wa-who"><span class="wa-name">${esc(CLINIC)}</span><span class="wa-presence">en línea</span></span>
         <span class="wa-icons"><span aria-hidden="true">${ICON.call}</span><button class="wa-reset" type="button" title="Empezar de nuevo" aria-label="Empezar de nuevo" disabled>${ICON.reset}</button></span>
@@ -526,6 +532,7 @@
 <div class="wa-under">
   <span class="wa-speed" aria-live="polite">Escríbele y mide cuánto tarda</span>
   <button class="wa-again" type="button" hidden>${ICON.reset}Empezar de nuevo</button>
+  <button class="wa-big" type="button">${ICON.expand}Ver en grande</button>
 </div>`;
   }
 
@@ -536,7 +543,8 @@
     const presence = $(".wa-presence"), speed = $(".wa-speed"), restart = $(".wa-reset"), again = $(".wa-again");
     const baseline = body.innerHTML;
 
-    const tick = () => { $(".clock").textContent = timeNow(); };
+    const clock = $(".clock"); // kept: in full screen the phone is out of root (see below)
+    const tick = () => { clock.textContent = timeNow(); };
     tick(); setInterval(tick, 15000);
 
     try { sessionStorage.removeItem(OLD_STORE); } catch {}
@@ -864,8 +872,100 @@
     again.addEventListener("click", onRestart);
     // coming back to the page with Back (the browser restores it as it was): a new chat too
     window.addEventListener("pageshow", (e) => { if (e.persisted) startAgain(); });
-    // "Prueba la demo" links (href="#demo") put the cursor in the chat
-    document.querySelectorAll('a[href="#demo"]').forEach((a) => a.addEventListener("click", () => setTimeout(() => input.focus({ preventScroll: true }), 450)));
+    /* ---------------------------------------------- full screen (see the top of the file)
+       The chat's elements move into a layer on <body> and back (the page's hero clips and contains what is in it),
+       with their listeners and the conversation as they are. The cursor goes into the field in the same tap that
+       opens it: iOS opens the keyboard only for a focus inside the tap itself. */
+    const phone = $(".wa-phone"), under = $(".wa-under"), back = $(".wa-back"), big = $(".wa-big");
+    const phoneMQ = matchMedia("(max-width: 639px), (pointer: coarse) and (max-height: 500px)");
+    const vv = window.visualViewport;
+    let full = null, closing = false;
+    // a phone's keyboard shrinks the visible part of the page, not the page: the layer follows the visible part
+    function fit() {
+      if (!full || !full.phoneMode || !vv) return;
+      full.layer.style.setProperty("--vvh", `${vv.height}px`);
+      full.layer.style.setProperty("--vvt", `${vv.offsetTop}px`);
+      full.layer.classList.toggle("is-kb", window.innerHeight - vv.height > 120);
+      body.scrollTop = body.scrollHeight;
+    }
+    function openFull(opener) {
+      if (full) return;
+      const phoneMode = phoneMQ.matches;
+      const layer = document.createElement("div");
+      layer.className = phoneMode ? "wa-full wa-full--phone" : "wa-full";
+      layer.setAttribute("role", "dialog");
+      layer.setAttribute("aria-modal", "true");
+      layer.setAttribute("aria-label", `Chat de WhatsApp con ${CLINIC}`);
+      layer.innerHTML = `<button class="wa-close" type="button" aria-label="Cerrar la pantalla completa">${ICON.close}</button>`;
+      // the phone's place on the page stays held, so nothing under it moves
+      const ghost = document.createElement("div");
+      ghost.className = "wa-ghost";
+      ghost.style.cssText = `flex:none;width:${phone.offsetWidth}px;height:${phone.offsetHeight}px`;
+      phone.replaceWith(ghost);
+      layer.append(phone, under);
+      const y = window.scrollY;
+      const inerted = [...document.body.children].filter((el) => !el.inert && !el.matches("script, nav.actionbar"));
+      inerted.forEach((el) => { el.inert = true; });
+      document.documentElement.classList.add("wa-open");
+      if (phoneMode) { document.documentElement.classList.add("wa-open--phone"); document.body.style.top = `-${y}px`; }
+      document.body.append(layer);
+      back.tabIndex = phoneMode ? 0 : -1;
+      back.toggleAttribute("aria-hidden", !phoneMode);
+      full = { layer, ghost, phoneMode, y, opener: opener || null, inerted, pushed: false };
+      try { history.pushState({ waFull: true }, ""); full.pushed = true; } catch {}
+      layer.querySelector(".wa-close").addEventListener("click", () => closeFull());
+      layer.addEventListener("click", (e) => { if (e.target === layer) closeFull(); });
+      fit();
+      body.scrollTop = body.scrollHeight;
+    }
+    function closeFull(fromHistory) {
+      if (!full) return;
+      if (!fromHistory && full.pushed) { full.pushed = false; history.back(); return; } // popstate brings it back here
+      const f = full;
+      full = null;
+      closing = true;
+      if (f.layer.contains(document.activeElement)) document.activeElement.blur();
+      f.ghost.replaceWith(phone);
+      phone.after(under);
+      f.layer.remove();
+      f.inerted.forEach((el) => { el.inert = false; });
+      document.documentElement.classList.remove("wa-open", "wa-open--phone");
+      document.body.style.top = "";
+      if (f.phoneMode) window.scrollTo({ top: f.y, behavior: "instant" });
+      back.tabIndex = -1;
+      back.setAttribute("aria-hidden", "true");
+      if (f.opener && document.contains(f.opener) && !phone.contains(f.opener)) f.opener.focus({ preventScroll: true });
+      closing = false;
+      body.scrollTop = body.scrollHeight;
+    }
+    const enter = (opener) => { openFull(opener); input.focus({ preventScroll: true }); };
+    window.addEventListener("popstate", () => { if (full) closeFull(true); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && full) { e.preventDefault(); closeFull(); } });
+    if (phoneMQ.addEventListener) phoneMQ.addEventListener("change", () => { if (full) closeFull(); });
+    if (vv) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); }
+    back.addEventListener("click", () => closeFull());
+    big.addEventListener("click", () => enter(big));
+    // the page's "Prueba la demo" / "Escríbele como un paciente" links (href="#demo") open it, the cursor in the field
+    document.querySelectorAll('a[href="#demo"]').forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); enter(a); }));
+    // on a phone, a tap anywhere on the chat opens it (a link or a live button in it does its own thing)
+    const ownTap = (el) => !!el.closest("a, button:not(:disabled):not(.wa-send)");
+    let touch = null;
+    screen.addEventListener("touchstart", (e) => {
+      touch = !full && phoneMQ.matches && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+    }, { passive: true });
+    screen.addEventListener("touchend", (e) => {
+      const t = touch;
+      touch = null;
+      if (!t || full || !e.cancelable || ownTap(e.target)) return;
+      const p = e.changedTouches[0];
+      if (Math.hypot(p.clientX - t.x, p.clientY - t.y) > 10) return; // a swipe scrolls the page
+      e.preventDefault(); // no focus of its own, no click: the field takes the focus inside the layer
+      enter(null);
+    });
+    screen.addEventListener("mousedown", (e) => { if (!full && phoneMQ.matches && !ownTap(e.target)) e.preventDefault(); });
+    screen.addEventListener("click", (e) => { if (!full && phoneMQ.matches && !ownTap(e.target)) enter(null); });
+    // the field reached another way (the keyboard, "Empezar de nuevo"): on a phone that opens it too
+    input.addEventListener("focus", () => { if (!full && !closing && phoneMQ.matches) enter(null); });
 
     render();
   }

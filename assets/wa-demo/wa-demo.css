@@ -37,14 +37,14 @@
 .wa-batt span { display: block; width: 78%; height: 100%; border-radius: 1.5px; background: currentColor; }
 
 .wa-head { display: flex; align-items: center; gap: calc(7 * var(--u)); padding: calc(8 * var(--u)) calc(10 * var(--u)) calc(7 * var(--u)) calc(6 * var(--u)); }
-.wa-back { display: inline-flex; align-items: center; color: var(--wa-ink); }
+.wa-back { display: inline-flex; align-items: center; padding: 0; border: 0; background: none; color: var(--wa-ink); font: inherit; pointer-events: none; }
 .wa-back svg { width: calc(18 * var(--u)); height: calc(18 * var(--u)); }
 .wa-av { flex: none; width: calc(32 * var(--u)); height: calc(32 * var(--u)); border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 0 0 1px rgb(0 0 0 / .06); }
 .wa-av img { width: 70%; height: auto; }
 .wa-who { min-width: 0; flex: 1; line-height: 1.2; }
 .wa-name { display: block; font-size: calc(12.5 * var(--u)); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wa-presence { display: block; font-size: calc(10.5 * var(--u)); color: var(--wa-muted); white-space: nowrap; }
-.wa-screen[data-typing] .wa-presence { color: #1b8755; }
+.wa-screen[data-typing] .wa-presence { color: #157347; }
 .wa-icons { display: inline-flex; align-items: center; gap: calc(11 * var(--u)); color: var(--wa-ink); }
 .wa-icons svg { width: calc(19 * var(--u)); height: calc(19 * var(--u)); }
 /* "start again", on the phone: the chat goes back to empty */
@@ -86,6 +86,7 @@
 .wa-msg--out.is-first::before { right: calc(-7 * var(--u)); clip-path: polygon(0 0, 100% 0, 0 100%); }
 .wa-msg a { color: #027eb5; text-decoration: none; }
 .wa-meta { float: right; position: relative; top: calc(5 * var(--u)); margin-left: calc(10 * var(--u)); display: inline-flex; align-items: center; gap: calc(3 * var(--u)); font-size: calc(9.5 * var(--u)); color: var(--wa-muted); white-space: nowrap; line-height: 1; }
+.wa-msg--out .wa-meta { color: #55656e; }   /* the time on the green bubble at 4.5:1 or more */
 .wa-meta svg { width: calc(15 * var(--u)); height: calc(10 * var(--u)); color: #8696a0; transition: color .3s; }
 .wa-msg.is-read .wa-meta svg { color: var(--wa-tick); }
 .wa-msg--typing { padding: calc(9 * var(--u)) calc(12 * var(--u)); display: inline-flex; gap: calc(4 * var(--u)); }
@@ -113,7 +114,10 @@
 .wa-send:disabled .ic-send { display: none; } .wa-send:disabled .ic-mic { display: block; width: calc(19 * var(--u)); height: calc(19 * var(--u)); }
 .wa-home { position: absolute; z-index: 3; left: 50%; bottom: calc(7 * var(--u)); width: 36%; height: calc(4.5 * var(--u)); border-radius: 3px; background: #111; transform: translateX(-50%); }
 .wa-screen :focus-visible { outline: 2px solid #0b7a49; outline-offset: 2px; }
+/* the ring goes round the whole pill, not inside it round the text */
 .wa-field:focus-within { border-color: rgb(11 122 73 / .45); }
+.wa-field:has(input:focus-visible) { outline: 2px solid #0b7a49; outline-offset: 1px; }
+.wa-screen .wa-field input:focus-visible { outline: none; }
 
 /* under the phone: how long Sofía took */
 .wa-under { flex: none; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 14px; min-height: 40px; font: 400 15px/1.35 var(--font-text, "Geist", system-ui, sans-serif); color: var(--ink, #06525c); text-align: center; }
@@ -123,20 +127,61 @@
 .wa-speed.is-live { animation: wa-pop .5s cubic-bezier(.2, .8, .2, 1); }
 @keyframes wa-pop { 40% { transform: scale(1.06); } }
 /* "Empezar de nuevo": beside the time, once there is a chat to start again */
-.wa-again { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 15px 8px 12px; border-radius: 999px; border: 1px solid var(--line, rgb(6 82 92 / .14)); background: var(--surface, #fff); color: inherit; font: inherit; font-weight: 500; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .15s, transform .12s ease; animation: wa-pop .4s cubic-bezier(.2, .8, .2, 1); }
+.wa-again, .wa-big { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 15px 8px 12px; border-radius: 999px; border: 1px solid var(--line, rgb(6 82 92 / .14)); background: var(--surface, #fff); color: inherit; font: inherit; font-weight: 500; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .15s, transform .12s ease; animation: wa-pop .4s cubic-bezier(.2, .8, .2, 1); }
 .wa-again[hidden] { display: none; }
-.wa-again svg { width: 17px; height: 17px; flex: none; }
-.wa-again:hover { background: var(--bg, #f7f9f8); }
-.wa-again:active { transform: scale(.96); }
-.wa-again:focus-visible { outline: 2px solid #0b7a49; outline-offset: 2px; }
+.wa-again svg, .wa-big svg { width: 17px; height: 17px; flex: none; }
+.wa-again:hover, .wa-big:hover { background: var(--bg, #f7f9f8); }
+.wa-again:active, .wa-big:active { transform: scale(.96); }
+.wa-again:focus-visible, .wa-big:focus-visible { outline: 2px solid #0b7a49; outline-offset: 2px; }
+/* "Ver en grande": from the start, wider than a phone (on a phone a tap on the chat opens it) */
+.wa-big { animation: none; }
+@media (max-width: 639px), (pointer: coarse) and (max-height: 500px) { .wa-big { display: none; } }
 /* a narrow stage (a phone): the two don't fit on one line, so the time goes above "Empezar de nuevo", a little
    smaller, and the room for both is kept from the start (the phone doesn't move when the button comes) */
 @container (max-width: 440px) {
   .wa-phone { --wa-under: 96px; }
   .wa-under { flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; gap: 6px; min-height: 77px; font-size: 14px; }
   .wa-speed { gap: 7px; padding: 7px 11px; }
-  .wa-again { gap: 6px; min-height: 36px; padding: 7px 12px 7px 10px; }
-  .wa-again svg { width: 15px; height: 15px; }
+  .wa-again, .wa-big { gap: 6px; min-height: 36px; padding: 7px 12px 7px 10px; }
+  .wa-again svg, .wa-big svg { width: 15px; height: 15px; }
 }
 
-@media (prefers-reduced-motion: reduce) { .wa-stage *, .wa-stage *::before { animation: none !important; transition: none !important; } }
+/* ---------- full screen (wa-demo.js): the phone and the line under it move into this layer on <body> */
+html.wa-open { overflow: hidden; scrollbar-gutter: stable; background-color: #08090b; }   /* the kept scrollbar strip goes dark with the layer */
+html.wa-open--phone body { position: fixed; left: 0; right: 0; width: 100%; }
+html.wa-open nav.actionbar { visibility: hidden; }
+.wa-full {
+  position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px;
+  background: rgb(8 9 11 / .82); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); animation: wa-full-fade .22s ease both;
+}
+/* wider than a phone: the phone as tall as the window allows, the line under it in light colours */
+.wa-full .wa-phone { height: min(calc(100dvh - 136px), 960px); animation: wa-full-grow .34s cubic-bezier(.2, .8, .2, 1) both;
+  box-shadow: 0 0 0 1.5px #57514d, 0 0 0 3px #1a1716, 0 50px 100px -30px rgb(0 0 0 / .7), 0 0 140px rgb(10 110 224 / .28); }
+.wa-full .wa-under { --ink: #f5f6f8; --bg: rgb(255 255 255 / .1); --surface: rgb(255 255 255 / .08); --line: rgb(255 255 255 / .2); color: #f5f6f8; }
+.wa-full .wa-big { display: none; }
+.wa-close { position: absolute; top: 20px; right: 20px; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border-radius: 50%;
+  border: 1px solid rgb(255 255 255 / .22); background: rgb(255 255 255 / .08); color: #fff; cursor: pointer; transition: background .15s, transform .12s ease; }
+.wa-close:hover { background: rgb(255 255 255 / .16); }
+.wa-close:active { transform: scale(.94); }
+.wa-close svg { width: 20px; height: 20px; }
+.wa-close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@keyframes wa-full-fade { from { opacity: 0; } }
+@keyframes wa-full-grow { from { opacity: 0; transform: translateY(14px) scale(.94); } }
+
+/* a phone: the whole visible screen, like WhatsApp itself (its own status bar in place of the drawn one); the layer
+   follows the part the keyboard leaves (--vvh, --vvt) */
+.wa-full--phone { inset: auto 0; top: var(--vvt, 0px); height: var(--vvh, 100dvh); padding: 0; gap: 0; align-items: stretch; justify-content: flex-start;
+  background: #efeae2; -webkit-backdrop-filter: none; backdrop-filter: none; animation: wa-full-up .28s cubic-bezier(.2, .8, .2, 1) both; }
+.wa-full--phone .wa-phone { flex: 1; width: 100%; height: auto; min-height: 0; aspect-ratio: auto; padding: 0; border-radius: 0; background: none; box-shadow: none; animation: none; }
+.wa-full--phone .wa-phone > i, .wa-full--phone .wa-status, .wa-full--phone .wa-home, .wa-full--phone .wa-under, .wa-full--phone .wa-close { display: none; }
+.wa-full--phone .wa-screen { --u: clamp(1.1px, calc(100cqw / 320), 1.45px); border-radius: 0; }
+.wa-full--phone .wa-head { padding-top: calc(env(safe-area-inset-top, 0px) + 9 * var(--u)); padding-left: calc(10 * var(--u)); }
+.wa-full--phone .wa-back { pointer-events: auto; cursor: pointer; margin: calc(-8 * var(--u)) 0 calc(-8 * var(--u)) calc(-8 * var(--u)); padding: calc(8 * var(--u)); border-radius: 50%; -webkit-tap-highlight-color: transparent; }
+.wa-full--phone .wa-back:active { background: rgb(11 20 26 / .08); }
+.wa-full--phone .wa-bar { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8 * var(--u)); }
+.wa-full--phone.is-kb .wa-bar { padding-bottom: calc(8 * var(--u)); }
+@keyframes wa-full-up { from { opacity: 0; transform: translateY(28px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .wa-stage *, .wa-stage *::before, .wa-full, .wa-full * { animation: none !important; transition: none !important; }
+}

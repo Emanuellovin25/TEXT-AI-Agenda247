@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es-ES" data-type="software" data-radius="soft" data-ground="sand" data-buttons="arrow" data-motion>
+<html lang="es-ES" data-type="software" data-radius="soft" data-ground="sky" data-buttons="arrow" data-motion>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -26,13 +26,13 @@
   "areaServed": { "@type": "Country", "name": "España" }
 }
 </script>
-<meta name="theme-color" content="#f7f9f8">
+<meta name="theme-color" content="#0a0b0d">
 <!-- <link rel="canonical" href="https://DOMINIO-POR-DEFINIR/"> : se activa cuando exista el dominio -->
 <meta name="site-kind" content="software">
 <meta name="page-type" content="software">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400..700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/system.css">
 <link rel="stylesheet" href="assets/ui/cards.css">
 <link rel="stylesheet" href="assets/motion/motion.css">
@@ -40,17 +40,20 @@
 <link rel="stylesheet" href="assets/layout/layout.css">
 <link rel="stylesheet" href="assets/icons/icon.css">
 <style>
+/* the look: black and white with one colour, the blue of the tooth in the logo (the user's reference: revio-template.webflow.io).
+   Near-black ink on white, grey cards, black bands; the blue only on buttons, labels and the glow behind the phone */
 :root {
-  --p-bg: #f7f9f8; --p-surface: #ebf0ee; --p-ink: #06525c; --p-muted: #2f737d;
-  --p-accent: #06525c; --p-accent-ink: #f7f9f8; --p-action: #06525c; --p-action-ink: #f7f9f8;
-  --p-inv-bg: #06525c; --p-inv-surface: #205d66; --p-inv-ink: #f7f9f8; --p-inv-muted: #c1d0d2;
-  --p-inv-accent: #f7f9f8; --p-inv-accent-ink: #06525c; --p-inv-action: #f7f9f8; --p-inv-action-ink: #06525c;
-  --font-display: "Geist", system-ui, sans-serif;
-  --font-text: "Geist", system-ui, sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --display-weight: 500;
-  --display-tracking: -0.035em;
-  --display-tracking-xl: -0.045em;
+  --p-bg: #ffffff; --p-surface: #f3f4f6; --p-ink: #0b0d10; --p-muted: #4a515c;
+  --p-accent: #0862c9; --p-accent-ink: #ffffff; --p-action: #0a6ee0; --p-action-ink: #ffffff;
+  --p-inv-bg: #0a0b0d; --p-inv-surface: #15171b; --p-inv-ink: #f5f6f8; --p-inv-muted: #a0a7b1;
+  --p-inv-accent: #4cc3f5; --p-inv-accent-ink: #0a0b0d; --p-inv-action: #0a6ee0; --p-inv-action-ink: #ffffff;
+  --font-display: "Inter Tight", system-ui, sans-serif;
+  --font-text: "Inter Tight", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 600;
+  --display-tracking: -0.032em;
+  --display-tracking-xl: -0.042em;
+  --t-h2: clamp(32px, 2.29vw + 23.1px, 56px);
 }
 </style>
 <link rel="stylesheet" href="assets/ui/base.css">
@@ -67,94 +70,193 @@
 <script src="site-config.js" defer></script>
 <script src="assets/wa-demo/wa-demo.js" defer></script>
 <style>
-  /* ---------- hero: the words beside the phone with the WhatsApp demo, on the painted ground ---------- */
-  /* the phone on the brand's own deep teal, lit from behind: no picture under it, nothing to compete with the chat */
-  .wa-hero { background:
-      radial-gradient(58% 46% at 50% 44%, rgb(120 196 200 / 0.30), rgb(120 196 200 / 0) 70%),
-      radial-gradient(120% 80% at 50% 120%, rgb(2 34 40 / 0.55), rgb(2 34 40 / 0) 60%),
-      linear-gradient(165deg, #0c6873 0%, #06525c 45%, #043c44 100%);
-    scroll-margin-top: calc(var(--nav, 64px) + 8px); }
-  .wa-hero::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-    background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1.2px); background-size: 22px 22px;
-    mask-image: radial-gradient(70% 60% at 50% 45%, #000 20%, transparent 75%); }
-  .wa-hero .wa-phone { box-shadow: 0 40px 80px -24px rgb(1 24 28 / 0.65), 0 12px 28px -12px rgb(1 24 28 / 0.5); }
+  body { color: var(--ink); }
+  h1, h2 { font-weight: 600; }
+  h2 { line-height: 1.06; }
+  .t-lead { color: var(--muted); }
 
-  /* what Sofía works with, under the hero's buttons: the real icons, quiet */
-  .works-with { margin-top: var(--s-8) !important; padding-top: var(--s-5); border-top: 1px solid var(--line); }
-  .works-with__label { display: block; font: 500 13px/1 var(--font-mono); letter-spacing: 0.02em; color: var(--muted); }
-  .works-with ul { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-4); margin: var(--s-4) 0 0; padding: 0; list-style: none; }
-  .works-with li { display: inline-flex; align-items: center; gap: var(--s-2); font-size: 15px; font-weight: 500; color: var(--ink); }
-  .works-with img { width: 20px; height: 20px; flex: none; }
-  @media (max-width: 1023px) { .works-with { margin-top: var(--s-6) !important; } }
-  /* a laptop's short screen: the four icons in one line beside the label (their names stay for screen readers);
-     from 1024 to 1279 the heading takes five lines and leaves no room: the row goes */
-  @media (min-width: 1024px) and (max-height: 859px) {
-    .works-with { display: flex; align-items: center; gap: var(--s-4); margin-top: var(--s-6) !important; padding-top: 0; border-top: 0; }
-    .works-with ul { margin: 0; gap: var(--s-4); }
-    .works-with img { width: 22px; height: 22px; }
-    .works-with__name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  }
-  @media (min-width: 1024px) and (max-width: 1279px) and (max-height: 959px) { .works-with { display: none; } }
-  .wa-hero > .wa-stage { position: absolute; inset: 0; z-index: 1; padding: var(--s-5) var(--s-4) var(--s-3); }
-  @media (max-width: 1023px) {
-    /* the phone is the point of the page: under the words it keeps a phone's height, the hero grows */
-    .hero--split .hero__media.wa-hero { flex: none; height: min(780px, calc(100svh - var(--nav, 64px) - 16px)); min-height: 560px; }
-  }
-  @media (max-width: 639px) { .hero--split .hero__text .btn-row .btn--secondary { display: none; } }
+  /* ---------- the label over a heading: a small ringed tick and one word, in the blue ---------- */
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font: 500 15px/1.2 var(--font-text); letter-spacing: -0.005em; color: var(--accent); }
+  .eyebrow svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .eyebrow + h2 { margin-top: var(--s-4); }
 
-  /* the brand mark: the tooth, beside the name */
-  .nav__logo { gap: 10px; }
-  .nav__logo img.brand-logo { height: 38px; width: auto; flex: none; filter: drop-shadow(0 2px 6px rgb(30 110 230 / 0.18)); }
-  @media (max-width: 639px) { .nav__logo img.brand-logo { height: 32px; } .nav__logo { gap: 8px; } }
+  /* ---------- header: black at every depth, the logo's silver and blue read on it ---------- */
+  .nav { border-bottom-color: rgb(255 255 255 / 0.07); }
+  .nav .nav__link { color: rgb(245 246 248 / 0.72); transition: color var(--dur) var(--ease); }
+  .nav .nav__link:hover, .nav .nav__link:focus-visible { color: var(--ink); }
+  .nav__logo { gap: 10px; font-weight: 600; letter-spacing: -0.03em; }
+  .nav__logo img.brand-logo { height: 36px; width: auto; flex: none; }
+  @media (max-width: 639px) { .nav__logo img.brand-logo { height: 30px; } .nav__logo { gap: 8px; } }
   @media (max-width: 339px) { .nav__logo img.brand-logo { display: none; } }
 
-  /* the close: the question and its two buttons in the middle; the name under them as a quiet watermark */
-  .close__head { display: grid; justify-items: center; gap: var(--s-4); text-align: center; }
-  .close__head h2 { max-width: 22ch; }
-  .close__head .t-lead { max-width: 60ch; color: var(--muted); }
-  /* the centred close is taller than the kit's split one: on a wide screen the footer grows past its screen rather than
-     let the name run into the links (the kit does the same below 1280) */
-  @media (min-width: 1280px) {
-    footer.closing { height: auto; min-height: 100svh; display: flex; flex-direction: column; }
-    footer.closing > .wrap { flex: 1 0 auto; height: auto; }
+  /* ---------- hero: under 1024px centred words on black, the live phone under them, half on the black and half on the white;
+     from 1024px the split below (.rv-split): words left, the phone right, all on black, on one screen ---------- */
+  .hero--stage {
+    --rv-phone: clamp(560px, 72svh, 660px);  /* the phone's height; the stage adds the line under it */
+    --rv-under: 64px;
+    --rv-cut: 0.64;                           /* where the black ends, down the phone */
+    overflow: clip;
   }
-  .close__head .btn-row { justify-content: center; margin-top: var(--s-3); }
-  .close__head .btn { height: 52px; padding-inline: var(--s-6); font-size: 17px; }
-  html[data-buttons] .close__head .btn--secondary { background: transparent; border: 1px solid color-mix(in oklab, var(--ink) 35%, transparent); color: var(--ink); text-decoration: none; }
-  html[data-buttons] .close__head .btn--secondary:hover { background: color-mix(in oklab, var(--ink) 10%, transparent); }
-  html[data-buttons] .close__head .btn--secondary::after { display: none; }
-  .close__head .btn img { width: 20px; height: 20px; }
-  @media (max-width: 639px) { .close__head .btn-row { flex-direction: column; align-self: stretch; } .close__head .btn { width: 100%; } }
-  .close__word { color: color-mix(in oklab, var(--ink) 15%, transparent); }
-  .close__word > span { color: color-mix(in oklab, var(--ink) 9%, transparent); }
-  /* "Agenda24/7" is ten letters, not the kit's eight: sized to the .wrap's width (about 5.45em wide), room kept under the g */
-  .close__word { font-size: calc(min(100vw - 2 * var(--gut), var(--container)) / 5.45); line-height: 1.12; }
-  .footer__brand { display: inline-flex; align-items: center; min-height: 44px; }
-  .footer__brand img.brand-logo { height: 52px; width: auto; }
-  .footer__policies { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); }
+  main > .hero.hero--stage { height: auto; min-height: 0; padding: calc(var(--nav) + 72px) 0 80px; }
+  .hero--stage > .wrap { height: auto; display: block; }
+  .hero--stage > .wrap > .hero-text { height: auto; display: block; }
+  .rv-copy { position: relative; z-index: 2; display: grid; justify-items: center; text-align: center; max-width: 1040px; margin-inline: auto; }
+  .rv-copy h1 { max-width: 15em; font-size: clamp(40px, 2.86vw + 28.9px, 70px); line-height: 1.02; }
+  .rv-copy .hero__lead { max-width: 54ch; margin-top: var(--s-5); color: var(--muted); }
+  .rv-copy .btn-row { justify-content: center; margin-top: var(--s-6); }
+  .rv-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2) var(--s-5); margin: 0 0 var(--s-5); padding: 0; list-style: none; font-size: 15px; color: var(--muted); }
+  .rv-chips li { display: inline-flex; align-items: center; gap: 8px; }
+  .rv-chips svg { width: 16px; height: 16px; flex: none; color: var(--accent); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
-  /* ---------- the minute: what happens to a form nobody answers, as a timeline ---------- */
-  .clock-rows { margin-top: var(--s-5); }
-  .clock-rows > li { grid-template-columns: 52px minmax(0, 1fr); align-items: baseline; gap: var(--s-3); }
-  .clock-rows time { font: 500 15px/1 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--muted); }
-  .clock-rows .rows__name { color: var(--ink); }
+  .rv-stage.hero__media { overflow: visible; border-radius: 0; background: none; }
+  .rv-stage { position: relative; height: calc(var(--rv-phone) + var(--rv-under)); margin-top: 64px; scroll-margin-top: calc(var(--nav) + 16px); }
+  .rv-stage > .wa-stage { position: absolute; inset: 0; z-index: 1; }
+  /* the blue light behind the phone, on the black only */
+  .rv-stage::before { content: ""; position: absolute; z-index: -1; left: 50%; top: -12%; width: min(980px, 140vw); height: calc(var(--rv-phone) * 0.95); translate: -50% 0; pointer-events: none;
+    background: radial-gradient(closest-side, rgb(10 110 224 / 0.42), rgb(10 110 224 / 0.12) 55%, transparent); }
+  /* the white under the black: from that point down the phone to the foot of the hero */
+  .rv-stage::after { content: ""; position: absolute; z-index: -1; left: 50%; top: calc(var(--rv-phone) * var(--rv-cut)); width: calc(100vw + 48px); height: 1600px; translate: -50% 0; background: var(--p-bg); pointer-events: none; }
+  .hero--stage .wa-phone { box-shadow: 0 0 0 1.5px #57514d, 0 0 0 3px #1a1716, 0 50px 90px -30px rgb(0 0 0 / 0.55), 0 0 120px rgb(10 110 224 / 0.22); }
+  /* the line under the phone stands on the white: the light ground's colours */
+  .hero--stage .wa-under { --ink: var(--p-ink); --bg: var(--p-surface); --surface: #fff; --line: rgb(11 13 16 / 0.12); color: var(--p-ink); }
+
+  /* two cards beside the phone: the form that came in and the appointment it left (the same María as the clinic's panel) */
+  .rv-card { position: absolute; z-index: 2; width: 288px; padding: 18px 18px 16px; border-radius: 18px; background: #fff; color: var(--p-ink);
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 24px 60px -18px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(0 0 0 / 0.04); text-align: left; }
+  .rv-card--lead { right: calc(50% + var(--rv-phone) * 0.242 + 56px); top: 56px; }
+  .rv-card--cita { left: calc(50% + var(--rv-phone) * 0.242 + 56px); top: 168px; }
+  .rv-card__top { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; color: var(--p-muted); }
+  .rv-card__top img { width: 28px; height: 28px; padding: 5px; border-radius: 8px; background: var(--p-surface); flex: none; }
+  .rv-card__top time { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .rv-card__name { margin-top: 14px; font: 600 20px/1.2 var(--font-display); letter-spacing: -0.02em; }
+  .rv-card__sub { margin-top: 4px; font-size: 14px; color: var(--p-muted); }
+  .rv-card__status { display: flex; align-items: center; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgb(11 13 16 / 0.08); font-size: 14px; font-weight: 500; color: #12784a; }
+  .rv-card__status i { width: 8px; height: 8px; border-radius: 50%; background: #1fae68; box-shadow: 0 0 0 4px rgb(31 174 104 / 0.16); }
+  .rv-card__days { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgb(11 13 16 / 0.08); }
+  .rv-card__days span { display: grid; place-items: center; height: 30px; border-radius: 8px; background: var(--p-surface); font-size: 13px; font-weight: 500; color: var(--p-muted); }
+  .rv-card__days span.is-on { background: var(--p-accent); color: #fff; }
+  @media (max-width: 1179px) { .rv-card { display: none; } }
+
+  /* what Sofía works with, under the phone: the real icons, quiet, as a row of logos */
+  .works-with { position: relative; z-index: 2; margin-top: var(--s-7); padding-top: var(--s-6); border-top: 1px solid rgb(11 13 16 / 0.08); color: var(--p-ink); }
+  .works-with__label { display: block; }
+  .works-with__label { font-size: 15px; color: var(--p-muted); }
+  .works-with ul { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-4) var(--s-7); margin: var(--s-5) 0 0; padding: 0; list-style: none; }
+  .works-with li { display: inline-flex; align-items: center; gap: 10px; font: 600 18px/1 var(--font-display); letter-spacing: -0.02em; color: var(--p-ink); }
+  .works-with img { width: 24px; height: 24px; flex: none; }
+  /* under 1280 the four names sit from the left line, not spread to the right one */
+  @media (max-width: 1279px) { .works-with ul { justify-content: flex-start; gap: var(--s-4) var(--s-7); } }
+
+  /* from 1024px: the split. Words and "Funciona con" on the left half, the phone whole on the right half beside them,
+     all on the black and on one screen, so the chat is seen working before any scroll (the user's choice over the centred
+     hero). The two cards stand left of the phone from 1440px, where they fit between the words and the phone. */
+  @media (min-width: 1024px) {
+    main > .hero.hero--stage.rv-split { height: 100svh; min-height: 760px; max-height: 1080px; padding: calc(var(--nav) + 32px) 0 40px; }
+    .rv-split { --rv-phone: min(660px, calc(100svh - var(--nav) - 136px)); }
+    .rv-split > .wrap { height: 100%; }
+    .rv-split > .wrap > .hero-text { height: 100%; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; grid-template-rows: 1fr auto; }
+    .rv-split .rv-copy { grid-column: 1 / span 6; grid-row: 1; align-self: center; justify-items: start; text-align: left; margin: 0; max-width: 620px; }
+    .rv-split .rv-copy h1 { font-size: clamp(44px, 2.2vw + 18px, 64px); max-width: 11em; }
+    .rv-split .rv-chips, .rv-split .rv-copy .btn-row { justify-content: flex-start; }
+    .rv-split .btn-row .btn--secondary { padding-inline: 0; }   /* the link's words on the left line when the row wraps */
+    .rv-split .rv-stage { grid-column: 7 / span 6; grid-row: 1 / span 2; align-self: center; margin: 0; }
+    .rv-split .rv-stage::after { display: none; }
+    .rv-split .rv-stage::before { left: calc(100% - var(--rv-phone) * 0.242 - 80px); top: 4%; }
+    /* the phone at the right of its half, the line under it wide enough for its three buttons on one row */
+    .rv-split .rv-stage > .wa-stage { left: auto; width: calc(var(--rv-phone) * 0.484 + 160px); }
+    .rv-split .wa-under { --ink: var(--p-inv-ink); --bg: var(--p-inv-surface); --surface: var(--p-inv-surface); --line: rgb(255 255 255 / 0.14); color: var(--p-inv-muted); }
+    /* the cards hang 14px left of the phone, wherever its half puts it (the phone stands 80px in from the right) */
+    .rv-split .rv-card { width: 248px; }
+    .rv-split .rv-card--lead { left: auto; right: calc(var(--rv-phone) * 0.484 + 94px); top: 40px; }
+    .rv-split .rv-card--cita { left: auto; right: calc(var(--rv-phone) * 0.484 + 94px); top: auto; bottom: calc(var(--rv-under) + 72px); }
+    .rv-split .works-with { grid-column: 1 / span 6; grid-row: 2; margin: 0; border-top-color: rgb(255 255 255 / 0.12); color: var(--p-inv-ink); }
+    .rv-split .works-with__label { color: var(--p-inv-muted); }
+    .rv-split .works-with li { color: var(--p-inv-ink); }
+    .rv-split .works-with img[data-icon="instagram"] { filter: invert(1); }   /* its glyph is ink-black */
+    .rv-split .works-with ul { justify-content: flex-start; gap: var(--s-4) var(--s-6); }
+  }
+  @media (min-width: 1024px) and (max-width: 1439px) { .rv-split .rv-card { display: none; } }
+  /* a small laptop: the second line over the title goes (the lead says it), so the words keep clear of "Funciona con" */
+  @media (min-width: 1024px) and (max-width: 1279px) { .rv-split .rv-chips li + li { display: none; } }
+  @media (min-width: 1024px) { .rv-split .works-with { margin-top: var(--s-5); } }
+  /* with the cards: the words a little narrower, so the cards keep clear of them */
+  @media (min-width: 1440px) { .rv-split .rv-copy { max-width: 560px; } }
+
+  @media (max-width: 1023px) {
+    main > .hero.hero--stage { padding: calc(var(--nav) + 56px) 0 56px; }
+    .hero--stage { --rv-phone: clamp(520px, calc(100svh - 150px), 660px); --rv-cut: 0.6; }
+    .rv-stage { margin-top: 48px; }
+    .works-with { margin-top: var(--s-6); }
+    .works-with ul { justify-content: flex-start; gap: var(--s-4) var(--s-6); }
+  }
+  .lead-short { display: none; }
+  /* a phone: the demo is the hero. One line over the title, a short lead, the button, and the chat straight
+     under them with no phone drawn round it (the visitor already holds one); a tap on it opens it full screen
+     (wa-demo.js) */
+  @media (max-width: 639px) {
+    main > .hero.hero--stage { padding: calc(var(--nav) + 28px) 0 40px; }
+    .hero--stage { --rv-phone: clamp(380px, calc(100svh - 440px), 540px); --rv-cut: 0.62; }
+    .rv-copy { text-align: left; justify-items: start; }
+    .rv-copy .btn-row { justify-content: flex-start; margin-top: var(--s-5); }
+    .rv-copy .hero__lead { margin-top: var(--s-4); }
+    .lead-long { display: none; }
+    .lead-short { display: inline; }
+    .rv-chips { justify-content: flex-start; margin-bottom: var(--s-4); font-size: 14px; }
+    .rv-chips li + li { display: none; }
+    .hero--stage .btn-row .btn--secondary { display: none; }
+    .rv-stage { margin-top: 28px; }
+    .hero--stage .wa-phone { width: 100%; aspect-ratio: auto; padding: 0; border-radius: 22px; background: none;
+      box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12), 0 30px 60px -24px rgb(0 0 0 / 0.7), 0 0 90px rgb(10 110 224 / 0.28); }
+    .hero--stage .wa-phone > i, .hero--stage .wa-status, .hero--stage .wa-home { display: none; }
+    .hero--stage .wa-screen { --u: 1.2px; border-radius: 22px; }
+    .hero--stage .wa-head { padding-top: calc(10 * var(--u)); }
+    .hero--stage .wa-bar { padding-bottom: calc(8 * var(--u)); }
+    .works-with ul { gap: var(--s-4) var(--s-5); }
+    .works-with li { font-size: 16px; }
+  }
+  /* a narrow stage: the time goes above "Empezar de nuevo", so the line under the phone is taller (wa-demo.css) */
+  @media (max-width: 487px) { .hero--stage { --rv-under: 96px; } }
+
+  /* ---------- the minute: the photograph in a large rounded frame, the minute-by-minute card laid on it ---------- */
+  .rv-photo { position: relative; margin-top: var(--head-gap); border-radius: 24px; overflow: hidden; background: var(--surface); }
+  .rv-photo > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; }
+  .rv-timeline { position: absolute; z-index: 1; left: 28px; bottom: 28px; width: min(440px, calc(100% - 56px)); padding: 22px 24px 10px; border-radius: 20px; background: #fff;
+    box-shadow: 0 30px 60px -24px rgb(11 13 16 / 0.35), 0 0 0 1px rgb(11 13 16 / 0.04); }
+  .rv-timeline__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); }
+  .rv-timeline__title { font: 600 18px/1.2 var(--font-display); letter-spacing: -0.02em; }
+  .rv-timeline__tag { font: 500 13px/1 var(--font-text); color: #9a3324; background: #fbebe8; padding: 6px 10px; border-radius: 999px; white-space: nowrap; }
+  @media (max-width: 639px) { .rv-timeline__head { flex-direction: column; align-items: flex-start; } }
+  .clock-rows { margin-top: var(--s-4); }
+  .clock-rows > li { grid-template-columns: 48px minmax(0, 1fr); align-items: baseline; gap: var(--s-3); padding-block: 11px; font-size: 15px; }
+  .clock-rows > li:first-child { padding-top: 11px; }
+  .clock-rows > li:last-child { border-bottom: 0; }
+  .clock-rows time { font: 500 14px/1 var(--font-text); font-variant-numeric: tabular-nums; color: var(--muted); }
+  .clock-rows .rows__name { color: var(--ink); font-weight: 400; }
   .clock-rows .is-lost .rows__name { color: #a3392a; font-weight: 500; }
-  .clock-rows .is-won { border-top: 2px solid #1b7a50; margin-top: var(--s-3); }
-  .clock-rows .is-won time { color: #1b7a50; }
-  .clock-rows .is-won .rows__name { font-weight: 500; }
-  #minuto .frame--photo img { object-position: 45% 50%; }
+  .clock-rows .is-won { margin: 4px -12px 6px; padding: 12px; border-radius: 12px; background: #e9f6ef; }
+  .clock-rows .is-won time { color: #0b5532; }
+  .clock-rows .is-won .rows__name { color: #0b5532; font-weight: 500; }
+  @media (max-width: 1023px) {
+    .rv-photo { display: flex; flex-direction: column; overflow: visible; background: none; border-radius: 0; }
+    .rv-photo > img { position: static; height: auto; aspect-ratio: 3 / 2; border-radius: 20px; }
+    .rv-timeline { position: static; width: auto; margin-top: var(--s-4); background: var(--surface); box-shadow: none; }
+  }
 
-  /* ---------- the clinic's side: one app window, the patients beside the open conversation (app-frame recipe) ---------- */
-  .app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
+  /* ---------- the clinic's side: one app window on a grey tray (app-frame recipe) ---------- */
+  .rv-split-head { align-items: start; }
+  .rv-split-head .t-lead { max-width: 56ch; }
+  @media (max-width: 1023px) { .rv-split-head { row-gap: var(--s-5); } }
+  .app.ui { margin-top: var(--head-gap); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: 16px; box-shadow: 0 30px 60px -30px rgb(11 13 16 / 0.28); }
   .app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
   .app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
   .app > .app__pane > .ui-panel { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
-  .app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
+  .app > .app__pane--open::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
+  /* the open folder in the window's side list: a blue rule and the ink, no fill (a fill would read as a third button) */
+  .app .ui-win__nav.is-on { background: none; color: var(--u-ink); font-weight: 600; box-shadow: inset 2px 0 0 var(--p-accent); border-radius: 0; }
   @media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
   @media (max-width: 1023px) {
     .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
     .app > .app__pane--list { max-height: 252px; }
-    .app > .app__pane--list::after { display: none; }
     .app .ui-win__side { display: none; }
     .app .ui-win__body { grid-template-columns: minmax(0, 1fr); }
     .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
@@ -167,58 +269,89 @@
   .ui-win__crumb img.ui-brand { width: auto; height: 16px; }
   .app .ui-win__age { white-space: nowrap; }
 
-  /* ---------- how it works: the steps beside the bowtie diagram ---------- */
-  .steps-list { display: grid; gap: var(--s-5); margin: var(--s-6) 0 0; padding: 0; list-style: none; counter-reset: s; }
-  .steps-list li { display: grid; gap: var(--s-2); font-size: 18px; line-height: 1.5; padding-bottom: var(--s-5); border-bottom: 1px solid var(--line); }
-  .steps-list li::before { counter-increment: s; content: "Paso " counter(s); font: 500 13px/1 var(--font-mono); color: var(--muted); }
-  .steps-list b { font-weight: 500; }
-  #como .frame--split { --ratio: 82%; }
+  /* ---------- how it works: the black band, the steps beside the bowtie diagram ---------- */
+  #como h2 .muted { color: var(--muted); }
+  .steps-list { display: grid; margin: var(--s-7) 0 0; padding: 0; list-style: none; counter-reset: s; border-top: 1px solid var(--line); }
+  .steps-list li { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: var(--s-4); align-items: start; font-size: 17px; line-height: 1.5; color: var(--muted); padding: 20px 0; border-bottom: 1px solid var(--line); }
+  .steps-list li::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: rgb(76 195 245 / 0.12); color: var(--accent); font: 600 16px/1 var(--font-display); }
+  .steps-list b { display: block; margin-bottom: 2px; font-weight: 600; color: var(--ink); }
+  @media (min-width: 1024px) { #como .como__text { padding-right: var(--s-7); } }
+  #como .frame--split { --ratio: 82%; background: var(--surface); border-color: rgb(255 255 255 / 0.07); border-radius: 24px; }
   #como .frame .dg { position: absolute; inset: 0; }
 
   /* phone and tablet: a section is as tall as its content (not a whole screen), so no white gaps */
   @media (max-width: 1023px) {
-    main > :is(section, .section):not(.hero), footer.closing { height: auto; min-height: 0; padding: 56px 0 40px; }
+    main > :is(section, .section):not(.hero), footer.closing { height: auto; min-height: 0; padding: 72px 0 56px; }
     footer.closing { padding-bottom: calc(40px + var(--bar)); }
     main > :is(section, .section) > .wrap > .fill { flex: 0 0 auto; }
     #como .frame { min-height: 420px; }
   }
   @media (max-width: 639px) {
+    main > :is(section, .section):not(.hero), footer.closing { padding: 64px 0 48px; }
     #como .frame--split { --ratio: 64%; }
     #como { --hm: 2; }
-    .clock-rows > li { padding-block: var(--s-3); }
+    .steps-list li { padding: 16px 0; font-size: 16px; }
   }
-  @media (max-width: 639px) and (max-height: 700px) { #minuto .frame--fill { display: none; } }
   @media (min-width: 640px) and (max-width: 1023px) { #como .frame--split { --ratio: 50%; } }
 
-  /* ---------- faq: the heading and the WhatsApp link on the left, the questions as an accordion on the page's split line.
-     Own classes (.qa), not the kit's .faq, which keeps every answer open by design: here one answer opens at a time (name="faq") ---------- */
+  /* ---------- faq: the heading and the WhatsApp link on the left, the questions as rows that open (one at a time).
+     Own classes (.qa), not the kit's .faq, which keeps every answer open by design ---------- */
   .qa__lead { display: grid; gap: var(--s-4); align-content: start; }
-  .qa__lead .link { justify-self: start; }
+  .qa__lead .eyebrow + h2 { margin-top: 0; }
+  .qa__lead .link { justify-self: start; margin-top: var(--s-2); }
   .qa__lead .link img { width: 24px; height: 24px; margin-right: var(--s-2); vertical-align: -6px; }
   .qa { border-top: 1px solid var(--line); interpolate-size: allow-keywords; }
   .qa__item { border-bottom: 1px solid var(--line); }
   .qa__item > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--s-5); min-height: 84px; padding-block: var(--s-4); cursor: pointer; list-style: none;
-                        font: 500 var(--t-lead)/1.35 var(--font-text); letter-spacing: -0.005em; color: var(--ink); -webkit-tap-highlight-color: transparent; }
+                        font: 500 19px/1.35 var(--font-text); letter-spacing: -0.015em; color: var(--ink); -webkit-tap-highlight-color: transparent; transition: color .2s ease; }
+  @media (min-width: 1024px) { .qa__item > summary { min-height: 96px; } }
   .qa__item > summary::-webkit-details-marker { display: none; }
+  .qa__item > summary:hover { color: var(--accent); }
   .qa__item > summary:focus-visible { outline: 2px solid var(--action); outline-offset: 4px; border-radius: var(--r-sm); }
-  .qa__icon { position: relative; flex: none; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line-strong); color: var(--ink);
-              transition: background-color .25s ease, border-color .25s ease, color .25s ease; }
+  .qa__icon { position: relative; flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--surface); color: var(--ink);
+              transition: background-color .25s ease, color .25s ease; }
   .qa__icon::before, .qa__icon::after { content: ""; position: absolute; left: 50%; top: 50%; width: 12px; height: 1.5px; border-radius: 1px; background: currentColor; translate: -50% -50%;
                                         transition: rotate .35s cubic-bezier(.2, .8, .2, 1); }
   .qa__icon::after { rotate: 90deg; }
-  .qa__item > summary:hover .qa__icon { border-color: var(--ink); }
-  .qa__item[open] .qa__icon { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+  .qa__item > summary:hover .qa__icon { background: var(--ink); color: #fff; }
+  .qa__item[open] .qa__icon { background: var(--action); color: #fff; }
   .qa__item[open] .qa__icon::after { rotate: 0deg; }
-  .qa__a { padding: 0 calc(36px + var(--s-5)) var(--s-5) 0; }
-  .qa__a p { color: var(--ink); max-width: 60ch; }
+  .qa__a { padding: 0 calc(40px + var(--s-7)) var(--s-5) 0; margin-top: calc(-1 * var(--s-2)); }
+  .qa__a p { color: var(--muted); max-width: 60ch; }
   /* the answer slides open where the browser can animate to its height; elsewhere it opens at once */
   .qa__item::details-content { block-size: 0; overflow: clip; transition: block-size .35s cubic-bezier(.2, .8, .2, 1), content-visibility .35s allow-discrete; }
   .qa__item[open]::details-content { block-size: auto; }
-  @media (prefers-reduced-motion: reduce) { .qa__item::details-content, .qa__icon, .qa__icon::before, .qa__icon::after { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .qa__item > summary, .qa__item::details-content, .qa__icon, .qa__icon::before, .qa__icon::after { transition: none; } }
   /* the questions closed take far less than a screen: the section is as tall as what it holds, so no empty half above the footer */
-  @media (min-width: 1024px) { main > section#faq { height: auto; min-height: 0; } }
   @media (max-width: 1023px) { #faq .grid { row-gap: var(--s-6); } }
-  @media (max-width: 639px) { .qa__item > summary { min-height: 64px; font-size: 18px; } .qa__a { padding-right: 0; } }
+  @media (max-width: 639px) { .qa__item > summary { min-height: 72px; font-size: 17px; } .qa__a { padding-right: 0; } }
+
+  /* ---------- the close: black, a blue light over the question, the name under it as a quiet watermark ---------- */
+  footer.closing { background-image: radial-gradient(60% 46% at 50% 0%, rgb(10 110 224 / 0.26), transparent 70%); }
+  .close__head { display: grid; justify-items: center; gap: var(--s-5); text-align: center; }
+  .close__head h2 { max-width: 620px; }
+  .close__head .t-lead { max-width: 600px; }
+  /* the centred close is taller than the kit's split one: on a wide screen the footer grows past its screen rather than
+     let the name run into the links (the kit does the same below 1280) */
+  @media (min-width: 1280px) {
+    footer.closing { height: auto; min-height: 100svh; display: flex; flex-direction: column; }
+    footer.closing > .wrap { flex: 1 0 auto; height: auto; }
+  }
+  .close__head .btn-row { justify-content: center; margin-top: var(--s-2); }
+  html[data-buttons] .close__head .btn--secondary { background: rgb(255 255 255 / 0.06); border: 1px solid rgb(255 255 255 / 0.16); color: var(--ink); text-decoration: none; padding-inline: var(--s-5); }
+  html[data-buttons] .close__head .btn--secondary:hover { background: rgb(255 255 255 / 0.12); }
+  html[data-buttons] .close__head .btn--secondary::after { display: none; }
+  .close__head .btn img { width: 20px; height: 20px; }
+  @media (max-width: 639px) { .close__head { text-align: left; justify-items: start; } .close__head .btn-row { flex-direction: column; align-self: stretch; } .close__head .btn { width: 100%; } }
+  .close__word { color: color-mix(in oklab, var(--ink) 9%, transparent); }
+  .close__word > span { color: color-mix(in oklab, var(--ink) 5%, transparent); }
+  /* "Agenda24/7" is ten letters, not the kit's eight: sized to the .wrap's width (about 5.45em wide), room kept under the g */
+  .close__word { font-size: calc(min(100vw - 2 * var(--gut), var(--container)) / 5.45); line-height: 1.12; letter-spacing: -0.05em; }
+  .footer__brand { display: inline-flex; align-items: center; min-height: 44px; }
+  .footer__brand img.brand-logo { height: 52px; width: auto; }
+  .footer__lede { color: var(--muted); }
+  .footer__policies { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); }
+  nav.actionbar { box-shadow: 0 -12px 32px -12px rgb(11 13 16 / 0.18); }
 </style>
 </head>
 <body>
@@ -226,10 +359,13 @@
      The page is the demo first: the hero is an iPhone with the WhatsApp chat of "Dental Sonrisa" open, where an
      opening exchange plays once and the visitor goes on as a patient (assets/wa-demo: Sofía on Claude Haiku through
      /api/chat, or the built-in flow). The copy speaks to one pain: the patients the clinic pays for and loses by answering late.
-     moment: iris-opens (#como, the dark band)
+     look: the user's reference, revio-template.webflow.io: a black header and hero (split from 1024px: words left, the
+     live phone right; centred above the phone on a tablet; the chat itself on a phone), grey cards, black bands; one
+     colour, the blue of the logo (in place of the dealt palette)
+     moment: iris-opens (#como, the black band)
      PLACEHOLDERS (fill in site-config.js): WhatsApp number, email, price, the demo clinic's name -->
 
-<header class="nav nav--centre">
+<header class="nav nav--centre ground-inverse">
   <div class="wrap nav__bar">
     <a class="skip-link" href="#top">Saltar al contenido</a>
     <a class="nav__logo" href="#top"><img class="brand-logo" src="assets/img/logo.webp" alt="" width="218" height="192" decoding="async">Agenda24/7</a>
@@ -248,41 +384,67 @@
 </header>
 
 <main id="top">
-  <!-- HERO: split. The picture is the product itself: a phone with the clinic's WhatsApp open, live -->
-  <section class="hero hero--split" data-enter aria-labelledby="hero-h">
-    <div class="wrap"><div class="hero-text grid hero__grid">
-      <div class="hero__text span-5">
+  <!-- HERO: from 1024px words left and the phone right, on black, one screen; under it centred words and the phone on the
+       line where the black meets the white; on a phone the chat itself, no phone drawn round it. The picture is the product
+       itself, the clinic's WhatsApp open, live, with the form that came in and the appointment it left beside it -->
+  <section class="hero hero--stage rv-split ground-inverse" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text">
+      <div class="rv-copy">
+        <ul class="rv-chips">
+          <li><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="m5.4 8.2 1.8 1.8 3.5-3.7"/></svg>Para clínicas dentales</li>
+          <li><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="m5.4 8.2 1.8 1.8 3.5-3.7"/></svg>Contesta por WhatsApp en menos de 1 minuto</li>
+        </ul>
         <h1 id="hero-h">Deja de perder los pacientes que ya has pagado</h1>
-        <p class="hero__lead">Quien rellena el formulario de tu anuncio escribe a varias clínicas y se queda con la primera que le contesta. Sofía le responde por WhatsApp en menos de un minuto, a cualquier hora, y le da cita.</p>
+        <p class="hero__lead"><span class="lead-long">Quien rellena el formulario de tu anuncio escribe a varias clínicas y se queda con la primera que le contesta. Sofía le responde por WhatsApp en menos de un minuto, a cualquier hora, y le da cita.</span><span class="lead-short">Sofía contesta por WhatsApp a cada paciente en menos de un minuto, a cualquier hora, y le da cita.</span></p>
         <div class="btn-row">
           <a class="btn btn--primary" href="#demo">Escríbele como un paciente<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
           <a class="btn btn--secondary" href="https://wa.me/34663291101?text=Hola%2C%20quiero%20a%20Sof%C3%ADa%20contestando%20el%20WhatsApp%20de%20mi%20cl%C3%ADnica." data-link="whatsapp" data-wa-text="Hola, quiero a Sofía contestando el WhatsApp de mi clínica.">La quiero en mi clínica</a>
         </div>
-        <div class="works-with">
-          <span class="works-with__label">Funciona con</span>
-          <ul>
-            <li><img src="assets/icons/whatsapp.svg" data-icon="whatsapp" alt="" width="20" height="20"><span class="works-with__name">WhatsApp</span></li>
-            <li><img src="assets/icons/facebook.svg" data-icon="facebook" alt="" width="20" height="20"><span class="works-with__name">Facebook</span></li>
-            <li><img src="assets/icons/instagram.svg" data-icon="instagram" alt="" width="20" height="20"><span class="works-with__name">Instagram</span></li>
-            <li><img src="assets/icons/google-calendar.svg" data-icon="google-calendar" alt="" width="20" height="20"><span class="works-with__name">Google Calendar</span></li>
-          </ul>
-        </div>
       </div>
-      <div class="hero__media wa-hero span-6 start-7" id="demo">
+      <div class="rv-stage hero__media" id="demo">
+        <div class="rv-card rv-card--lead" aria-hidden="true">
+          <div class="rv-card__top"><img src="assets/icons/instagram.svg" data-icon="instagram" alt="" width="28" height="28">Nuevo formulario<time>22:47</time></div>
+          <p class="rv-card__name">María López</p>
+          <p class="rv-card__sub">Limpieza · anuncio de Instagram</p>
+          <p class="rv-card__status"><i></i>Sofía le ha contestado</p>
+        </div>
         <div class="wa-stage" data-wa-demo>
           <noscript><a class="btn btn--primary" href="https://wa.me/34663291101">Escríbenos por WhatsApp</a></noscript>
         </div>
+        <div class="rv-card rv-card--cita" aria-hidden="true">
+          <div class="rv-card__top"><img src="assets/icons/google-calendar.svg" data-icon="google-calendar" alt="" width="28" height="28">Cita en tu agenda<time>22:49</time></div>
+          <p class="rv-card__name">Jueves, 17:00</p>
+          <p class="rv-card__sub">María López · limpieza, primera visita</p>
+          <div class="rv-card__days"><span>L</span><span>M</span><span>X</span><span class="is-on">J</span><span>V</span><span>S</span></div>
+        </div>
+      </div>
+      <div class="works-with">
+        <span class="works-with__label">Funciona con</span>
+        <ul>
+          <li><img src="assets/icons/whatsapp.svg" data-icon="whatsapp" alt="" width="24" height="24">WhatsApp</li>
+          <li><img src="assets/icons/facebook.svg" data-icon="facebook" alt="" width="24" height="24">Facebook</li>
+          <li><img src="assets/icons/instagram.svg" data-icon="instagram" alt="" width="24" height="24">Instagram</li>
+          <li><img src="assets/icons/google-calendar.svg" data-icon="google-calendar" alt="" width="24" height="24">Google Calendar</li>
+        </ul>
       </div>
     </div></div>
   </section>
 
-  <!-- PAIN: split-text-left; a form nobody answers, minute by minute. The photograph is a stand-in for the client's own -->
+  <!-- PAIN: the heading centred, the photograph in a large rounded frame with the minute-by-minute card laid on it.
+       The photograph is a stand-in for the client's own -->
   <section class="section" id="minuto" aria-labelledby="minuto-h">
     <div class="wrap">
-      <div class="grid fill">
-        <div class="span-5">
+      <div class="grid rv-split-head">
+        <div class="span-6">
+          <p class="eyebrow"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="m5.4 8.2 1.8 1.8 3.5-3.7"/></svg>Por qué</p>
           <h2 id="minuto-h">Quien contesta primero se queda el paciente</h2>
-          <p class="t-lead measure" style="margin-top: var(--s-5)">Tú estás en el gabinete y en recepción no paran las llamadas. El formulario de tu anuncio espera; el paciente no. Escribe a otra clínica, y lo que pagaste por él acaba en su agenda.</p>
+        </div>
+        <p class="t-lead span-6 start-7">Tú estás en el gabinete y en recepción no paran las llamadas. El formulario de tu anuncio espera; el paciente no. Escribe a otra clínica, y lo que pagaste por él acaba en su agenda.</p>
+      </div>
+      <div class="rv-photo fill">
+        <img src="assets/img/photo-es-clinica.jpg" srcset="assets/img/photo-es-clinica-500.jpg 500w, assets/img/photo-es-clinica-960.jpg 960w, assets/img/photo-es-clinica.jpg 1280w" sizes="(max-width: 1023px) 100vw, 1280px" width="1280" height="854" alt="Un dentista con mascarilla y lupas atiende a una paciente en una clínica dental con vistas a una calle de Madrid" loading="lazy" decoding="async" data-source="ai-generated" data-subject="Spanish dentist with patient, Madrid">
+        <div class="rv-timeline">
+          <div class="rv-timeline__head"><h3 class="rv-timeline__title">Un formulario sin contestar</h3><span class="rv-timeline__tag">Paciente perdido</span></div>
           <ul class="rows clock-rows" aria-label="Un formulario sin contestar, minuto a minuto">
             <li><time>10:02</time><span class="rows__name">Rellena el formulario de tu anuncio</span></li>
             <li><time>10:04</time><span class="rows__name">Nadie le contesta: escribe a otra clínica</span></li>
@@ -291,19 +453,19 @@
             <li class="is-won"><time>10:02</time><span class="rows__name">Con Sofía: le contesta en segundos y la cita queda en tu agenda.</span></li>
           </ul>
         </div>
-        <div class="frame frame--photo frame--fill span-6 start-7">
-          <img class="frame__img" src="assets/img/photo-es-clinica.jpg" srcset="assets/img/photo-es-clinica-500.jpg 500w, assets/img/photo-es-clinica-960.jpg 960w, assets/img/photo-es-clinica.jpg 1280w" sizes="(max-width: 1023px) 100vw, 800px" width="1280" height="854" alt="Un dentista con mascarilla y lupas atiende a una paciente en una clínica dental con vistas a una calle de Madrid" loading="lazy" decoding="async" data-source="ai-generated" data-subject="Spanish dentist with patient, Madrid">
-        </div>
       </div>
     </div>
   </section>
 
-  <!-- APP-FRAME: the clinic's side. The patients of the day beside Sofía's open conversation, in one app window.
+  <!-- APP-FRAME: the clinic's side. The patients of the day beside Sofía's open conversation, in one app window on a grey tray.
        Demo patients; the price and the two times are the demo clinic's own (api/_prompt.js) -->
-  <section class="section" id="clinica" aria-labelledby="clinica-h">
+  <section class="section ground-surface" id="clinica" aria-labelledby="clinica-h">
     <div class="wrap">
-      <div class="grid">
-        <div class="span-5"><h2 id="clinica-h">Ningún formulario se queda sin contestar</h2></div>
+      <div class="grid rv-split-head">
+        <div class="span-6">
+          <p class="eyebrow"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="m5.4 8.2 1.8 1.8 3.5-3.7"/></svg>Lo que ves tú</p>
+          <h2 id="clinica-h">Ningún formulario se queda sin contestar</h2>
+        </div>
         <p class="t-lead span-6 start-7">Sofía contesta cada formulario y cada mensaje en cuanto llega, con tus precios y tus horarios. Tú solo miras quién ha pedido cita, qué le ha dicho y cuándo viene.</p>
       </div>
       <div class="ui app fill" role="img" aria-label="El panel de Agenda24/7: los pacientes de hoy con su motivo, de dónde llegan y su estado, y la conversación de Sofía con María López, que pregunta el precio de una limpieza y elige cita el jueves a las 17:00." data-ui-pause-host>
@@ -336,9 +498,6 @@
                 <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">AG</span><span class="ui-win__who">Ana García</span><span class="ui-win__sub">Implante · Web</span><span class="ui-win__st is-done" data-st>Con cita</span><span class="ui-win__age">12 min</span></li>
                 <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">SN</span><span class="ui-win__who">Sergio Navarro</span><span class="ui-win__sub">Blanqueamiento · Instagram</span><span class="ui-win__st is-done" data-st>Con cita</span><span class="ui-win__age">18 min</span></li>
                 <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">ET</span><span class="ui-win__who">Elena Torres</span><span class="ui-win__sub">Revisión para su hijo · WhatsApp</span><span class="ui-win__st is-done" data-st>Con cita</span><span class="ui-win__age">25 min</span></li>
-                <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">DR</span><span class="ui-win__who">David Romero</span><span class="ui-win__sub">Primera visita · Facebook</span><span class="ui-win__st is-done" data-st>Con cita</span><span class="ui-win__age">31 min</span></li>
-                <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">LG</span><span class="ui-win__who">Laura Gil</span><span class="ui-win__sub">Carillas · Instagram</span><span class="ui-win__st is-done" data-st>Con cita</span><span class="ui-win__age">40 min</span></li>
-                <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">RO</span><span class="ui-win__who">Raúl Ortega</span><span class="ui-win__sub">Empaste · WhatsApp</span><span class="ui-win__st is-done" data-st>Con cita</span><span class="ui-win__age">52 min</span></li>
                 </ul>
               </div>
             </div>
@@ -400,11 +559,13 @@
     </div>
   </section>
 
-  <!-- HOW: the dark band (rhythm), iris-opens (moment 2); a bowtie diagram: where patients come from (real icons) and what Sofía leaves, pulsing -->
+  <!-- HOW: the black band (rhythm), iris-opens (moment 2); the steps as grey cards beside a bowtie diagram:
+       where patients come from (real icons) and what Sofía leaves, pulsing -->
   <section class="section ground-inverse" id="como" data-moment="iris-opens" data-moment-opts='{"from": "base"}' aria-labelledby="como-h">
     <div class="wrap">
       <div class="grid fill">
-        <div class="span-5">
+        <div class="span-6 como__text">
+          <p class="eyebrow"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="m5.4 8.2 1.8 1.8 3.5-3.7"/></svg>Cómo funciona</p>
           <h2 id="como-h">Lista en tres pasos. <span class="muted">Sin cambiar tu WhatsApp ni tu agenda.</span></h2>
           <ol class="steps-list">
             <li><span><b>Nos pasas tu información.</b> Tratamientos, precios, financiación, horarios y dirección. Sofía contesta solo con eso.</span></li>
@@ -419,11 +580,12 @@
     </div>
   </section>
 
-  <!-- FAQ: the heading and the WhatsApp link on the left, the six questions as an accordion on the split line (one open at a time) -->
+  <!-- FAQ: the heading and the WhatsApp link on the left, the questions as rows that open on the split line, one at a time -->
   <section class="section" id="faq" aria-labelledby="preguntas-h">
     <div class="wrap">
       <div class="grid">
         <div class="qa__lead span-5">
+          <p class="eyebrow"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="m5.4 8.2 1.8 1.8 3.5-3.7"/></svg>Preguntas</p>
           <h2 id="preguntas-h">Preguntas sobre Agenda24/7</h2>
           <p class="t-lead">Lo que nos preguntan los dentistas antes de dejar que Sofía conteste por ellos.</p>
           <!-- whatsapp: +34 663 291 101 (site-config.js) -->
