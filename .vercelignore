@@ -1,0 +1,8 @@
+# Not part of the public site
+README.md
+closebot/
+video/
+.env*
+.claude/
+.taste-skill/
+shots/

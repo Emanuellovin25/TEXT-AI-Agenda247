@@ -1,0 +1,577 @@
+/*
+  Agenda24/7 · the WhatsApp demo (an iPhone with the chat of "My Clínica Dental" open)
+  ------------------------------------------------------------------------------------
+  The visitor writes as a patient; Sofía answers.
+
+  Who answers:
+  - CloseBot, when the site's /api/chat is set up (CLOSEBOT_* and Redis in Vercel, see README.md). The message
+    goes to CloseBot's webhook source; CloseBot sends its reply to /api/closebot-reply, and this page picks it
+    up by asking /api/chat every 1.5 s while a reply is due.
+  - Otherwise (CloseBot not set up yet, or a local preview with no /api), the built-in flow below: the same
+    steps as Sofía's voice agent, written for WhatsApp, with the demo clinic's prices. The choice is made on the
+    first message and kept for the whole conversation.
+
+  The conversation lives in sessionStorage, so it survives a reload or going from the home page to /demo.
+  Mount: any element with data-wa-demo (one per page).
+*/
+(function () {
+  "use strict";
+  const CFG = window.AGENDA_CONFIG || {};
+  const CLINIC = CFG.demoClinic || "My Clínica Dental";
+  const API = "/api/chat";
+  const STORE = "agenda247-wa-demo-v1";
+  const WAIT_MS = 90000; // no reply from CloseBot after this long: say so
+
+  /* ------------------------------------------------------------ helpers */
+  const norm = (s) => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const hhmm = (mins) => `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, "0")}`;
+  const euros = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " €";
+  const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).trim() + "…" : s);
+  const timeNow = () => new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", hour12: false });
+  const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+  const waLink = (text) => {
+    const num = String(CFG.whatsapp || "34663291101").replace(/\D/g, "");
+    return `https://wa.me/${num}?text=${encodeURIComponent(text)}`;
+  };
+  // WhatsApp formatting: *bold*, line breaks, links
+  const rich = (text) =>
+    esc(text)
+      .replace(/\*([^*\n]+)\*/g, "<b>$1</b>")
+      .replace(/\bhttps?:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+
+  /* ------------------------------------------------------------ the built-in flow (Sofía, by WhatsApp) */
+  // The demo clinic: the same data as Sofía's voice agent ("Clínica Dental" in Madrid), here as "My Clínica Dental".
+  const KB = [
+    { k: /juicio/, name: "muela del juicio", a: "La extracción de una muela del juicio está desde 150 €." },
+    { k: /invisible|alineador|invisalign/, name: "ortodoncia invisible", a: "Los alineadores invisibles están desde 3.000 € y se pueden pagar en cuotas mensuales." },
+    { k: /bracket|ortodon|aparato/, name: "ortodoncia", a: "La ortodoncia con brackets metálicos está desde 1.800 € el tratamiento, con cuotas desde 60 € al mes. Con alineadores invisibles, desde 3.000 €." },
+    { k: /limpieza|sarro/, name: "limpieza", a: "La limpieza dental está desde 50 €, y este mes los pacientes nuevos la tienen por *35 €*." },
+    { k: /blanque/, name: "blanqueamiento", a: "El blanqueamiento en clínica está desde 250 €, y si se hace también la limpieza tiene un 10 % de descuento." },
+    { k: /implante/, name: "implante", a: "Un implante con su corona está desde 1.200 €, y se puede financiar sin intereses hasta en 12 meses." },
+    { k: /empaste|caries/, name: "empaste", a: "Un empaste del color del diente está desde 60 €." },
+    { k: /endodoncia|nervio|matar el/, name: "endodoncia", a: "La endodoncia está desde 200 €." },
+    { k: /extrac|sacar (una|un|la|el)/, name: "extracción", a: "Una extracción simple está desde 60 €." },
+    { k: /carilla/, name: "carillas", a: "Las carillas de porcelana están desde 350 € por diente." },
+    { k: /corona|funda/, name: "corona", a: "Una corona de zirconio está desde 450 €." },
+    { k: /ferula|bruxismo|rechin|apret/, name: "férula de descarga", a: "La férula de descarga está desde 180 €." },
+    { k: /revision|primera visita|valoracion|chequeo|presupuesto/, name: "primera visita", a: "La primera visita es gratuita: unos 30 minutos con revisión completa, radiografía digital y presupuesto por escrito, sin compromiso." },
+  ];
+  const INFO = [
+    { k: /donde|direccion|ubicad|como llego|metro|parking|aparcar|calle/, a: "Estamos en la calle de Alcalá 234, 1.º B, en Madrid, a dos minutos del metro de Manuel Becerra. Hay un parking público en la misma calle." },
+    { k: /horario|abris|abiert|cerrais|a que hora|que horas|sabado|domingo|mediodia/, a: "Abrimos de lunes a viernes de 9:00 a 21:00, sin cerrar a mediodía, y los sábados de 10:00 a 14:00. Los domingos está cerrado." },
+    { k: /pagar|pago|tarjeta|bizum|financ|plazos|cuotas|efectivo/, a: "Se puede pagar en efectivo, con tarjeta, Bizum o transferencia, y los tratamientos de más de 600 € se pueden financiar sin intereses hasta en 12 meses." },
+    { k: /mutua|seguro|sanitas|adeslas|dkv|asisa|aseguradora/, a: "No tenemos concierto con mutuas, pero le damos factura e informe para que pida el reembolso a su seguro." },
+    { k: /nino|nina|hijo|hija|pequeno|crio/, a: "Sí, atendemos a niños desde los tres años, con odontopediatra." },
+    { k: /miedo|nervios|panico|fobia/, a: "Es muy normal, no se preocupe. Aquí le explican todo con calma, y para pacientes nerviosos hay sedación consciente." },
+    { k: /factura/, a: "Sí, le hacemos factura con su nombre, DNI o NIE y dirección." },
+  ];
+  const PAIN = /duele|dolor|molest|roto|rota|partid|flemon|hinchad|inflamad|sangr|urgen|se me ha caido|se me cayo|se ha caido/;
+  const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+  const DIAS_N = DIAS.map(norm);
+  const UNITS = { un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, trece: 13, catorce: 14, quince: 15, dieciseis: 16, diecisiete: 17, dieciocho: 18, diecinueve: 19, veinte: 20, veinticinco: 25, treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90, cien: 100, ciento: 100, doscientos: 200, trescientos: 300, cuatrocientos: 400, quinientos: 500, seiscientos: 600, setecientos: 700, ochocientos: 800, novecientos: 900 };
+
+  const yes = (n) => /\b(si|vale|claro|ok|okay|perfecto|correcto|de acuerdo|genial|venga|por supuesto|dale|exacto|eso es|me interesa|me gustaria|quiero|me parece bien|bien)\b/.test(n);
+  const no = (n) => /^(no|nop|nope|mejor no|ahora no|todavia no)\b|no siempre|a veces|casi nunca|depende|no tanto|no me interesa|\bno\b/.test(n);
+  const greeting = (n) => /^(hola|buenas|buenos dias|buenas tardes|buenas noches|hey|holi|saludos)\b/.test(n);
+  const bye = (n) => /\b(gracias|adios|hasta luego|nada mas|ya esta|ya os llamo|ya llamare|ya escribire)\b/.test(n);
+  const wantsCita = (n) => /\b(cita|hueco|reserv|pedir hora|quiero ir|cuando podeis|cuando puedo|agenda|atenderme|verme)/.test(n);
+  const isQuestion = (n, raw) => /\?/.test(raw) || /\b(cuanto|precio|cuesta|donde|horario|a que hora|aceptais|admitis|teneis|se puede|puedo|haceis)\b/.test(n);
+  const match = (list, n) => list.find((x) => x.k.test(n)) || null;
+
+  // the numbers in an answer ("unas cinco", "entre 3 y 5", "1.500 €", "dos mil quinientos")
+  function numbers(raw) {
+    const t = norm(raw).replace(/(\d)\.(\d{3})\b/g, "$1$2").replace(/(\d),(\d+)/g, "$1.$2");
+    const out = [];
+    let cur = null, last = 0;
+    const flush = () => { if (cur != null) out.push(cur); cur = null; last = 0; };
+    for (const tok of t.split(/[^a-z0-9.]+/)) {
+      if (!tok) continue;
+      if (/^\d+(\.\d+)?k$/.test(tok)) { flush(); out.push(parseFloat(tok) * 1000); continue; }
+      if (/^\d+(\.\d+)?$/.test(tok)) { flush(); out.push(parseFloat(tok)); continue; }
+      if (tok === "mil") { cur = (cur ?? 1) * 1000; last = 1000; continue; }
+      if (tok === "y") { if (!(cur != null && last >= 20 && last < 100)) flush(); continue; }
+      const v = UNITS[tok];
+      if (v != null) { if (cur != null && v < last) { cur += v; last = v; } else { flush(); cur = v; last = v; } continue; }
+      if (tok === "par" && cur === 1) { cur = 2; last = 2; continue; }
+      flush();
+    }
+    flush();
+    return out;
+  }
+  const perDay = (raw) => { const n = numbers(raw).filter((x) => x > 0 && x < 500); return n.length ? (n.length > 1 ? (n[0] + n[1]) / 2 : n[0]) : null; };
+  const patientValue = (raw) => {
+    const n = numbers(raw).filter((x) => x >= 10);
+    if (!n.length) return null;
+    return n.length > 1 && /entre|\bo\b|-|\ba\b/.test(norm(raw)) ? (n[0] + n[1]) / 2 : Math.max(...n);
+  };
+
+  // the clinic's day and time are Madrid's
+  function madridNow() {
+    const p = {};
+    new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", weekday: "short", hourCycle: "h23" })
+      .formatToParts(new Date()).forEach((x) => { p[x.type] = x.value; });
+    return { y: +p.year, m: +p.month, d: +p.day, mins: +p.hour * 60 + +p.minute, wd: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(p.weekday) };
+  }
+  function dayAt(off) {
+    const n = madridNow();
+    const dt = new Date(Date.UTC(n.y, n.m - 1, n.d + off));
+    return { off, wd: dt.getUTCDay(), d: dt.getUTCDate() };
+  }
+  // the demo diary: L–V 9:00–21:00, S 10:00–14:00, closed on Sunday
+  const TIMES = {
+    wk: { m: [600, 690, 750], t: [1020, 1110, 1170], any: [600, 1020], urg: [570, 630, 690, 750, 810, 960, 1020, 1080, 1140, 1200] },
+    sat: { m: [630, 720, 780], t: [], any: [630, 720], urg: [600, 660, 720, 780] },
+  };
+  function findSlots(off, pref, urgent) {
+    const now = madridNow();
+    for (let o = off; o < off + 14; o++) {
+      const day = dayAt(o);
+      if (day.wd === 0) continue;
+      const set = day.wd === 6 ? TIMES.sat : TIMES.wk;
+      let list = urgent ? set.urg : pref && set[pref].length ? set[pref] : set.any;
+      if (o === 0) list = list.filter((t) => t >= now.mins + 60);
+      if (list.length >= 2) return list.slice(0, 2).map((t) => ({ off: o, wd: day.wd, d: day.d, t }));
+    }
+    return [];
+  }
+  const dayLabel = (s) => (s.off === 0 ? "hoy" : s.off === 1 ? "mañana" : `el ${DIAS[s.wd]} ${s.d}`);
+  const slotText = (s) => `${dayLabel(s)} a las ${hhmm(s.t)}`;
+  const slotLine = ([a, b]) =>
+    a.off === b.off ? `Tengo ${dayLabel(a)} a las ${hhmm(a.t)} o a las ${hhmm(b.t)}, ¿cuál le viene mejor?` : `Tengo ${slotText(a)} o ${slotText(b)}, ¿cuál le viene mejor?`;
+  function parseWhen(n) {
+    const pref = /tarde/.test(n) ? "t" : /(por|de|a) la manana|temprano|primera hora/.test(n) ? "m" : null;
+    const s = n.replace(/(por|de|a) la manana|la manana/g, " ");
+    let off = null;
+    if (/pasado manana/.test(s)) off = 2;
+    else if (/\bmanana\b/.test(s)) off = 1;
+    else if (/\bhoy\b|esta tarde|cuanto antes|lo antes posible|ya mismo/.test(s)) off = 0;
+    else {
+      const i = DIAS_N.findIndex((d) => new RegExp(`\\b${d}\\b`).test(s));
+      if (i >= 0) off = (i - madridNow().wd + 7) % 7 || 7;
+      else if (/semana que viene|proxima semana/.test(s)) off = (8 - madridNow().wd) % 7 || 7;
+    }
+    return { pref, off, sunday: /domingo/.test(s), saturday: /sabado/.test(s) };
+  }
+  function choose(n, slots) {
+    if (/segund|la otra|la ultima|la de la tarde|mas tarde|despues/.test(n)) return 1;
+    if (/primer|la de la manana|antes/.test(n)) return 0;
+    const hours = numbers(n).filter((x) => x >= 1 && x <= 23);
+    for (const x of hours) {
+      for (let i = 0; i < slots.length; i++) {
+        const h = Math.floor(slots[i].t / 60);
+        if (Math.floor(x) === h || Math.floor(x) === h - 12) return i;
+      }
+    }
+    return hours.length ? -1 : 0; // an hour that isn't offered
+  }
+  function cleanName(raw) {
+    let s = raw.replace(/^\s*(hola[,!. ]*)?(me llamo|soy|mi nombre es|el nombre es|es|a nombre de)\s+/i, "").replace(/[.!?¡¿,;:]+$/g, "").trim();
+    if (s.length < 2 || s.length > 60 || /\d/.test(s)) return null;
+    return s.split(/\s+/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  }
+  const painLabel = (n) => (/muela/.test(n) ? "dolor de muela" : /roto|rota|partid/.test(n) ? "diente roto" : /flemon|hinch|inflam/.test(n) ? "flemón" : "dolor dental");
+  const INVITES = ["¿Quiere que le reserve un hueco?", "¿Qué día le vendría bien venir?", "Si quiere, le busco hueco ahora mismo."];
+
+  function localBot(L, raw) {
+    const n = norm(raw);
+    const out = [];
+    const say = (t) => out.push(t);
+    const ask = (q) => { L.lastQ = q; out.push(q); return out; };
+    const firstVisit = () => ask("¿Ya es paciente de la clínica o sería su primera visita?");
+    const demoEnd = (prefix) => {
+      if (prefix) say(prefix);
+      L.phase = "owner"; L.step = "o_fast";
+      return ask("¡Enhorabuena, ha llegado al final de la demo! 🎉 Permítame una pregunta: en su clínica, ¿contestan a todos los formularios y mensajes en menos de un minuto?");
+    };
+    const offerSlots = (off, pref) => {
+      L.slots = findSlots(off ?? 0, pref, L.urgent);
+      L.step = "pick";
+      return ask(slotLine(L.slots));
+    };
+
+    /* ---- the owner's part: the end of the demo */
+    if (L.phase === "owner") {
+      const call = () => {
+        L.step = "done";
+        out.push({
+          text: "Perfecto. Le propongo una llamada de 15 minutos con el creador del sistema, para ver cuándo podría empezar en su clínica. Escríbanos por WhatsApp y le damos hora:",
+          cta: { label: "Reservar la llamada", href: waLink("Hola, he probado la demo de WhatsApp de Sofía y quiero la llamada de 15 minutos.") },
+        });
+        return out;
+      };
+      const noThanks = () => { L.step = "done"; say("Claro, sin compromiso. Debajo del teléfono tiene un botón para escribirnos por WhatsApp cuando quiera. ¡Que tenga un muy buen día!"); return out; };
+      switch (L.step) {
+        case "o_fast":
+          if (no(n)) { L.step = "o_count"; return ask("¿Más o menos cuántos pacientes al día cree que se le escapan por no contestar a tiempo?"); }
+          if (yes(n) || /siempre/.test(n)) { L.step = "o_want"; return ask("Muy bien. Aun así, ¿le gustaría tener a alguien como yo contestando por la noche, los domingos o cuando todo el equipo está ocupado?"); }
+          return ask("¿Consiguen contestar a todos los mensajes en menos de un minuto?");
+        case "o_count": {
+          const c = perDay(raw);
+          if (c) { L.count = c; L.step = "o_value"; return ask("¿Y de media cuánto vale para usted un paciente?"); }
+          if (!L.askedCount) { L.askedCount = true; return ask("Vale, pero de media, ¿serían uno o dos al día, o más?"); }
+          L.step = "o_want";
+          return ask("¿Le gustaría tener a alguien como yo contestando al momento, de día y de noche?");
+        }
+        case "o_value": {
+          const v = patientValue(raw);
+          const week = Math.round(L.count * 5), month = week * 4;
+          say(v
+            ? `O sea, que de media se le escapan ${week} pacientes a la semana, ${month} al mes. Si cada paciente vale ${euros(v)}, son *${euros(week * v)} a la semana* y *${euros(month * v)} al mes*.`
+            : `O sea, que de media se le escapan ${week} pacientes a la semana, ${month} al mes.`);
+          L.step = "o_want";
+          return ask("¿Le gustaría recuperarlos?");
+        }
+        case "o_want":
+          if (no(n)) return noThanks();
+          if (yes(n)) return call();
+          return ask(L.lastQ || "¿Le gustaría recuperarlos?");
+        default:
+          say("¡Gracias por probar la demo! Para empezar otra conversación, pulse «Empezar de nuevo» debajo del teléfono.");
+          return out;
+      }
+    }
+
+    /* ---- the patient's part */
+    // the system itself, or a dentist asking: straight to the end of the demo
+    if (/como funciona (esto|sofia|el sistema)|cuanto cuesta (esto|el sistema|este sistema|sofia)|para mi clinica|soy (dentista|odontologo|el dueno|la duena|doctor|doctora)/.test(n)) return demoEnd();
+    if (/\b(robot|bot|ia|inteligencia artificial|chatgpt|maquina|automatico)\b|eres (una )?(persona|humana|real)/.test(n)) {
+      say(`Soy la asistente virtual de ${CLINIC}, pero le ayudo encantada a pedir su cita.`);
+      if (L.lastQ) out.push(L.lastQ); else ask("¿En qué le puedo ayudar?");
+      return out;
+    }
+    const kb = match(KB, n), info = match(INFO, n), pain = PAIN.test(n);
+    const midFlow = !["open", "invite", "motive"].includes(L.step);
+    // a price or a doubt in the middle of booking: answer it and go back to the question
+    if (midFlow && (kb || info) && isQuestion(n, raw)) {
+      if (kb) say(kb.a);
+      if (info) say(info.a);
+      if (L.lastQ) out.push(L.lastQ);
+      return out;
+    }
+    if (L.step !== "confirm" && !yes(n) && bye(n) && !L.slot) return demoEnd("Claro, sin compromiso.");
+
+    switch (L.step) {
+      case "open":
+      case "invite": {
+        if (pain) { L.motive = painLabel(n); L.step = "pain_since"; return ask("Siento mucho la molestia, un dolor de muelas es muy incómodo. ¿Desde cuándo le duele?"); }
+        if (/pensar|pensare|pienso/.test(n)) { L.step = "invite"; return ask("Claro, sin compromiso. Si quiere le reservo un hueco ya y, si cambia algo, solo tiene que avisarnos. ¿Le parece?"); }
+        if (/\bcaro\b|mucho dinero|no me lo puedo permitir/.test(n)) { L.step = "invite"; say(INFO[2].a); return ask("En la primera visita le dan el presupuesto sin compromiso. ¿Le reservo un hueco?"); }
+        if (kb || info) {
+          if (kb) { say(kb.a); L.motive = L.motive || kb.name; }
+          if (info) say(info.a);
+          // asked again right after an invitation: answer and don't invite twice in a row
+          if (L.step === "invite") { L.step = "open"; return ask("¿Quiere saber algo más?"); }
+          L.step = "invite";
+          return ask(INVITES[(L.invites = (L.invites || 0) + 1) % INVITES.length]);
+        }
+        // "¿Qué día le vendría bien?" answered with a day: book it
+        const when = L.step === "invite" ? parseWhen(n) : null;
+        if (when && (when.off != null || when.pref)) {
+          L.when = when;
+          if (!L.motive) { L.step = "motive"; return ask("¡Claro! ¿Qué le gustaría tratarse?"); }
+          L.step = "nuevo"; return firstVisit();
+        }
+        if (L.step === "invite" && yes(n)) {
+          if (!L.motive) { L.step = "motive"; return ask("¡Claro! ¿Qué le gustaría tratarse?"); }
+          L.step = "nuevo"; return firstVisit();
+        }
+        if (L.step === "invite" && no(n)) return demoEnd("Claro, sin compromiso.");
+        if (wantsCita(n)) {
+          if (L.motive) { L.step = "nuevo"; return firstVisit(); }
+          L.step = "motive"; return ask("¡Claro! ¿Qué le gustaría tratarse?");
+        }
+        if (greeting(n)) return ask(`¡Hola! Soy Sofía, de ${CLINIC}. ¿En qué le puedo ayudar?`);
+        L.step = "motive";
+        return ask("Le ayudo con citas, precios y dudas de la clínica. ¿Qué le gustaría tratarse?");
+      }
+      case "motive":
+        if (pain) { L.motive = painLabel(n); L.step = "pain_since"; return ask("Siento mucho la molestia, un dolor de muelas es muy incómodo. ¿Desde cuándo le duele?"); }
+        if (kb) { L.motive = kb.name; say(kb.a); } else L.motive = clip(raw.replace(/[.!?¿¡]+$/g, "").trim(), 60);
+        L.step = "nuevo";
+        return firstVisit();
+      case "pain_since":
+        L.since = raw;
+        L.step = "pain_swell";
+        return ask("¿Tiene algo de hinchazón?");
+      case "pain_swell":
+        L.urgent = (yes(n) && !/^no\b/.test(n)) || /mucho|fuerte|insoportable|no (me )?deja|horrible/.test(n + " " + norm(L.since || ""));
+        say(L.urgent ? "Le doy prioridad para que le vean cuanto antes." : "De acuerdo.");
+        L.step = "nuevo";
+        return firstVisit();
+      case "nuevo":
+        L.nuevo = /primera|nuev|nunca/.test(n) || /^no\b/.test(n) || !(yes(n) || /ya soy|soy paciente|ya he ido|ya fui/.test(n));
+        if (L.urgent) { say("Perfecto."); return offerSlots(0, null); }
+        if (L.nuevo) say("Perfecto. La primera visita es gratuita: revisión completa, radiografía digital y presupuesto sin compromiso.");
+        if (L.when) return offerSlots(L.when.off, L.when.pref);
+        L.step = "when";
+        return ask("¿Qué día le viene bien, y prefiere por la mañana o por la tarde?");
+      case "when": {
+        const w = parseWhen(n);
+        if (w.sunday && w.off != null && dayAt(w.off).wd === 0) say("Los domingos la clínica está cerrada.");
+        if (w.saturday && w.pref === "t") say("Los sábados solo abrimos por la mañana.");
+        return offerSlots(w.off, w.pref);
+      }
+      case "pick": {
+        const w = parseWhen(n);
+        if (w.off != null) return offerSlots(w.off, w.pref);
+        if (no(n) && !numbers(n).length) { L.step = "when"; return ask("Sin problema. ¿Qué otro día le viene bien?"); }
+        const i = choose(n, L.slots);
+        if (i < 0) return ask(`A esa hora no me queda hueco. ${slotLine(L.slots)}`);
+        L.slot = L.slots[i];
+        L.step = "name";
+        return ask("Perfecto. ¿Me dice su nombre y apellidos?");
+      }
+      case "name": {
+        const name = yes(n) && n.split(" ").length < 3 ? null : cleanName(raw); // "vale", "perfecto" are not names
+        if (!name) return ask("¿Me dice su nombre y apellidos, por favor?");
+        L.name = name;
+        L.step = "confirm";
+        const what = L.urgent ? `urgencia por ${L.motive}` : L.nuevo ? `primera visita (${L.motive})` : L.motive;
+        return ask(`Le confirmo: *${name}*, ${what}, *${slotText(L.slot)}*. Su número de WhatsApp queda anotado en la cita. ¿Es correcto?`);
+      }
+      case "confirm":
+        if (no(n) && !/^si\b/.test(n)) { L.step = "fix"; return ask("¿Qué quiere cambiar, el nombre o el día y la hora?"); }
+        if (yes(n) || bye(n)) { L.booked = true; return demoEnd("¡Perfecto, ya tiene su cita reservada! ✅"); }
+        return ask("¿Es correcto?");
+      case "fix": {
+        const w = parseWhen(n);
+        if (w.off != null) return offerSlots(w.off, w.pref);
+        if (/dia|hora|fecha|otro|otra/.test(n)) { L.step = "when"; return ask("¿Qué día le viene mejor, y por la mañana o por la tarde?"); }
+        if (/nombre/.test(n) && !cleanName(raw.replace(/.*nombre( es)?/i, ""))) { L.step = "name"; return ask("¿Cómo es su nombre y apellidos?"); }
+        L.step = "name";
+        return localBot(L, raw.replace(/^.*nombre( es)?\s*/i, ""));
+      }
+      default:
+        L.step = "open";
+        return ask("¿En qué le puedo ayudar?");
+    }
+  }
+
+  /* ------------------------------------------------------------ the phone */
+  const ICON = {
+    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5 7.5 12l7.5 7.5"/></svg>',
+    video: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="m15.5 10.5 6-3.5v10l-6-3.5z"/></svg>',
+    call: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+    send: '<svg class="ic-send" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.4 20.2 21 12 4.4 3.8 4.4 10.2 15.5 12 4.4 13.8z"/></svg>',
+    mic: '<svg class="ic-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
+    ticks: '<svg viewBox="0 0 16 11" fill="currentColor" aria-hidden="true"><path d="M11.07.65 4.5 7.6 1.65 4.7.5 5.85l4 4.05 7.72-8.1zM14.85.65 8.3 7.6l-.75-.76-1.15 1.17 1.9 1.94 7.72-8.13z"/></svg>',
+    wa: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35zM12.05 21.5a9.46 9.46 0 0 1-4.82-1.32l-.35-.21-3.58.94.96-3.49-.23-.36a9.43 9.43 0 0 1-1.45-5.03c0-5.22 4.25-9.47 9.48-9.47 2.53 0 4.91.99 6.7 2.78a9.41 9.41 0 0 1 2.77 6.7c0 5.22-4.25 9.46-9.47 9.46zm8.06-17.53A11.33 11.33 0 0 0 12.05.63C5.77.63.66 5.74.66 12.02c0 2.01.52 3.97 1.52 5.69L.57 23.6l6.04-1.58a11.36 11.36 0 0 0 5.43 1.38c6.28 0 11.39-5.11 11.39-11.39 0-3.04-1.18-5.9-3.33-8.05z"/></svg>',
+  };
+
+  function template() {
+    return `
+<div class="wa-phone">
+  <i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="r1"></i>
+  <div class="wa-screen">
+    <div class="wa-top">
+      <div class="wa-status" aria-hidden="true">
+        <span class="clock"></span><span class="wa-island"></span>
+        <span class="wa-sys">
+          <svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+          <svg viewBox="0 0 16 12"><path d="M8 11.5 5.6 8.9a3.4 3.4 0 0 1 4.8 0zM3.4 6.6a6.5 6.5 0 0 1 9.2 0l-1.4 1.5a4.5 4.5 0 0 0-6.4 0zM1 4.2a10 10 0 0 1 14 0l-1.4 1.5a8 8 0 0 0-11.2 0z"/></svg>
+          <span class="wa-batt"><span></span></span>
+        </span>
+      </div>
+      <div class="wa-head">
+        <span class="wa-back" aria-hidden="true">${ICON.back}</span>
+        <span class="wa-av"><img src="assets/img/logo.webp" alt="" width="218" height="192" decoding="async"></span>
+        <span class="wa-who"><span class="wa-name">${esc(CLINIC)}</span><span class="wa-presence">en línea</span></span>
+        <span class="wa-icons" aria-hidden="true">${ICON.video}${ICON.call}</span>
+      </div>
+    </div>
+    <div class="wa-body" role="log" aria-live="polite" aria-label="Conversación de WhatsApp con ${esc(CLINIC)}">
+      <div class="wa-day">Hoy</div>
+      <div class="wa-note">Demo: escribe como si fueras un paciente. Pregunta un precio, cuenta qué te duele o pide cita: te contesta Sofía, la asistente virtual de la clínica.</div>
+    </div>
+    <form class="wa-bar" autocomplete="off">
+      ${ICON.plus}
+      <label class="wa-field"><input type="text" name="m" maxlength="500" enterkeyhint="send" placeholder="Mensaje" aria-label="Escribe un mensaje a ${esc(CLINIC)}"></label>
+      <button class="wa-send" type="submit" aria-label="Enviar" disabled>${ICON.send}${ICON.mic}</button>
+    </form>
+    <span class="wa-home" aria-hidden="true"></span>
+  </div>
+</div>
+<div class="wa-under">
+  <span class="wa-speed" aria-live="polite">Escríbele y mide cuánto tarda</span>
+  <button class="wa-restart" type="button" hidden>Empezar de nuevo</button>
+</div>`;
+  }
+
+  function mount(root) {
+    root.innerHTML = template();
+    const $ = (s) => root.querySelector(s);
+    const screen = $(".wa-screen"), body = $(".wa-body"), form = $(".wa-bar"), input = $("input"), sendBtn = $(".wa-send");
+    const presence = $(".wa-presence"), speed = $(".wa-speed"), restart = $(".wa-restart");
+    const baseline = body.innerHTML;
+
+    const tick = () => { $(".clock").textContent = timeNow(); };
+    tick(); setInterval(tick, 15000);
+
+    let S = load();
+    let typingEl = null, waitTimer = 0, pollTimer = 0, pollUntil = 0, sentAt = 0, inQueue = Promise.resolve();
+
+    function load() {
+      try { const s = JSON.parse(sessionStorage.getItem(STORE)); if (s && s.id && Array.isArray(s.msgs)) return s; } catch {}
+      return { id: newId(), mode: null, msgs: [], next: 0, local: { step: "open", phase: "patient" }, speed: null };
+    }
+    const save = () => { try { sessionStorage.setItem(STORE, JSON.stringify(S)); } catch {} };
+
+    function bubble(m, animate) {
+      const prev = body.lastElementChild;
+      const el = document.createElement("div");
+      el.className = `wa-msg wa-msg--${m.who}`;
+      if (!prev || !prev.classList.contains(`wa-msg--${m.who}`)) el.classList.add("is-first");
+      if (m.who === "out" && m.read) el.classList.add("is-read");
+      if (!animate) el.style.animation = "none";
+      el.innerHTML = `${rich(m.text)}<span class="wa-meta">${esc(m.at)}${m.who === "out" ? ICON.ticks : ""}</span>`;
+      if (m.cta) el.insertAdjacentHTML("beforeend", `<a class="wa-cta" href="${esc(m.cta.href)}" target="_blank" rel="noopener">${ICON.wa}${esc(m.cta.label)}</a>`);
+      body.insertBefore(el, typingEl);
+      body.scrollTop = body.scrollHeight;
+      return el;
+    }
+    function render() {
+      body.innerHTML = baseline;
+      typingEl = null;
+      S.msgs.forEach((m) => bubble(m, false));
+      restart.hidden = S.msgs.length === 0;
+      showSpeed(false);
+    }
+    function push(m) { S.msgs.push(m); save(); restart.hidden = false; return bubble(m, true); }
+    function markRead() {
+      S.msgs.forEach((m) => { if (m.who === "out") m.read = true; });
+      save();
+      body.querySelectorAll(".wa-msg--out").forEach((el) => el.classList.add("is-read"));
+    }
+    function typing(on) {
+      if (on && !typingEl) {
+        typingEl = document.createElement("div");
+        typingEl.className = "wa-msg wa-msg--in wa-msg--typing";
+        if (!body.lastElementChild?.classList.contains("wa-msg--in")) typingEl.classList.add("is-first");
+        typingEl.setAttribute("aria-label", "Sofía está escribiendo");
+        typingEl.innerHTML = "<i></i><i></i><i></i>";
+        body.appendChild(typingEl);
+        body.scrollTop = body.scrollHeight;
+      } else if (!on && typingEl) { typingEl.remove(); typingEl = null; }
+      if (on) screen.dataset.typing = ""; else delete screen.dataset.typing;
+      presence.textContent = on ? "escribiendo…" : "en línea";
+    }
+    function showSpeed(fresh) {
+      if (S.speed == null) { speed.textContent = "Escríbele y mide cuánto tarda"; return; }
+      const s = S.speed, txt = s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`;
+      speed.innerHTML = `Sofía ha contestado en <b>${txt}</b>`;
+      if (fresh) { speed.classList.remove("is-live"); void speed.offsetWidth; speed.classList.add("is-live"); }
+    }
+    function arrived() {
+      if (!sentAt) return;
+      S.speed = Math.max(1, Math.round((Date.now() - sentAt) / 1000));
+      sentAt = 0;
+      save();
+      showSpeed(true);
+    }
+    // incoming messages one after another, each with a short "escribiendo…"
+    function incoming(m, delay) {
+      inQueue = inQueue.then(() => new Promise((done) => {
+        typing(true);
+        setTimeout(() => {
+          typing(false);
+          clearTimeout(waitTimer);
+          arrived();
+          push({ who: "in", text: m.text, cta: m.cta, at: timeNow() });
+          done();
+        }, delay);
+      }));
+    }
+    function error(text) {
+      typing(false);
+      clearTimeout(waitTimer);
+      const el = document.createElement("div");
+      el.className = "wa-msg wa-msg--err";
+      el.textContent = text;
+      body.insertBefore(el, typingEl);
+      body.scrollTop = body.scrollHeight;
+    }
+
+    /* CloseBot: ask /api/chat for the replies while one is due */
+    function listen(ms) {
+      pollUntil = Math.max(pollUntil, Date.now() + ms);
+      if (!pollTimer) pollTimer = setTimeout(poll, 1200);
+    }
+    async function poll() {
+      pollTimer = 0;
+      try {
+        const r = await fetch(`${API}?contactId=${encodeURIComponent(S.id)}&from=${S.next}`, { cache: "no-store" });
+        const j = await r.json();
+        if (Array.isArray(j.messages) && j.messages.length) {
+          S.next = j.next; save();
+          j.messages.forEach((m, i) => incoming({ text: String(m.text || "") }, i ? 900 : 350));
+          pollUntil = Math.max(pollUntil, Date.now() + 45000); // CloseBot may send a second message
+        }
+      } catch {}
+      if (Date.now() < pollUntil && !document.hidden) pollTimer = setTimeout(poll, 1500);
+    }
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && S.mode === "closebot") listen(20000); });
+
+    async function deliver(text) {
+      if (S.mode !== "local") {
+        let r = null, j = {};
+        try {
+          r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contactId: S.id, message: text }) });
+          j = await r.json().catch(() => ({}));
+        } catch {}
+        if (r && r.ok && j.ok) {
+          S.mode = "closebot"; save();
+          setTimeout(() => { markRead(); typing(true); }, 700);
+          clearTimeout(waitTimer);
+          waitTimer = setTimeout(() => error("Sofía no ha contestado. Prueba a escribir otra vez."), WAIT_MS);
+          listen(WAIT_MS);
+          return;
+        }
+        if (S.mode === "closebot") {
+          error(r && r.status === 429 ? "Has llegado al límite de mensajes de esta demo." : "No se ha podido enviar el mensaje. Inténtalo de nuevo.");
+          return;
+        }
+        S.mode = "local"; save(); // CloseBot not set up (or no /api here): the built-in flow
+      }
+      const replies = localBot(S.local, text).map((x) => (typeof x === "string" ? { text: x } : x));
+      save();
+      setTimeout(markRead, 500);
+      replies.forEach((m, i) => incoming(m, (i ? 700 : 1100) + Math.min(1800, m.text.length * (i ? 10 : 16))));
+    }
+
+    function send(text) {
+      text = text.replace(/\s+/g, " ").trim();
+      if (!text) return;
+      if (!sentAt) sentAt = Date.now();
+      push({ who: "out", text, at: timeNow() });
+      deliver(text);
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const t = input.value;
+      input.value = "";
+      sendBtn.disabled = true;
+      send(t);
+    });
+    input.addEventListener("input", () => { sendBtn.disabled = !input.value.trim(); });
+    restart.addEventListener("click", () => {
+      clearTimeout(waitTimer); clearTimeout(pollTimer); pollTimer = 0; pollUntil = 0; sentAt = 0;
+      inQueue = Promise.resolve();
+      S = { id: newId(), mode: null, msgs: [], next: 0, local: { step: "open", phase: "patient" }, speed: null };
+      save(); render();
+      input.focus({ preventScroll: true });
+    });
+    // "Prueba la demo" links (href="#demo") put the cursor in the chat
+    document.querySelectorAll('a[href="#demo"]').forEach((a) => a.addEventListener("click", () => setTimeout(() => input.focus({ preventScroll: true }), 450)));
+
+    render();
+    if (S.mode === "closebot") listen(15000);
+  }
+
+  function init() { document.querySelectorAll("[data-wa-demo]").forEach(mount); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+  // for tests: the built-in flow without the page
+  window.__agendaWaBot = { localBot, numbers, perDay, patientValue, findSlots, parseWhen };
+})();

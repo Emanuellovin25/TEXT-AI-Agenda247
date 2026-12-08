@@ -1,7 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "cleanUrls": true,
-  "rewrites": [
-    { "source": "/api/sofia-token", "destination": "https://voice-ai-steel-tau.vercel.app/api/site-demo/token?site=es" }
-  ]
+  "cleanUrls": true
 }

@@ -6,10 +6,11 @@
   Mientras un valor esté vacío, la página usa el texto o enlace de respaldo
   que trae el HTML (un dominio .example o un texto sin precio).
 
-  demoUrl   Página de la demo en el navegador donde se habla con Sofía.
-            Ej.: "https://tu-dominio.es/demo/clinica-ejemplo"
-            Lo usan: botón del menú, botón del héroe, botón grande del cierre
-            y la barra fija del móvil ("Escucha a Sofía").
+  demoUrl   Página de la demo a pantalla completa (el iPhone con WhatsApp).
+            En la portada la demo está en el héroe (#demo); esto solo lo usan
+            los enlaces marcados con data-link="demo".
+
+  demoClinic  Nombre de la clínica en el WhatsApp de la demo.
 
   whatsapp  Número de WhatsApp con prefijo de país, solo dígitos.
             Ej. España: "34612345678"
@@ -27,6 +28,7 @@
 */
 window.AGENDA_CONFIG = {
   demoUrl: "/demo",
+  demoClinic: "My Clínica Dental",
   whatsapp: "34663291101",
   whatsappText: "Hola, quiero información de Agenda24/7 para mi clínica.",
   email: "",
