@@ -31,7 +31,7 @@ window.AGENDA_CONFIG = {
   demoClinic: "My Clínica Dental",
   whatsapp: "34663291101",
   whatsappText: "Hola, quiero información de Agenda24/7 para mi clínica.",
-  email: "",
+  email: "hola@agenda247.com",
   price: ""
 };
 
@@ -53,8 +53,8 @@ window.AGENDA_CONFIG = {
   }
   // FAQPage (datos estructurados para Google), leído de las preguntas de la página, ya con el precio puesto
   function faqSchema() {
-    var items = [].slice.call(document.querySelectorAll('.faq__item')).map(function (el) {
-      var q = el.querySelector('h3'), a = el.querySelector('p');
+    var items = [].slice.call(document.querySelectorAll('.qa__item, .faq__item')).map(function (el) {
+      var q = el.querySelector('.qa__q, h3'), a = el.querySelector('.qa__a, p');
       return q && a ? { '@type': 'Question', name: q.textContent.trim(), acceptedAnswer: { '@type': 'Answer', text: a.textContent.trim() } } : null;
     }).filter(Boolean);
     if (!items.length) return;
