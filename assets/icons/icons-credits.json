@@ -1,5 +1,17 @@
 [
   {
+    "file": "facebook.svg",
+    "icon": "logos:facebook",
+    "name": "Facebook",
+    "kind": "colour",
+    "source": "gilbarbara/logos@d6960edc1b7309d392c76e40d3a320df7f9ff85c",
+    "author": "Gil Barbara",
+    "licence": "CC0-1.0",
+    "url": "https://github.com/gilbarbara/logos",
+    "trademark": true,
+    "markUrl": "https://www.facebook.com/"
+  },
+  {
     "file": "google-calendar.svg",
     "icon": "logos:google-calendar",
     "name": "Google Calendar",
@@ -12,9 +24,54 @@
     "markUrl": "https://www.google.com/calendar/about/"
   },
   {
+    "file": "instagram.svg",
+    "icon": "logos:instagram-icon",
+    "name": "Instagram",
+    "kind": "colour",
+    "source": "gilbarbara/logos@d6960edc1b7309d392c76e40d3a320df7f9ff85c",
+    "author": "Gil Barbara",
+    "licence": "CC0-1.0",
+    "url": "https://github.com/gilbarbara/logos",
+    "trademark": true,
+    "markUrl": "https://instagram.com/"
+  },
+  {
+    "file": "ui-calendar-check.svg",
+    "icon": "ui:calendar-check",
+    "name": "Calendar Check",
+    "kind": "line",
+    "source": "@iconify-json/lucide@1.2.100",
+    "author": "Lucide Contributors",
+    "licence": "ISC",
+    "url": "https://github.com/lucide-icons/lucide",
+    "trademark": false
+  },
+  {
     "file": "ui-clipboard-list.svg",
     "icon": "ui:clipboard-list",
     "name": "Clipboard List",
+    "kind": "line",
+    "source": "@iconify-json/lucide@1.2.100",
+    "author": "Lucide Contributors",
+    "licence": "ISC",
+    "url": "https://github.com/lucide-icons/lucide",
+    "trademark": false
+  },
+  {
+    "file": "ui-file-text.svg",
+    "icon": "ui:file-text",
+    "name": "File Text",
+    "kind": "line",
+    "source": "@iconify-json/lucide@1.2.100",
+    "author": "Lucide Contributors",
+    "licence": "ISC",
+    "url": "https://github.com/lucide-icons/lucide",
+    "trademark": false
+  },
+  {
+    "file": "ui-globe.svg",
+    "icon": "ui:globe",
+    "name": "Globe",
     "kind": "line",
     "source": "@iconify-json/lucide@1.2.100",
     "author": "Lucide Contributors",
@@ -66,27 +123,5 @@
     "url": "https://github.com/gilbarbara/logos",
     "trademark": true,
     "markUrl": "https://www.whatsapp.com/"
-  },
-  {
-    "file": "ui-file-text.svg",
-    "icon": "ui:file-text",
-    "name": "File Text",
-    "kind": "line",
-    "source": "@iconify-json/lucide@1.2.100",
-    "author": "Lucide Contributors",
-    "licence": "ISC",
-    "url": "https://github.com/lucide-icons/lucide",
-    "trademark": false
-  },
-  {
-    "file": "ui-calendar-check.svg",
-    "icon": "ui:calendar-check",
-    "name": "Calendar Check",
-    "kind": "line",
-    "source": "@iconify-json/lucide@1.2.100",
-    "author": "Lucide Contributors",
-    "licence": "ISC",
-    "url": "https://github.com/lucide-icons/lucide",
-    "trademark": false
   }
 ]

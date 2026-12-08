@@ -1,0 +1,23 @@
+/* the three legal pages (aviso legal, privacidad, cookies): the site's colours and type, one reading column */
+*{box-sizing:border-box} html,body{margin:0}
+body{background:#f7f9f8;color:#06525c;font:400 17px/1.65 "Geist",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#06525c;text-decoration:underline;text-decoration-color:rgb(6 82 92 / .35);text-underline-offset:3px}
+a:hover{text-decoration-color:currentColor}
+.top{border-bottom:1px solid rgb(6 82 92 / .12)}
+.top__in,.page,.foot__in{max-width:720px;margin:0 auto;padding-inline:24px}
+.top__in{display:flex;align-items:center;justify-content:space-between;min-height:68px}
+.brand{display:inline-flex;align-items:center;gap:10px;min-height:44px;text-decoration:none;font-weight:600;font-size:20px;letter-spacing:-.02em}
+.brand img{height:36px;width:auto;filter:drop-shadow(0 2px 6px rgb(30 110 230 / .18))}
+.page{padding-block:64px 80px}
+h1{font-weight:500;font-size:clamp(34px,5vw,48px);line-height:1.08;letter-spacing:-.04em;margin:0 0 12px}
+.updated{color:#2f737d;font-size:15px;margin:0 0 40px}
+h2{font-weight:500;font-size:22px;letter-spacing:-.02em;margin:40px 0 8px}
+p,ul{margin:0 0 14px} ul{padding-left:20px} li{margin-bottom:6px}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 20px;margin:0 0 14px}
+dt{color:#2f737d} dd{margin:0}
+/* a datum still to be filled in by the owner: visible on purpose until it is */
+.fill{background:#fff3c4;color:#5c4400;border-radius:4px;padding:0 4px}
+.foot{border-top:1px solid rgb(6 82 92 / .12);color:#2f737d;font-size:15px}
+.foot__in{display:flex;flex-wrap:wrap;gap:8px 24px;padding-block:24px}
+.foot a{color:inherit}
+@media (max-width:639px){ .page{padding-block:40px 56px} dl{grid-template-columns:1fr;gap:2px} dd{margin-bottom:10px} .foot a{display:inline-flex;align-items:center;min-height:44px} }

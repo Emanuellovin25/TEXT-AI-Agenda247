@@ -15,7 +15,13 @@ Deschide http://localhost:4174. Serverul local (`scripts/dev-server.cjs`) serve�
 
 ## Ce e pe site
 
-- `index.html`: telefonul cu demo-ul chiar în prima secțiune, apoi „Quien contesta primero, gana”, cronologia unui formular fără răspuns, cei trei pași și 6 întrebări.
+- `index.html`: telefonul cu demo-ul chiar în prima secțiune, apoi „Quien contesta primero, gana”, cronologia unui formular fără răspuns, „Cada paciente, contestado y con cita” (ce vede clinica), cei trei pași, întrebările și închiderea pe fond închis.
+  - „Ce vede clinica” (`#clinica`): o fereastră de aplicație cu pacienții zilei lângă conversația deschisă a Sofíei. Pacienții sunt de demo; prețul (35 € limpieza pentru pacienți noi) și orele sunt ale clinicii din demo (`api/_prompt.js`). Dacă clinicile nu primesc un panou ca acesta, ci doar WhatsApp-ul și calendarul lor, secțiunea trebuie arătată ca atare.
+  - „Cómo funciona” (`#como`): diagrama arată de unde vin pacienții (Facebook, Instagram, web, WhatsApp, cu iconițele lor reale din `assets/icons`) și ce lasă Sofía (răspunsul, cita în agendă, rezumatul). Animația merge non-stop cât timp e pe ecran, și pe telefon (`data-dg-phone="loop"`); se oprește doar cu butonul de pauză sau când sistemul cere mișcare redusă.
+  - Întrebările (`#faq`): o listă care se deschide (acordeon), în dreapta titlului; se deschide o singură întrebare odată (`name="faq"`). Folosește clasele proprii `.qa`, nu `.faq` din kit, care ține intenționat toate răspunsurile deschise.
+  - Închiderea: „Agenda24/7” scris mare pe toată lățimea, apoi coloanele și linkurile legale.
+- `aviso-legal.html`, `privacidad.html`, `cookies.html` (`/aviso-legal`, `/privacidad`, `/cookies`): ciorne. Datele firmei (titular, NIF, adresă, registru, email), data și câteva plaje sunt marcate cu galben. Paginile au `noindex` până le completezi și le revizuiește un consilier; atunci scoate rândul `noindex` din fiecare. Politica de cookies spune că site-ul nu folosește cookies: dacă pui pixelul Meta sau analytics, trebuie schimbată (și e nevoie de banner).
+- `share.jpg`: imaginea care apare când cineva trimite linkul (WhatsApp, Facebook). E hero-ul acestei pagini. Până acum era, din greșeală, o imagine de pe site-ul vocal din Mexic.
 - `demo.html` (`/demo`): același telefon pe tot ecranul, pentru link direct din reclame sau mesaje.
 - `assets/wa-demo/`: telefonul (CSS) și logica lui (JS), folosite de ambele pagini. Conversația trăiește doar în pagina deschisă: un refresh, o pagină nouă sau revenirea cu Back pornesc un chat nou, gol. Sub telefon apare în câte secunde a răspuns Sofía și, după primul mesaj, butonul „Empezar de nuevo”, care o ia oricând de la zero (la fel ca ↻ din capul conversației). Pe un ecran îngust (sub 440 px) cele două stau una sub alta, iar locul lor e păstrat de la început, ca telefonul să nu sară când apare butonul.
 - `site-config.js`: numărul de WhatsApp, emailul, prețul și `demoClinic` (numele clinicii din demo, acum „My Clínica Dental”).
@@ -76,6 +82,6 @@ Asta e demo-ul de pe site. Ca Sofía să răspundă pe numărul de WhatsApp al u
 
 - Repo-ul variantei text e `Emanuellovin25/TEXT-AI-Agenda247` (remote `origin`, branch `main`). Remote-ul vechi al site-ului vocal a rămas sub numele `agenda247-es`: nu da push acolo, ar înlocui site-ul vocal. Pe Vercel trebuie un proiect nou, legat de `TEXT-AI-Agenda247`.
 - Acum există `package.json` (pentru `@anthropic-ai/sdk`): Vercel instalează dependența singur, nu e nevoie de build.
-- `.vercelignore` ține afară de pe site acest README, `scripts/`, `video/` și fișierele `.env*`.
+- `.vercelignore` ține afară de pe site acest README, `scripts/`, `video/`, fișierele `.env*` și demo-urile, laboratoarele și scripturile kit-ului de design din `assets/` (site-ul nu încarcă niciunul).
 - `formulario.html` (formularul de onboarding pentru clinici) e încă cel al variantei vocale (desvío de llamadas, centralita) și nu e legat din pagină.
 - Videoul vocal (`assets/video/`, `video/`) nu mai apare pe pagină. Fișierele au rămas în folder.
