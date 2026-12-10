@@ -71,8 +71,8 @@ module.exports = {
 <p>Lo mismo en Instagram y Messenger, y con los formularios: a quien rellena uno en tus anuncios o en tu web, Sofía le escribe por WhatsApp en segundos.</p>
 
 <h2 id="por-su-cuenta">Lo que Sofía escribe sin que nadie le escriba</h2>
-<p>WhatsApp no solo sirve para contestar. Sofía escribe por su cuenta en cuatro momentos:</p>
-<p class="g-wa">{{wa}}<span><small>Antes de la cita · recordatorio</small>Carlos, te recordamos tu cita de mañana a las 17:30. ¡Te esperamos!</span></p>
+<p>WhatsApp no solo sirve para contestar. Sofía escribe por su cuenta en cuatro momentos, y el primero, el recordatorio de la cita, lo envía dos veces: 24 horas y 2 horas antes.</p>
+<p class="g-wa">{{wa}}<span><small>24 horas antes · recordatorio</small>Carlos, te recordamos tu cita de mañana a las 17:30. ¡Te esperamos!</span></p>
 <p class="g-wa">{{wa}}<span><small>Al salir de la cita · reseñas en Google</small>Gracias por venir, Ana. ¿Nos dejas una reseña en Google?</span></p>
 <p class="g-wa">{{wa}}<span><small>A los seis meses · reactivación</small>Luis, ya te toca la revisión. ¿Te busco hueco esta semana?</span></p>
 <p class="g-wa">{{wa}}<span><small>Si no llega a reservar · seguimiento</small>Marta, ¿sigues buscando cita? Me queda un hueco el jueves.</span></p>

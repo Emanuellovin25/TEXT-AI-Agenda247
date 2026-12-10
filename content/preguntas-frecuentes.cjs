@@ -29,7 +29,7 @@ const groups = [
       { q: "¿Funciona con el programa de gestión de mi clínica?", a: "Conectamos a Sofía con el calendario donde ya das las citas. Escríbenos qué programa usas y te decimos cómo lo conectamos." },
       { q: "¿Tengo que cambiar de WhatsApp o de agenda?", a: "No. Sofía escribe desde el WhatsApp de tu clínica y da las citas en el calendario donde ya las das." },
       { q: "¿Qué hace con una urgencia?", a: "Con dolor fuerte, un flemón o un diente roto, le da prioridad y busca el primer hueco libre. No da diagnósticos ni recomienda medicamentos." },
-      { q: "¿Sofía envía recordatorios de cita?", a: "Sí. Si tu clínica usa AgendaDental24/7, Sofía envía el recordatorio de la cita a tus pacientes por WhatsApp. Si no, lo envía la clínica; te contamos cómo en <a href=\"/recordatorio-citas-whatsapp-clinica-dental\">recordatorio de citas por WhatsApp</a>." },
+      { q: "¿Sofía envía recordatorios de cita?", a: "Sí. Si tu clínica usa AgendaDental24/7, Sofía envía dos recordatorios a cada paciente por WhatsApp: 24 horas antes de la cita y 2 horas antes. Si no, lo envía la clínica; te contamos cómo en <a href=\"/recordatorio-citas-whatsapp-clinica-dental\">recordatorio de citas por WhatsApp</a>." },
     ],
   },
   {
@@ -37,7 +37,7 @@ const groups = [
     items: [
       { q: "¿Qué hace Sofía si le preguntan algo que no sabe?", a: "No se inventa nada: contesta solo con tu información. Si no sabe algo, le dice que se lo confirman en la primera visita y le ofrece cita." },
       { q: "¿Da precios?", a: "Solo los que tú le pases. Si un tratamiento tiene precio, lo dice; si depende de lo que vea el doctor, lo explica y ofrece la primera visita. No se inventa precios ni promociones." },
-      { q: "¿Escribe a los pacientes por su cuenta?", a: "Sí, en cuatro momentos: envía el recordatorio de la cita, pide una reseña en Google a quien sale de la cita, recuerda la revisión a quien lleva seis meses sin venir y vuelve a escribir a quien preguntó y no llegó a reservar." },
+      { q: "¿Escribe a los pacientes por su cuenta?", a: "Sí, en cuatro momentos: envía el recordatorio de la cita 24 horas y 2 horas antes, pide una reseña en Google a quien sale de la cita, recuerda la revisión a quien lleva seis meses sin venir y vuelve a escribir a quien preguntó y no llegó a reservar." },
     ],
   },
   {

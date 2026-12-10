@@ -44,7 +44,7 @@ module.exports = {
   <li><strong>Atención 24/7 en varios canales.</strong> Contesta en el WhatsApp, el Instagram y el Messenger de la clínica, y escribe en segundos a quien rellena un formulario de un anuncio o de la web.</li>
   <li><strong>Gestión de la agenda.</strong> Mira los huecos libres, ofrece dos concretos, da la cita y avisa al equipo con los datos del paciente.</li>
   <li><strong>Prioridad para las urgencias.</strong> Con dolor fuerte, un flemón o un diente roto, busca el primer hueco libre. No diagnostica ni recomienda medicamentos.</li>
-  <li><strong>Recordatorios de cita.</strong> Envía al paciente el recordatorio de su cita por WhatsApp, para que venga o avise a tiempo si no puede.</li>
+  <li><strong>Recordatorios de cita.</strong> Envía al paciente dos recordatorios por WhatsApp, 24 horas antes de la cita y 2 horas antes, para que venga o avise a tiempo si no puede.</li>
   <li><strong>Seguimiento y reactivación.</strong> Vuelve a escribir a quien preguntó y no llegó a reservar, recuerda la revisión a quien lleva seis meses sin venir y pide una reseña en Google a quien sale de la cita.</li>
 </ul>
 <p>Si tu clínica usa AgendaDental24/7, los recordatorios los envía Sofía. Si no, te contamos cómo enviarlos tú en <a href="/recordatorio-citas-whatsapp-clinica-dental">recordatorio de citas por WhatsApp</a>.</p>
@@ -127,7 +127,7 @@ module.exports = {
     },
     {
       q: "¿Sofía envía recordatorios de cita?",
-      a: "Sí, si tu clínica usa AgendaDental24/7: Sofía envía el recordatorio de la cita a tus pacientes por WhatsApp. Antes, al dar la cita, les confirma en un solo mensaje el nombre, el motivo, el día y la hora. Si no usas AgendaDental24/7, el recordatorio lo envía la clínica; te contamos cómo en <a href=\"/recordatorio-citas-whatsapp-clinica-dental\">recordatorio de citas por WhatsApp</a>.",
+      a: "Sí, si tu clínica usa AgendaDental24/7: Sofía envía dos recordatorios a cada paciente por WhatsApp, 24 horas antes de la cita y 2 horas antes. Antes, al dar la cita, les confirma en un solo mensaje el nombre, el motivo, el día y la hora. Si no usas AgendaDental24/7, el recordatorio lo envía la clínica; te contamos cómo en <a href=\"/recordatorio-citas-whatsapp-clinica-dental\">recordatorio de citas por WhatsApp</a>.",
     },
     {
       q: "¿Sofía contesta también las llamadas?",
