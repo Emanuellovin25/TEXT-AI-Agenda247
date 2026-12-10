@@ -1,0 +1,29 @@
+# After every push to main that changes a page or the sitemap, tells IndexNow (Bing and the others) which
+# pages changed. The script first waits until Vercel serves the new version, then sends only those pages.
+name: IndexNow
+
+on:
+  push:
+    branches: [main]
+    paths: ['*.html', 'sitemap.xml']
+  workflow_dispatch: # run by hand from the Actions tab: sends every page of sitemap.xml
+
+jobs:
+  indexnow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Send the changed pages
+        if: github.event_name == 'push'
+        run: node scripts/indexnow.cjs --wait --since "$BEFORE"
+        env:
+          BEFORE: ${{ github.event.before }}
+      - name: Send every page
+        if: github.event_name == 'workflow_dispatch'
+        run: node scripts/indexnow.cjs --wait
