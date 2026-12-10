@@ -59,6 +59,16 @@ module.exports = {
   <li class="is-won"><b>Sofía:</b> le dice el precio, que acepta Bizum y que la primera visita es gratuita, y le ofrece hueco.</li>
 </ul>
 
+<h2 id="integrar-ia">¿Cómo integrar la IA en WhatsApp?</h2>
+<p>Un asistente con IA no se instala en la app de WhatsApp Business: Meta deja los chatbots para la API, la WhatsApp Business Platform. Se conecta en tres pasos:</p>
+<ol class="g-steps">
+  <li><span><b>El número de la clínica se conecta a la API.</b> Directamente con Meta o con un proveedor. Meta permite seguir usando el mismo número en la app a la vez (lo llama «coexistencia»), aunque en la app dejan de funcionar algunas cosas, como las listas de difusión y los mensajes temporales.</span></li>
+  <li><span><b>Se conecta el asistente.</b> Recibe cada mensaje del paciente, lo entiende y contesta. Para dar citas, además, tiene que poder mirar tu agenda y reservar en ella.</span></li>
+  <li><span><b>Se le da tu información.</b> Tratamientos, precios, horarios y dirección: con eso, y solo con eso, contesta.</span></li>
+</ol>
+<p>Las normas de Meta solo prohíben la IA en la API cuando es el producto en sí, como un asistente que conteste de cualquier tema; la permiten cuando acompaña al servicio de la empresa (<a href="https://www.facebook.com/legal/Meta-Terms-for-WhatsApp-Business-Platform" rel="noopener">condiciones de la WhatsApp Business Platform</a>, apartado 4.7). Meta también está probando su propio agente de IA dentro de la app de WhatsApp Business, por ahora solo en algunos países y para empresas seleccionadas (<a href="https://faq.whatsapp.com/1153795669452207/" rel="noopener">ayuda de WhatsApp</a>).</p>
+<p>Con Sofía, de esos tres pasos haces uno: pasarnos tu información. Conectamos nosotros tus canales y el calendario donde ya das las citas, y Sofía escribe desde el WhatsApp de tu clínica. Lo que cobra Meta por los mensajes de la API está en <a href="/whatsapp-business-api-clinica-dental">WhatsApp Business o API</a>.</p>
+
 <h2 id="que-debe-hacer">Lo que tiene que hacer bien en una clínica dental</h2>
 <ol>
   <li><strong>Contestar donde escribe el paciente.</strong> En WhatsApp, Instagram y Messenger, y en los formularios de tus anuncios y de tu web, no solo en un chat escondido en la web.</li>
@@ -111,6 +121,10 @@ module.exports = {
     {
       q: "¿Qué hace si el paciente pregunta algo que no está en mi información?",
       a: "No se lo inventa: le dice que se lo confirman en la primera visita y le ofrece cita.",
+    },
+    {
+      q: "¿Se puede conectar una IA a WhatsApp Business?",
+      a: "A la app no: un asistente con IA se conecta a través de la API de WhatsApp (WhatsApp Business Platform), directamente con Meta o con un proveedor. Meta permite seguir usando el mismo número en la app a la vez. Con Sofía, la conexión la hacemos nosotros.",
     },
     {
       q: "¿Tengo que cambiar de WhatsApp o de agenda?",

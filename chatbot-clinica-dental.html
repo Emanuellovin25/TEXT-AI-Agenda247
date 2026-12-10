@@ -102,6 +102,14 @@
         },
         {
           "@type": "Question",
+          "name": "¿Se puede conectar una IA a WhatsApp Business?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "A la app no: un asistente con IA se conecta a través de la API de WhatsApp (WhatsApp Business Platform), directamente con Meta o con un proveedor. Meta permite seguir usando el mismo número en la app a la vez. Con Sofía, la conexión la hacemos nosotros."
+          }
+        },
+        {
+          "@type": "Question",
           "name": "¿Tengo que cambiar de WhatsApp o de agenda?",
           "acceptedAnswer": {
             "@type": "Answer",
@@ -198,6 +206,7 @@
         <ol>
           <li><a href="#dos-tipos">Dos tipos de chatbot</a></li>
           <li><a href="#misma-pregunta">La misma pregunta, dos chatbots</a></li>
+          <li><a href="#integrar-ia">¿Cómo integrar la IA en WhatsApp?</a></li>
           <li><a href="#que-debe-hacer">Lo que tiene que hacer bien en una clínica dental</a></li>
           <li><a href="#preguntas">Qué preguntar antes de contratar uno</a></li>
           <li><a href="#cuando-basta">Cuándo basta con algo más sencillo</a></li>
@@ -237,6 +246,16 @@
           <li class="is-lost"><b>Chatbot de botones:</b> «No he entendido su respuesta. Pulse 1 para pedir cita, 2 para horarios». Cierra el chat y escribe a otra clínica.</li>
           <li class="is-won"><b>Sofía:</b> le dice el precio, que acepta Bizum y que la primera visita es gratuita, y le ofrece hueco.</li>
         </ul>
+        
+        <h2 id="integrar-ia">¿Cómo integrar la IA en WhatsApp?</h2>
+        <p>Un asistente con IA no se instala en la app de WhatsApp Business: Meta deja los chatbots para la API, la WhatsApp Business Platform. Se conecta en tres pasos:</p>
+        <ol class="g-steps">
+          <li><span><b>El número de la clínica se conecta a la API.</b> Directamente con Meta o con un proveedor. Meta permite seguir usando el mismo número en la app a la vez (lo llama «coexistencia»), aunque en la app dejan de funcionar algunas cosas, como las listas de difusión y los mensajes temporales.</span></li>
+          <li><span><b>Se conecta el asistente.</b> Recibe cada mensaje del paciente, lo entiende y contesta. Para dar citas, además, tiene que poder mirar tu agenda y reservar en ella.</span></li>
+          <li><span><b>Se le da tu información.</b> Tratamientos, precios, horarios y dirección: con eso, y solo con eso, contesta.</span></li>
+        </ol>
+        <p>Las normas de Meta solo prohíben la IA en la API cuando es el producto en sí, como un asistente que conteste de cualquier tema; la permiten cuando acompaña al servicio de la empresa (<a href="https://www.facebook.com/legal/Meta-Terms-for-WhatsApp-Business-Platform" rel="noopener">condiciones de la WhatsApp Business Platform</a>, apartado 4.7). Meta también está probando su propio agente de IA dentro de la app de WhatsApp Business, por ahora solo en algunos países y para empresas seleccionadas (<a href="https://faq.whatsapp.com/1153795669452207/" rel="noopener">ayuda de WhatsApp</a>).</p>
+        <p>Con Sofía, de esos tres pasos haces uno: pasarnos tu información. Conectamos nosotros tus canales y el calendario donde ya das las citas, y Sofía escribe desde el WhatsApp de tu clínica. Lo que cobra Meta por los mensajes de la API está en <a href="/whatsapp-business-api-clinica-dental">WhatsApp Business o API</a>.</p>
         
         <h2 id="que-debe-hacer">Lo que tiene que hacer bien en una clínica dental</h2>
         <ol>
@@ -301,6 +320,10 @@
             <div class="g-qa__a"><p>No se lo inventa: le dice que se lo confirman en la primera visita y le ofrece cita.</p></div>
           </details>
           <details class="g-qa__item" name="faq">
+            <summary><span>¿Se puede conectar una IA a WhatsApp Business?</span><span class="g-qa__icon" aria-hidden="true"></span></summary>
+            <div class="g-qa__a"><p>A la app no: un asistente con IA se conecta a través de la API de WhatsApp (WhatsApp Business Platform), directamente con Meta o con un proveedor. Meta permite seguir usando el mismo número en la app a la vez. Con Sofía, la conexión la hacemos nosotros.</p></div>
+          </details>
+          <details class="g-qa__item" name="faq">
             <summary><span>¿Tengo que cambiar de WhatsApp o de agenda?</span><span class="g-qa__icon" aria-hidden="true"></span></summary>
             <div class="g-qa__a"><p>No. Sofía escribe desde el WhatsApp de tu clínica y da las citas en el calendario donde ya las das.</p></div>
           </details>
@@ -314,7 +337,7 @@
       <div class="g-cards">
         <a class="g-card" href="/recepcionista-virtual-clinica-dental">
           <b>Recepcionista virtual para clínicas dentales</b>
-          <span>Qué hace y qué no hace, comparada con la recepcionista de tu clínica y con un chatbot de botones.</span>
+          <span>Qué hace una recepcionista virtual, sus ventajas y sus límites frente a la recepción de tu clínica.</span>
           <i>Leer<svg class="g-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 6h8.5M6.5 2.5 10 6l-3.5 3.5"/></svg></i>
         </a>
         <a class="g-card" href="/whatsapp-clinica-dental">
@@ -359,6 +382,8 @@
       <a href="/seguimiento-pacientes-clinica-dental">Seguimiento de pacientes</a>
       <a href="/mensajes-whatsapp-clinica-dental">Plantillas de WhatsApp</a>
       <span aria-current="page">Chatbot para clínicas</span>
+      <a href="/whatsapp-business-api-clinica-dental">WhatsApp Business o API</a>
+      <a href="/recordatorio-citas-whatsapp-clinica-dental">Recordatorio de citas por WhatsApp</a>
     </nav>
     <div class="g-foot">
       <span class="g-foot__id"><a href="/" aria-label="AgendaDental24/7, página principal"><img src="/assets/img/logo.webp" alt="" width="218" height="192" loading="lazy" decoding="async"></a>&copy; 2026 AgendaDental24/7 · REFLUXE LOIAL SRL</span>

@@ -324,6 +324,16 @@ p { margin: 0; }
 .g-result__row { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 12px; font-size: 15px; color: var(--inv-muted); }
 .g-result__row b { color: var(--inv-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .g-result__how { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgb(255 255 255 / .12); font-size: 13.5px; line-height: 1.5; color: var(--inv-muted); }
+/* a tool that writes a message (/recordatorio-citas-whatsapp-clinica-dental): text fields, the message, its two buttons */
+.g-input { width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 10px; font: 500 17px/1 var(--font); color: var(--ink); background: #fff; }
+.g-input::placeholder { color: var(--muted); opacity: .7; }
+.g-input:focus { outline: 2px solid var(--action); outline-offset: 1px; border-color: transparent; }
+.g-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.g-pair > div { display: grid; gap: 8px; }
+.g-tool__msg { margin-top: 18px; padding: 11px 14px; border-radius: 14px 14px 4px 14px; background: #d9fdd3; color: #111b21; font-size: 16px; line-height: 1.45; overflow-wrap: anywhere; }
+.g-tool__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+.g-tool__actions .g-tpl__copy { height: 44px; padding: 0 16px; }
+.g-tool__note { margin-top: 12px; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
 @media (max-width: 639px) { .g-tool { padding: 18px; border-radius: 20px; } }
 
 /* ---------- a template to copy: the moment, the message as a sent WhatsApp, its [blanks] marked, a note, "Copiar" */

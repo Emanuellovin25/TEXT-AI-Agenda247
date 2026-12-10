@@ -38,8 +38,18 @@ module.exports = {
   <li class="is-won"><b>Con Sofía:</b> le contesta al momento y la cita es contigo.</li>
 </ul>
 
-<h2 id="whatsapp-business">WhatsApp Business ya tiene mensajes automáticos. ¿No basta?</h2>
-<p>La app de WhatsApp Business trae tres herramientas útiles: el mensaje de bienvenida, el mensaje de ausencia y las respuestas rápidas. Están bien, pero ninguna da la cita:</p>
+<h2 id="respuesta-automatica">¿Cómo poner un mensaje de respuesta automática en WhatsApp Business?</h2>
+<p>En la app de WhatsApp Business, la respuesta automática se llama <strong>mensaje de ausencia</strong> y se configura en un minuto desde la pestaña Herramientas, igual en Android que en iPhone:</p>
+<ol class="g-steps">
+  <li><span><b>En Herramientas, toca «Mensaje de ausencia».</b></span></li>
+  <li><span><b>Activa «Enviar mensaje de ausencia» y escribe el texto.</b> Tienes uno que no espanta en las <a href="/mensajes-whatsapp-clinica-dental#fuera-de-horario">plantillas de WhatsApp</a>.</span></li>
+  <li><span><b>En «Programar», elige cuándo sale:</b> «Enviar siempre», «Horario personalizado» o «Fuera del horario comercial». Esta última, la más útil para una clínica, solo aparece si has puesto tu horario en el perfil de empresa.</span></li>
+  <li><span><b>En «Destinatarios», elige a quién:</b> «Todos», «Los que no están en la libreta de contactos», «Todos, excepto a…» o «Enviar solo a…». Y guarda.</span></li>
+</ol>
+<p>En el mismo sitio están el <strong>mensaje de bienvenida</strong>, que sale cuando alguien te escribe por primera vez o después de 14 días sin escribirte, y las <strong>respuestas rápidas</strong>: hasta 50 mensajes guardados que sacas escribiendo «/» en cualquier chat. Para que salga el mensaje de ausencia, el móvil tiene que estar conectado a internet. Son los pasos del <a href="https://faq.whatsapp.com/2565868990219715/" rel="noopener">servicio de ayuda de WhatsApp</a>, consultado en diciembre de 2026.</p>
+
+<h2 id="whatsapp-business">Por qué una respuesta automática no da citas</h2>
+<p>Las tres herramientas están bien, pero ninguna da la cita:</p>
 <ul>
   <li><strong>El mensaje de bienvenida</strong> saluda, pero no contesta lo que el paciente ha preguntado.</li>
   <li><strong>El mensaje de ausencia</strong> le dice que le contestarás más tarde. Es decir, le invita a seguir buscando.</li>
@@ -88,6 +98,10 @@ module.exports = {
     {
       q: "¿Sofía escribe desde el número de WhatsApp de mi clínica?",
       a: "Sí. Tus pacientes ven el nombre de tu clínica, como en la demo, y la conversación queda en tu WhatsApp.",
+    },
+    {
+      q: "¿Cómo pongo un mensaje automático en WhatsApp Business?",
+      a: "En la pestaña Herramientas, toca «Mensaje de ausencia», actívalo, escribe el texto y elige en «Programar» cuándo sale (por ejemplo, «Fuera del horario comercial») y en «Destinatarios» a quién. Avisa de que contestarás luego, pero no da la cita.",
     },
     {
       q: "¿Contesta de noche y en festivo?",

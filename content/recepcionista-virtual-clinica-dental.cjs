@@ -4,9 +4,9 @@ module.exports = {
   order: 1,
   updated: "2026-12-10",
   title: "Recepcionista virtual para clínicas dentales · AgendaDental24/7",
-  description: "Qué hace una recepcionista virtual con IA en una clínica dental: contesta WhatsApp, Instagram, Messenger y formularios en menos de un minuto y da la cita en tu agenda.",
+  description: "Qué hace una recepcionista virtual con IA en una clínica dental, sus ventajas y límites frente a la recepción, y cómo contesta y da la cita en menos de un minuto.",
   nav: "Recepcionista virtual para clínicas dentales",
-  blurb: "Qué hace y qué no hace, comparada con la recepcionista de tu clínica y con un chatbot de botones.",
+  blurb: "Qué hace una recepcionista virtual, sus ventajas y sus límites frente a la recepción de tu clínica.",
   h1: "Recepcionista virtual para clínicas dentales, que contesta en menos de un minuto",
   lead: "Sofía es una recepcionista virtual con inteligencia artificial: contesta el WhatsApp, el Instagram y el Messenger de tu clínica y los formularios de tus anuncios, pide los datos al paciente, le da cita en tu agenda y te avisa. También a las once de la noche y en festivo.",
   chat: {
@@ -38,7 +38,16 @@ module.exports = {
 </ul>
 <p>Sofía es lo tercero. Escribe en español de España, con mensajes cortos, y solo con la información que le das tú: tus tratamientos, tus precios, tu financiación, tus horarios y tu dirección.</p>
 
-<h2 id="que-hace">Qué hace Sofía en tu clínica</h2>
+<h2 id="que-hace">¿Qué hace una recepcionista virtual?</h2>
+<p>Una recepcionista virtual contesta por escrito a los pacientes que escriben a la clínica, a cualquier hora, les resuelve las dudas con la información de la clínica y les da cita en la agenda, sin que nadie del equipo tenga que coger el móvil. En una clínica dental, sus funciones principales son estas:</p>
+<ul>
+  <li><strong>Atención 24/7 en varios canales.</strong> Contesta en el WhatsApp, el Instagram y el Messenger de la clínica, y escribe en segundos a quien rellena un formulario de un anuncio o de la web.</li>
+  <li><strong>Gestión de la agenda.</strong> Mira los huecos libres, ofrece dos concretos, da la cita y avisa al equipo con los datos del paciente.</li>
+  <li><strong>Prioridad para las urgencias.</strong> Con dolor fuerte, un flemón o un diente roto, busca el primer hueco libre. No diagnostica ni recomienda medicamentos.</li>
+  <li><strong>Seguimiento y reactivación.</strong> Vuelve a escribir a quien preguntó y no llegó a reservar, recuerda la revisión a quien lleva seis meses sin venir y pide una reseña en Google a quien sale de la cita.</li>
+</ul>
+<p>Algunas recepcionistas virtuales también envían el recordatorio de la cita el día antes. Sofía no lo hace hoy; si lo necesitas, te contamos cómo hacerlo en <a href="/recordatorio-citas-whatsapp-clinica-dental">recordatorio de citas por WhatsApp</a>.</p>
+<p>Así lo hace Sofía con cada paciente que escribe:</p>
 <ol class="g-steps">
   <li><span><b>Contesta en menos de un minuto.</b> En WhatsApp, Instagram y Messenger. A quien rellena un formulario de tus anuncios o de tu web le escribe por WhatsApp en segundos.</span></li>
   <li><span><b>Pregunta lo que necesita el paciente.</b> El motivo (dolor, limpieza, ortodoncia, implantes…) y si es su primera visita o ya es paciente.</span></li>
@@ -46,10 +55,24 @@ module.exports = {
   <li><span><b>Le pide sus datos y le confirma la cita.</b> Nombre y teléfono. Antes de reservar le repite todo en un mensaje: nombre, motivo, día y hora.</span></li>
   <li><span><b>Te avisa.</b> Cuando la cita queda en tu agenda, te llega un aviso con los datos del paciente.</span></li>
 </ol>
-<p>Y cuando nadie escribe, escribe ella: pide una reseña en Google a quien sale de la cita, recuerda la revisión a quien lleva seis meses sin venir y vuelve a escribir a quien preguntó y no llegó a reservar.</p>
 
-<h2 id="recepcionista-o-sofia">Recepcionista virtual o recepcionista en la clínica</h2>
-<p>No es una cosa o la otra. Tu recepcionista hace cosas que Sofía no puede hacer, y Sofía cubre justo los momentos en los que tu recepcionista no llega.</p>
+<h2 id="ventajas-limites">Ventajas y límites frente a la recepción de la clínica</h2>
+<p>No es una cosa o la otra. La recepción de la clínica hace cosas que una recepcionista virtual no puede hacer, y la recepcionista virtual cubre justo los momentos en los que la recepción no llega: mientras atiende a otro paciente, al teléfono, de noche y en festivo.</p>
+<h3>Ventajas</h3>
+<ul>
+  <li><strong>Contesta en segundos, a cualquier hora.</strong> También a las once de la noche, en fin de semana y en festivo, cuando la clínica está cerrada.</li>
+  <li><strong>Atiende a varios pacientes a la vez.</strong> Nadie espera porque otro paciente está en el mostrador o al teléfono.</li>
+  <li><strong>No se olvida del seguimiento.</strong> Escribe a quien no reservó, a quien le toca la revisión y a quien acaba de salir de la cita, cada uno en su momento.</li>
+  <li><strong>Contesta siempre con tu información.</strong> Los mismos precios, la misma financiación y los mismos horarios, la conteste a las diez de la mañana o a las diez de la noche.</li>
+</ul>
+<h3>Límites</h3>
+<ul>
+  <li><strong>Solo contesta mensajes escritos.</strong> Sofía no coge el teléfono: las llamadas siguen llegando a la clínica.</li>
+  <li><strong>No sustituye el trato en persona.</strong> Recibir al paciente, cobrar o explicar un presupuesto sigue siendo cosa de tu equipo.</li>
+  <li><strong>Solo sabe lo que le das.</strong> Si le preguntan algo que no está en tu información, no se lo inventa: dice que se lo confirman en la primera visita y ofrece la cita.</li>
+  <li><strong>No hace de dentista.</strong> No diagnostica ni recomienda medicamentos: con una urgencia, da prioridad y busca el primer hueco libre.</li>
+  <li><strong>No envía recordatorios de cita.</strong> Hoy no: el recordatorio del día antes lo sigue enviando la clínica.</li>
+</ul>
 <div class="g-table">
   <table>
     <caption>Quién se encarga de qué</caption>
@@ -74,10 +97,8 @@ module.exports = {
 </ul>
 <p>Con los anuncios pasa todavía más, porque cada contacto te ha costado dinero. Lo contamos en <a href="/leads-clinica-dental">leads de Facebook e Instagram Ads para clínicas dentales</a>.</p>
 
-<h2 id="que-no-hace">Lo que Sofía no hace</h2>
+<h2 id="que-no-hace">Lo que Sofía no hace nunca</h2>
 <ul>
-  <li><strong>No se inventa nada.</strong> Si le preguntan algo que no está en tu información, dice que se lo confirman en la primera visita y ofrece la cita.</li>
-  <li><strong>No da diagnósticos ni recomienda medicamentos.</strong> Con dolor fuerte, un flemón o un diente roto, le da prioridad al paciente y busca el primer hueco libre.</li>
   <li><strong>No se hace pasar por una persona.</strong> No lo dice por su cuenta, pero si alguien le pregunta si es una persona o una inteligencia artificial, contesta que es la asistente virtual de la clínica. Nunca lo niega.</li>
   <li><strong>No te cambia el WhatsApp ni la agenda.</strong> Escribe desde el WhatsApp de tu clínica, con su nombre, y deja las citas en el calendario donde ya las das.</li>
 </ul>
@@ -103,6 +124,10 @@ module.exports = {
     {
       q: "¿Qué diferencia hay entre una recepcionista virtual y un chatbot?",
       a: "Un chatbot de botones sigue un menú fijo. Sofía entiende lo que el paciente escribe con sus palabras, le contesta con la información de tu clínica y le da la cita en tu agenda. Si el paciente cambia de tema o hace dos preguntas a la vez, sigue la conversación como lo haría una persona.",
+    },
+    {
+      q: "¿Sofía envía recordatorios de cita?",
+      a: "Hoy no. Sofía contesta a los pacientes, les da la cita y les confirma en un solo mensaje el nombre, el motivo, el día y la hora. El recordatorio del día antes lo sigue enviando la clínica; te contamos cómo en <a href=\"/recordatorio-citas-whatsapp-clinica-dental\">recordatorio de citas por WhatsApp</a>.",
     },
     {
       q: "¿Sofía contesta también las llamadas?",

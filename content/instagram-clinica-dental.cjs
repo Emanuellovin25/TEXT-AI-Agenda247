@@ -43,6 +43,16 @@ module.exports = {
   <li><strong>Al «¿precio?» se contesta «pásate por la clínica».</strong> Para el paciente es un no: quería una cifra y se va a buscarla a otra parte.</li>
 </ul>
 
+<h2 id="automatico">¿Cómo responder mensajes de Instagram automáticamente?</h2>
+<p>Una cuenta profesional de Instagram tiene tres formas de contestar sin que nadie escriba:</p>
+<ul>
+  <li><strong>Preguntas frecuentes.</strong> Hasta cuatro preguntas que el paciente ve al abrir el chat, cada una con su respuesta automática. En la app: Mensajes, Herramientas, Preguntas frecuentes.</li>
+  <li><strong>Las automatizaciones de Meta Business Suite.</strong> En Bandeja de entrada, Automatizaciones: una respuesta instantánea al primer mensaje, un mensaje de ausencia fuera de horario, respuestas a palabras clave como «precio» y un mensaje directo a quien comenta una publicación. Las de palabras clave y comentarios se crean desde el ordenador.</li>
+  <li><strong>Respuestas guardadas.</strong> No contestan solas, pero ahorran escribir: guardas un mensaje con un atajo y lo usas en cualquier chat.</li>
+</ul>
+<p>Dos avisos. Meta advierte de que algunas funciones de mensajería no están disponibles para empresas de Europa, sin decir cuáles: si no ves alguna, puede ser por eso. Y ninguna da la cita: todas contestan con un texto fijo, y el paciente sigue sin hueco. Lo cuentan la <a href="https://help.instagram.com/561062241952036/" rel="noopener">ayuda de Instagram</a> y la de <a href="https://www.facebook.com/business/help/318238182723007" rel="noopener">Meta Business Suite</a>, consultadas en diciembre de 2026.</p>
+<p>Para que conteste algo que entienda la pregunta y mire tu agenda hay que conectar una herramienta a los mensajes de la cuenta, a través de la API de Instagram. El dueño de la cuenta permite el acceso a los mensajes en los ajustes de Instagram, y la herramienta puede contestar durante las 24 horas siguientes al último mensaje del paciente (<a href="https://developers.facebook.com/docs/instagram-platform/overview" rel="noopener">plataforma de Instagram para desarrolladores</a>). Es lo que necesita un asistente como Sofía, que contesta en menos de un minuto.</p>
+
 <h2 id="que-hace">Qué hace Sofía con los mensajes directos</h2>
 <ol class="g-steps">
   <li><span><b>Contesta en menos de un minuto.</b> A cualquier hora, con el nombre de tu clínica.</span></li>
@@ -80,6 +90,10 @@ module.exports = {
 </div>
 `,
   faq: [
+    {
+      q: "¿Instagram tiene respuestas automáticas?",
+      a: "Sí, para cuentas profesionales: hasta cuatro preguntas frecuentes con respuesta automática, y en Meta Business Suite, respuesta instantánea, mensaje de ausencia y respuestas a palabras clave y a comentarios. Contestan con un texto fijo: no dan la cita.",
+    },
     {
       q: "¿Sofía contesta los mensajes directos de Instagram de mi clínica?",
       a: "Sí. Contesta en menos de un minuto los mensajes directos de la cuenta de tu clínica, con tu información, y da la cita en tu agenda.",
