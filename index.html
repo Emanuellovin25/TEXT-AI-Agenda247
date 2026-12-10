@@ -96,6 +96,12 @@
   .rv-copy h1 { max-width: 15em; font-size: clamp(40px, 2.86vw + 28.9px, 70px); line-height: 1.02; }
   .rv-copy .hero__lead { max-width: 50ch; margin-top: var(--s-5); color: var(--muted); text-wrap: balance; }
   .rv-copy .btn-row { justify-content: center; margin-top: var(--s-6); }
+  /* where Sofía answers, under the button: the three real icons with their names, quiet (the Instagram glyph is ink
+     black, so .ic-ink turns it white on this black ground, icon.css) */
+  .rv-channels { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 18px; margin-top: var(--s-5); }
+  .rv-channels__label { font-size: 15px; color: var(--muted); }
+  .rv-channels ul { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 0; padding: 0; list-style: none; }
+  .rv-channels li { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; color: var(--ink); white-space: nowrap; }
 
   .rv-stage.hero__media { overflow: visible; border-radius: 0; background: none; }
   .rv-stage { position: relative; height: calc(var(--rv-phone) + var(--rv-under)); margin-top: 64px; scroll-margin-top: calc(var(--nav) + 16px); }
@@ -119,10 +125,19 @@
     .rv-split .rv-copy { grid-column: 1 / span 6; grid-row: 1; justify-items: start; text-align: left; margin: 0; max-width: 600px; }
     .rv-split .rv-copy h1 { font-size: clamp(44px, 2.2vw + 18px, 64px); max-width: 11em; }
     .rv-split .rv-copy .btn-row { justify-content: flex-start; }
+    .rv-split .rv-channels { justify-content: flex-start; }
     .rv-split .rv-stage { grid-column: 7 / span 6; grid-row: 1; margin: 0; }
     .rv-split .rv-stage::after { display: none; }
     .rv-split .rv-stage::before { top: 4%; }
     .rv-split .wa-under { --ink: var(--p-inv-ink); --bg: var(--p-inv-surface); --surface: var(--p-inv-surface); --line: rgb(255 255 255 / 0.14); color: var(--p-inv-muted); }
+  }
+
+  /* a small laptop: the half is 420px wide, so the row is a size smaller and stays on one line */
+  @media (min-width: 1024px) and (max-width: 1279px) {
+    .rv-channels { column-gap: 14px; }
+    .rv-channels ul { gap: 8px 14px; }
+    .rv-channels__label, .rv-channels li { font-size: 14px; }
+    .rv-channels li { gap: 6px; }
   }
 
   @media (max-width: 1023px) {
@@ -142,6 +157,10 @@
     .rv-copy h1 { font-size: clamp(30px, 6.4vw + 9px, 36px); line-height: 1.04; text-wrap: balance; }
     .rv-copy .hero__lead { margin-top: var(--s-3); }
     .hero--stage .btn-row { display: none; }
+    .rv-channels { justify-content: flex-start; margin-top: var(--s-4); }
+    .rv-channels__label { display: none; }
+    .rv-channels ul { gap: 8px 14px; }
+    .rv-channels li { gap: 6px; font-size: 14px; }
     .rv-stage { margin-top: 20px; }
     .hero--stage .wa-phone { width: 100%; aspect-ratio: auto; padding: 0; border-radius: 22px; background: none;
       box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12), 0 30px 60px -24px rgb(0 0 0 / 0.7), 0 0 90px rgb(10 110 224 / 0.28); }
@@ -149,6 +168,12 @@
     .hero--stage .wa-screen { --u: 1.2px; border-radius: 22px; }
     .hero--stage .wa-head { padding-top: calc(10 * var(--u)); }
     .hero--stage .wa-bar { padding-bottom: calc(8 * var(--u)); }
+  }
+  /* the narrowest phones: the three a size smaller, so they stay on one line above the chat */
+  @media (max-width: 359px) {
+    .rv-channels ul { gap: 8px 10px; }
+    .rv-channels li { gap: 4px; font-size: 13px; }
+    .rv-channels .ic { --ic-s: 16px; width: 16px; height: 16px; }
   }
   /* a narrow stage: the time goes above "Empezar de nuevo", so the line under the phone is taller (wa-demo.css) */
   @media (max-width: 487px) { .hero--stage { --rv-under: 96px; } }
@@ -359,6 +384,14 @@
         <p class="hero__lead">Sofía, tu recepcionista de IA, responde en menos de un minuto a los mensajes de WhatsApp, Instagram y Messenger y a las solicitudes de tus formularios. Reserva la cita y avisa a tu equipo.</p>
         <div class="btn-row">
           <a class="btn btn--primary" href="#demo">Prueba la demo<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+        </div>
+        <div class="rv-channels">
+          <span class="rv-channels__label" id="rv-channels-l">Responde en</span>
+          <ul aria-labelledby="rv-channels-l">
+            <li><img class="ic ic-20" src="assets/icons/whatsapp.svg" alt="" width="20" height="20">WhatsApp</li>
+            <li><img class="ic ic-20 ic-ink" src="assets/icons/instagram.svg" alt="" width="20" height="20">Instagram</li>
+            <li><img class="ic ic-20" src="assets/icons/messenger.svg" alt="" width="20" height="20">Messenger</li>
+          </ul>
         </div>
       </div>
       <div class="rv-stage hero__media" id="demo">
