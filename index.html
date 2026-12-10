@@ -217,15 +217,7 @@
   /* a narrow stage: the time goes above "Empezar de nuevo", so the line under the phone is taller (wa-demo.css) */
   @media (max-width: 487px) { .hero--stage { --rv-under: 96px; } }
 
-  /* ---------- the minute: the photograph in a large rounded frame, the minute-by-minute card laid on it ---------- */
-  .rv-photo { position: relative; margin-top: var(--head-gap); border-radius: 24px; overflow: hidden; background: var(--surface); }
-  .rv-photo > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; }
-  .rv-timeline { position: absolute; z-index: 1; left: 28px; bottom: 28px; width: min(440px, calc(100% - 56px)); padding: 22px 24px 10px; border-radius: 20px; background: #fff;
-    box-shadow: 0 30px 60px -24px rgb(11 13 16 / 0.35), 0 0 0 1px rgb(11 13 16 / 0.04); }
-  .rv-timeline__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); }
-  .rv-timeline__title { font: 600 18px/1.2 var(--font-display); letter-spacing: -0.02em; }
-  .rv-timeline__tag { font: 500 13px/1 var(--font-text); color: #9a3324; background: #fbebe8; padding: 6px 10px; border-radius: 999px; white-space: nowrap; }
-  @media (max-width: 639px) { .rv-timeline__head { flex-direction: column; align-items: flex-start; } }
+  /* ---------- the clock rows: a time and a line (the why section's two rows) ---------- */
   .clock-rows { margin-top: var(--s-4); }
   .clock-rows > li { grid-template-columns: 48px minmax(0, 1fr); align-items: baseline; gap: var(--s-3); padding-block: 11px; font-size: 15px; }
   .clock-rows > li:first-child { padding-top: 11px; }
@@ -236,11 +228,6 @@
   .clock-rows .is-won { margin: 4px -12px 6px; padding: 12px; border-radius: 12px; background: #e9f6ef; }
   .clock-rows .is-won time { color: #0b5532; }
   .clock-rows .is-won .rows__name { color: #0b5532; font-weight: 500; }
-  @media (max-width: 1023px) {
-    .rv-photo { display: flex; flex-direction: column; overflow: visible; background: none; border-radius: 0; }
-    .rv-photo > img { position: static; height: auto; aspect-ratio: 3 / 2; border-radius: 20px; }
-    .rv-timeline { position: static; width: auto; margin-top: var(--s-4); background: var(--surface); box-shadow: none; }
-  }
 
   /* ---------- the clinic's side: one app window on a grey tray (app-frame recipe) ---------- */
   .rv-split-head { align-items: start; }
@@ -352,6 +339,121 @@
   .footer__lede { color: var(--muted); }
   .footer__policies { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); }
   nav.actionbar { box-shadow: 0 -12px 32px -12px rgb(11 13 16 / 0.18); }
+
+  /* ---------- why: the photograph left, Sofía's 45 minutes over its window, the words right ---------- */
+  .mx { align-items: stretch; }
+  .mx-text { display: flex; flex-direction: column; align-items: flex-start; min-height: 0; }
+  .mx-text h2 .muted { color: var(--muted); }
+  .mx-text__more { display: grid; justify-items: start; gap: var(--s-4); margin-top: var(--s-5); }
+  .mx-text__more .t-lead { color: var(--ink); }
+  .mx-vs { align-self: stretch; margin-top: auto; padding-top: var(--s-4); }
+  .mx-vs.clock-rows > li { padding-block: 12px; }
+  .mx-vs.clock-rows .is-won { margin-bottom: 0; }
+  .mx-photo { position: relative; min-height: 0; border-radius: 24px; background: var(--surface); }
+  .mx-photo > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 42% 42%; border-radius: inherit; }
+  /* the card: the hero cards' white, radius and shadow (one card family) */
+  .mx-feed { position: absolute; z-index: 1; width: 360px; padding: 16px 18px 6px; border-radius: 18px; background: #fff; color: var(--p-ink);
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 30px 60px -24px rgb(11 13 16 / 0.35), 0 0 0 1px rgb(11 13 16 / 0.05); }
+  .mx-feed__top { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; color: var(--p-muted); }
+  .mx-feed__brand { width: 28px; height: 28px; padding: 4px; border-radius: 8px; background: var(--p-surface); object-fit: contain; flex: none; }
+  .mx-feed__top time { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .mx-feed__list { margin: 10px 0 0; padding: 0; list-style: none; }
+  .mx-feed__list li { display: grid; grid-template-columns: 38px 22px minmax(0, 1fr) auto; grid-template-areas: "t i n r" "t i m m";
+    column-gap: 10px; row-gap: 2px; align-items: center; padding: 11px 0; border-top: 1px solid rgb(11 13 16 / 0.08); }
+  .mx-feed__list time { grid-area: t; align-self: start; font: 500 13px/20px var(--font-text); font-variant-numeric: tabular-nums; color: var(--p-muted); }
+  .mx-feed__list img { grid-area: i; align-self: start; width: 22px; height: 22px; }
+  .mx-feed__list b { grid-area: n; min-width: 0; font: 600 15px/20px var(--font-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mx-feed__msg { grid-area: m; min-width: 0; font-size: 14px; line-height: 20px; color: var(--p-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mx-feed__res { grid-area: r; padding: 3px 8px; border-radius: 999px; font: 500 12px/16px var(--font-text); white-space: nowrap; color: #0b5532; background: #e9f6ef; }
+  .mx-feed__res.is-info { color: #0b4a9e; background: #e8f0fc; }
+  .mx-feed__res.is-urgent { color: #8a3f0c; background: #fdeedd; }
+
+  /* desktop: the photograph on the left seven columns, the words on the right four, the card hanging into the gap */
+  @media (min-width: 1280px) {
+    .mx > .mx-photo { grid-column: 1 / span 7; grid-row: 1; }
+    .mx > .mx-text { grid-column: 9 / span 4; grid-row: 1; }
+    .mx-feed { top: 40px; right: -100px; }
+  }
+  @media (min-width: 1280px) and (max-width: 1439px) { .mx-text__more .t-lead { font-size: 17px; } .mx-vs.clock-rows > li { padding-block: 10px; } }
+  /* 1024 to 1279: the words on top (heading left, the rest right), the photograph the whole width under them */
+  @media (max-width: 1279px) {
+    /* the block grows with the photograph's least height, so the section grows past the screen rather than spill */
+    main > .section > .wrap > .mx.fill { flex: 1 0 auto; }
+    .mx { grid-template-rows: auto minmax(380px, 1fr); row-gap: var(--head-gap); }
+    .mx > .mx-text { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); align-items: start; }
+    .mx-text > .eyebrow, .mx-text > h2 { grid-column: 1 / span 6; }
+    .mx-text > h2 { grid-row: 2; }
+    .mx-text__more { grid-column: 7 / span 6; grid-row: 1 / span 2; margin-top: 0; align-self: start; }
+    .mx-vs { display: none; }
+    .mx > .mx-photo { grid-column: 1 / -1; min-height: 380px; }
+    .mx-photo > img { object-position: 50% 40%; }
+    .mx-feed { top: 24px; right: 24px; width: 344px; }
+  }
+  /* tablet and phone: the photograph at 3:2, the card under it on the grey surface, then the two rows */
+  @media (max-width: 1023px) {
+    /* one column: the words, the photograph, the card, then the two rows to close, as on a desktop */
+    .mx { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+    .mx > .mx-text { display: contents; }
+    .mx-text > .eyebrow { align-self: flex-start; }
+    .mx-text__more { margin-top: var(--s-5); }
+    .mx > .mx-photo { order: 1; margin-top: var(--head-gap); }
+    .mx-vs { order: 2; display: grid; margin-top: var(--s-5); padding-top: 0; }
+    .mx > .mx-photo { min-height: 0; background: none; border-radius: 0; }
+    .mx-photo > img { position: static; height: auto; aspect-ratio: 3 / 2; border-radius: 20px; }
+    .mx-feed { position: static; width: auto; margin-top: var(--s-4); background: var(--surface); box-shadow: none; }
+    .mx-feed__brand { background: #fff; }
+  }
+  @media (max-width: 639px) { .mx-feed { padding-inline: 14px; } .mx-feed__list li { grid-template-columns: 36px 20px minmax(0, 1fr) auto; column-gap: 8px; } .mx-feed__list img { width: 20px; height: 20px; } }
+
+  /* ---------- more: when Sofía writes, the title, the client's photograph and her WhatsApp laid on its foot ---------- */
+  #ademas h2 .muted { color: var(--muted); }
+  .xc-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gutter); margin-top: var(--head-gap); }
+  .xc { display: flex; flex-direction: column; min-height: 0; padding: 20px; border-radius: 22px; background: #fff;
+    box-shadow: 0 0 0 1px rgb(11 13 16 / 0.05), 0 24px 48px -32px rgb(11 13 16 / 0.3); }
+  /* when she writes: a small grey pill with a clock in the accent */
+  .xc__when { align-self: flex-start; justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 5px 8px;
+    border-radius: 999px; background: var(--surface); font: 500 13px/16px var(--font-text); color: var(--muted); }
+  .xc__when svg { width: 14px; height: 14px; flex: none; fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .xc h3 { margin-top: 12px; font: 600 clamp(22px, 0.9vw + 13px, 28px)/1.12 var(--font-display); letter-spacing: -0.025em; }
+  .xc__photo { position: relative; flex: 1 1 0; min-height: 150px; margin-top: 18px; border-radius: 16px; overflow: hidden; background: var(--surface); }
+  .xc__photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  /* the WhatsApp she sends, laid over the photograph's foot: the sent green, the tail's corner, read ticks (the hero phone's colours) */
+  .xc__msg { position: relative; z-index: 1; display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: start; gap: 10px;
+    margin: -30px 14px 0; padding: 11px 12px 10px 11px; border-radius: 14px 14px 4px 14px; background: #d9fdd3; color: #111b21;
+    font: 400 16px/1.35 var(--font-text); box-shadow: 0 12px 24px -12px rgb(11 13 16 / 0.4), 0 1px 1px rgb(11 13 16 / 0.08); }
+  .xc__msg > img { width: 26px; height: 26px; }
+  .xc__ticks { float: right; width: 16px; height: 11px; margin: 8px 0 0 10px; color: #53bdeb; }
+  /* desktop: the three cards share rows (subgrid), so pills, titles, photographs and messages line up */
+  @media (min-width: 1024px) {
+    .xc-row { grid-template-rows: auto auto minmax(0, 1fr) auto; row-gap: 0; }
+    .xc { display: grid; grid-row: span 4; grid-template-rows: subgrid; }
+  }
+  /* a short desktop screen (1280x800): the heading keeps its first sentence, so the photographs keep their height */
+  @media (min-width: 1280px) and (max-height: 860px) { #ademas h2 .muted { display: none; } }
+  @media (max-width: 1279px) { main > .section > .wrap > .xc-row.fill { flex: 1 0 auto; } }
+  /* 1024 to 1279: narrow cards, so the message sits under the photograph instead of on it */
+  @media (min-width: 1024px) and (max-width: 1279px) {
+    .xc { padding: 18px; }
+    .xc__photo { min-height: 180px; }
+    .xc__msg { margin: 12px 0 0; font-size: 15px; box-shadow: none; }
+  }
+  /* tablet: one card a row, the photograph left, the pill, title and message right */
+  @media (max-width: 1023px) {
+    main > .section > .wrap > .xc-row.fill { flex: 0 0 auto; }
+    .xc-row { grid-template-columns: minmax(0, 1fr); }
+    .xc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 24px; }
+    .xc__when { grid-column: 2; grid-row: 1; margin-top: 4px; }
+    .xc h3 { grid-column: 2; grid-row: 2; }
+    .xc__photo { grid-column: 1; grid-row: 1 / span 3; margin-top: 0; aspect-ratio: 16 / 10; min-height: 0; }
+    .xc__msg { grid-column: 2; grid-row: 3; align-self: end; margin: 16px 0 0; }
+  }
+  /* phone: the card as on a desktop, the photograph at 16:10, the message on its foot */
+  @media (max-width: 639px) {
+    .xc-row { gap: 16px; }
+    .xc { display: flex; padding: 16px; }
+    .xc__photo { flex: none; aspect-ratio: 16 / 10; margin-top: 16px; }
+    .xc__msg { margin: -26px 10px 0; font-size: 15px; }
+  }
 </style>
 </head>
 <body>
@@ -441,28 +543,36 @@
     })();
   </script>
 
-  <!-- PAIN: the heading centred, the photograph in a large rounded frame with the minute-by-minute card laid on it.
+  <!-- WHY: the words first; on a desktop the photograph of the dentist at work takes the left seven
+       columns and Sofía's last 45 minutes lie over its window, hanging into the gap; the words on the right.
+       Under 1280 the words go on top and the photograph runs the whole width under them.
        The photograph is a stand-in for the client's own -->
   <section class="section" id="minuto" aria-labelledby="minuto-h">
     <div class="wrap">
-      <div class="grid rv-split-head">
-        <div class="span-6">
+      <div class="grid fill mx">
+        <div class="mx-text">
           <p class="eyebrow"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="m5.4 8.2 1.8 1.8 3.5-3.7"/></svg>Por qué</p>
-          <h2 id="minuto-h">Quien contesta primero se queda el paciente</h2>
-        </div>
-        <p class="t-lead span-6 start-7">Tú estás en el gabinete y en recepción no paran las llamadas. El paciente que te escribe por Instagram o rellena tu formulario no espera: escribe a otra clínica, y lo que pagaste por él acaba en su agenda.</p>
-      </div>
-      <div class="rv-photo fill">
-        <img src="assets/img/photo-es-clinica.jpg" srcset="assets/img/photo-es-clinica-500.jpg 500w, assets/img/photo-es-clinica-960.jpg 960w, assets/img/photo-es-clinica.jpg 1280w" sizes="(max-width: 1023px) 100vw, 1280px" width="1280" height="854" alt="Un dentista con mascarilla y lupas atiende a una paciente en una clínica dental con vistas a una calle de Madrid" loading="lazy" decoding="async" data-source="ai-generated" data-subject="Spanish dentist with patient, Madrid">
-        <div class="rv-timeline">
-          <div class="rv-timeline__head"><h3 class="rv-timeline__title">Un formulario sin contestar</h3><span class="rv-timeline__tag">Paciente perdido</span></div>
-          <ul class="rows clock-rows" aria-label="Un formulario sin contestar, minuto a minuto">
-            <li><time>10:02</time><span class="rows__name">Rellena el formulario de tu anuncio</span></li>
-            <li><time>10:04</time><span class="rows__name">Nadie le contesta: escribe a otra clínica</span></li>
-            <li><time>10:05</time><span class="rows__name">La otra clínica le contesta y le da cita</span></li>
-            <li class="is-lost"><time>13:30</time><span class="rows__name">Por fin le llamas. Ya tiene cita en otra parte.</span></li>
-            <li class="is-won"><time>10:02</time><span class="rows__name">Con Sofía: le contesta en segundos, le da cita y te avisa.</span></li>
+          <h2 id="minuto-h">Tú pasas consulta. <span class="muted">Sofía contesta los mensajes.</span></h2>
+          <div class="mx-text__more">
+            <p class="t-lead">El paciente que te escribe no espera: si no le contestan rápido, escribe a la siguiente clínica. Sofía le contesta en segundos y tú sigues con el paciente que tienes en el sillón.</p>
+            <a class="link" href="#demo">Escríbele a Sofía</a>
+          </div>
+          <ul class="rows clock-rows mx-vs" aria-label="El mismo mensaje, sin Sofía y con Sofía">
+            <li class="is-lost"><time>13:30</time><span class="rows__name">Sin Sofía: le llamas al acabar la consulta y ya tiene cita en otra clínica.</span></li>
+            <li class="is-won"><time>10:04</time><span class="rows__name">Con Sofía: le contesta al momento y la cita es contigo.</span></li>
           </ul>
+        </div>
+        <div class="mx-photo">
+          <img src="assets/img/photo-es-clinica.jpg" srcset="assets/img/photo-es-clinica-500.jpg 500w, assets/img/photo-es-clinica-960.jpg 960w, assets/img/photo-es-clinica.jpg 1280w" sizes="(max-width: 1279px) 100vw, 760px" width="1280" height="854" alt="Un dentista con mascarilla y lupas atiende a una paciente en una clínica dental con vistas a una calle de Madrid" loading="lazy" decoding="async">
+          <div class="mx-feed" role="img" aria-label="Lo que ha contestado Sofía mientras pasabas consulta, de 10:00 a 10:45: a Carmen Ruiz, por WhatsApp, cita el martes a las 10:30; a Diego Romero, por Instagram, el precio de un blanqueamiento; a Nuria Vidal, por Messenger, un dolor de muela, como urgencia y con aviso a la clínica; a Raúl Ortega, por WhatsApp, cita el jueves a las 18:30.">
+            <div class="mx-feed__top"><img class="mx-feed__brand" src="assets/img/logo.webp" alt="" width="218" height="192" loading="lazy" decoding="async">Mientras pasas consulta<time>10:00–10:45</time></div>
+            <ul class="mx-feed__list">
+              <li><time>10:04</time><img src="assets/icons/whatsapp.svg" data-icon="whatsapp" alt="" width="22" height="22"><b>Carmen Ruiz</b><span class="mx-feed__res">Cita mar. 10:30</span><span class="mx-feed__msg">¿Tenéis hueco para una revisión?</span></li>
+              <li><time>10:11</time><img src="assets/icons/instagram.svg" data-icon="instagram" alt="" width="22" height="22"><b>Diego Romero</b><span class="mx-feed__res is-info">Precio enviado</span><span class="mx-feed__msg">¿Cuánto cuesta un blanqueamiento?</span></li>
+              <li><time>10:23</time><img src="assets/icons/messenger.svg" data-icon="messenger" alt="" width="22" height="22"><b>Nuria Vidal</b><span class="mx-feed__res is-urgent">Urgencia: te avisa</span><span class="mx-feed__msg">Me duele mucho una muela</span></li>
+              <li><time>10:38</time><img src="assets/icons/whatsapp.svg" data-icon="whatsapp" alt="" width="22" height="22"><b>Raúl Ortega</b><span class="mx-feed__res">Cita jue. 18:30</span><span class="mx-feed__msg">¿Hacéis implantes? ¿Financiáis?</span></li>
+            </ul>
+          </div>
         </div>
       </div>
     </div>
@@ -588,6 +698,41 @@
         <div class="frame frame--split span-6 start-7" data-visual>
           <div class="dg" data-diagram data-dg-phone="loop"><script type="application/json">{"layout": "bowtie", "alt": "Los mensajes de WhatsApp, Instagram y Messenger y los formularios de tus anuncios y de tu web llegan a Sofía, que contesta en segundos, deja la cita en tu agenda y te avisa con los datos del paciente.", "sources": [{"label": "WhatsApp", "icon": "whatsapp", "sub": "Mensajes"}, {"label": "Instagram", "icon": "instagram", "sub": "Mensajes y anuncios"}, {"label": "Messenger", "icon": "messenger", "sub": "Mensajes y anuncios"}, {"label": "Tu web", "icon": "ui:globe", "sub": "Formulario"}], "core": {"label": "Sofía", "icon": "ui:headset"}, "targets": [{"label": "Respuesta", "icon": "whatsapp", "sub": "En segundos"}, {"label": "Tu agenda", "icon": "google-calendar", "sub": "Cita creada"}, {"label": "Aviso para ti", "icon": "ui:clipboard-list", "sub": "Datos del paciente"}]}</script></div>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MORE: when no one writes, Sofía does. Three cards, each when she writes, its title, the client's photograph
+       and the WhatsApp she sends laid on its foot. The photographs are cut from the client's own mockup at 540x306:
+       the full-size originals go in their place -->
+  <section class="section ground-surface" id="ademas" aria-labelledby="ademas-h">
+    <div class="wrap">
+      <div class="grid rv-split-head">
+        <div class="span-6">
+          <p class="eyebrow"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="m5.4 8.2 1.8 1.8 3.5-3.7"/></svg>Además</p>
+          <h2 id="ademas-h">Cuando nadie escribe, escribe Sofía. <span class="muted">Para que te recomienden, vuelvan y reserven.</span></h2>
+        </div>
+        <p class="t-lead span-6 start-7">Al paciente que sale contento le pide una reseña en Google. A quien lleva seis meses sin venir le recuerda que le toca la revisión. Y al que preguntó y no llegó a reservar le vuelve a escribir.</p>
+      </div>
+      <div class="xc-row fill">
+        <article class="xc">
+          <p class="xc__when"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.75V8l2.25 1.5"/></svg>Al salir de la cita</p>
+          <h3>Reseñas en Google</h3>
+          <div class="xc__photo"><img src="assets/img/extra-resenas.jpg" width="540" height="306" alt="Un móvil sobre el mostrador de la recepción de una clínica dental, con cinco estrellas en Google" loading="lazy" decoding="async"></div>
+          <p class="xc__msg"><img src="assets/icons/whatsapp.svg" data-icon="whatsapp" alt="WhatsApp" width="26" height="26"><span>Gracias por venir, Ana. ¿Nos dejas una reseña en Google?<svg class="xc__ticks" viewBox="0 0 16 11" fill="currentColor" role="img" aria-label="Leído"><path d="M11.07.65 4.5 7.6 1.65 4.7.5 5.85l4 4.05 7.72-8.1zM14.85.65 8.3 7.6l-.75-.76-1.15 1.17 1.9 1.94 7.72-8.13z"/></svg></span></p>
+        </article>
+        <article class="xc">
+          <p class="xc__when"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.75V8l2.25 1.5"/></svg>A los seis meses</p>
+          <h3>Reactivación de pacientes</h3>
+          <div class="xc__photo"><img src="assets/img/extra-reactivacion.jpg" width="540" height="306" alt="Un móvil con el WhatsApp de la clínica: «Hola, Luis. Han pasado seis meses. ¿Te viene bien una revisión?»" loading="lazy" decoding="async"></div>
+          <p class="xc__msg"><img src="assets/icons/whatsapp.svg" data-icon="whatsapp" alt="WhatsApp" width="26" height="26"><span>Luis, ya te toca la revisión. ¿Te busco hueco esta semana?<svg class="xc__ticks" viewBox="0 0 16 11" fill="currentColor" role="img" aria-label="Leído"><path d="M11.07.65 4.5 7.6 1.65 4.7.5 5.85l4 4.05 7.72-8.1zM14.85.65 8.3 7.6l-.75-.76-1.15 1.17 1.9 1.94 7.72-8.13z"/></svg></span></p>
+        </article>
+        <article class="xc">
+          <p class="xc__when"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.75V8l2.25 1.5"/></svg>Si no llega a reservar</p>
+          <h3>Seguimiento automático</h3>
+          <div class="xc__photo"><img src="assets/img/extra-seguimiento.jpg" width="540" height="306" alt="Un móvil sobre una mesa de casa por la noche, con un mensaje de WhatsApp en la pantalla de bloqueo a las 20:14" loading="lazy" decoding="async"></div>
+          <p class="xc__msg"><img src="assets/icons/whatsapp.svg" data-icon="whatsapp" alt="WhatsApp" width="26" height="26"><span>Marta, ¿sigues buscando cita? Me queda un hueco el jueves.<svg class="xc__ticks" viewBox="0 0 16 11" fill="currentColor" role="img" aria-label="Leído"><path d="M11.07.65 4.5 7.6 1.65 4.7.5 5.85l4 4.05 7.72-8.1zM14.85.65 8.3 7.6l-.75-.76-1.15 1.17 1.9 1.94 7.72-8.13z"/></svg></span></p>
+        </article>
       </div>
     </div>
   </section>
