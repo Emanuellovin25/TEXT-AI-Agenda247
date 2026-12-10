@@ -16,9 +16,9 @@ Cum se adaugă o pagină: un fișier în `content/` (vezi cele existente), apoi 
 | 4 | `/instagram-clinica-dental` | responder mensajes Instagram clínica dental · DM Instagram dentista | De ce se pierd mesajele directe, cum se răspunde la «¿precio?», reclamele care duc la un mesaj, comentariile publice. Chat de exemplu în stilul Instagram | **Gata** |
 | 5 | `/citas-fuera-de-horario-clinica-dental` | citas fuera de horario dentista · clínica dental fin de semana | Același mesaj în două nopți (fără nimeni / cu Sofía), cele cinci variante în afara programului, urgențe, sărbători, ce găsește echipa dimineața | **Gata** |
 | 6 | `/chatbot-clinica-dental` | chatbot clínica dental · chatbot WhatsApp dentista | Chatbot cu butoane vs. asistent cu IA; ce întreabă un dentist înainte să-l pună | De scris |
-| 7 | `/resenas-google-clinica-dental` | conseguir reseñas Google clínica dental | Momentul potrivit (la ieșirea din cabinet), mesajul, ce spune Google despre recenziile cerute | De scris |
-| 8 | `/reactivar-pacientes-clinica-dental` | reactivar pacientes clínica dental · pacientes inactivos dentista | Revizia la șase luni, mesajul, cum se alege lista | De scris |
-| 9 | `/seguimiento-pacientes-clinica-dental` | seguimiento de pacientes clínica dental · seguimiento leads | Cine a întrebat și n-a rezervat; când și cum îi scrie Sofía din nou | De scris |
+| 7 | `/resenas-google-clinica-dental` | conseguir reseñas Google clínica dental | Momentul (la ieșirea din cabinet), cum se cere, ce interzice Google (recompense, cerut doar celor mulțumiți), cum se răspunde la cele rele fără date de sănătate | **Gata** |
+| 8 | `/reactivar-pacientes-clinica-dental` | reactivar pacientes clínica dental · pacientes inactivos dentista | De ce nu revin, ce face Sofía la șase luni, cine intră în listă (tabel), cum se scrie mesajul | **Gata** |
+| 9 | `/seguimiento-pacientes-clinica-dental` | seguimiento de pacientes clínica dental · seguimiento leads | „Lo pienso” nu e un nu, cine are nevoie de follow-up, cum se face fără presiune, ce face Sofía. Nu spune la cât timp sau de câte ori scrie (nu e stabilit) | **Gata** |
 | 10 | `/calculadora-citas-perdidas` | cuántos pacientes pierde una clínica dental | Calculatorul în hero: mesaje pe zi care așteaptă × zile × 4,3 × câți din 10 pleacă × valoarea unui pacient. Formula e scrisă pe pagină; demo-ul o face mai direct (toți cei care așteaptă, 5 zile) | **Gata** |
 | 11 | `/mensajes-whatsapp-clinica-dental` | plantillas mensajes WhatsApp clínica dental · mensajes para pacientes dentista | Modele de mesaje: prima respuesta, confirmarea programării, recenzie, revizie, urgență | De scris |
 | 12 | `/rgpd-whatsapp-clinica-dental` | RGPD WhatsApp clínica dental · protección de datos WhatsApp dentista | Ce date se cer pe WhatsApp, clinica = operator, noi = împuternicit (art. 28). **De verificat cu un jurist înainte de publicare** | De scris |
@@ -29,8 +29,9 @@ Cum se adaugă o pagină: un fișier în `content/` (vezi cele existente), apoi 
 
 1. Paginile 1–3 (gata): produsul, canalul principal, reclamele.
 2. Paginile 5, 4 și 10 (gata): noaptea și weekendul, Instagram, calculatorul (pagina la care alții pot pune link).
-3. Următoarele: 7, 8, 9, 11 (ce scrie Sofía din proprie inițiativă și modelele de mesaje), apoi 6.
-4. 12 și 13 doar cu verificare juridică, respectiv cu prețul public. 14+ doar cu integrări reale.
+3. Paginile 7, 8 și 9 (gata): ce scrie Sofía din proprie inițiativă.
+4. Următoarele: 11 (modelele de mesaje), apoi 6 (chatbot).
+5. 12 și 13 doar cu verificare juridică, respectiv cu prețul public. 14+ doar cu integrări reale.
 
 ## După publicare
 
