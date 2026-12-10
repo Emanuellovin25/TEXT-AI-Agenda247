@@ -34,7 +34,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400..700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/system.css">
-<link rel="stylesheet" href="assets/ui/cards.css">
 <link rel="stylesheet" href="assets/motion/motion.css">
 <link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
 <link rel="stylesheet" href="assets/layout/layout.css">
@@ -56,9 +55,6 @@
   --t-h2: clamp(32px, 2.29vw + 23.1px, 56px);
 }
 </style>
-<link rel="stylesheet" href="assets/ui/base.css">
-<link rel="stylesheet" href="assets/ui/window/fragment.css">
-<link rel="stylesheet" href="assets/ui/chat/fragment.css">
 <link rel="stylesheet" href="assets/diagrams/diagram.css">
 <link rel="stylesheet" href="assets/wa-demo/wa-demo.css">
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
@@ -75,11 +71,6 @@
   h2 { line-height: 1.06; }
   .t-lead { color: var(--muted); }
 
-  /* ---------- the label over a heading: a small ringed tick and one word, in the blue ---------- */
-  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font: 500 15px/1.2 var(--font-text); letter-spacing: -0.005em; color: var(--accent); }
-  .eyebrow svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-  .eyebrow + h2 { margin-top: var(--s-4); }
-
   /* ---------- header: black at every depth, the logo's silver and blue read on it ---------- */
   .nav { border-bottom-color: rgb(255 255 255 / 0.07); }
   .nav .nav__link { color: rgb(245 246 248 / 0.72); transition: color var(--dur) var(--ease); }
@@ -89,8 +80,9 @@
   @media (max-width: 639px) { .nav__logo img.brand-logo { height: 30px; } .nav__logo { gap: 8px; } }
   @media (max-width: 339px) { .nav__logo img.brand-logo { display: none; } }
 
-  /* ---------- hero: under 1024px centred words on black, the live phone under them, half on the black and half on the white;
-     from 1024px the split below (.rv-split): words left, the phone right, all on black, on one screen ---------- */
+  /* ---------- hero: the title, one line, one button and the live phone. From 1024px the words left and the phone right,
+     all on black, on one screen (.rv-split); under that the words centred and the phone under them, half on the black
+     and half on the white; on a phone the chat itself, no phone drawn round it ---------- */
   .hero--stage {
     --rv-phone: clamp(560px, 72svh, 660px);  /* the phone's height; the stage adds the line under it */
     --rv-under: 64px;
@@ -102,11 +94,8 @@
   .hero--stage > .wrap > .hero-text { height: auto; display: block; }
   .rv-copy { position: relative; z-index: 2; display: grid; justify-items: center; text-align: center; max-width: 1040px; margin-inline: auto; }
   .rv-copy h1 { max-width: 15em; font-size: clamp(40px, 2.86vw + 28.9px, 70px); line-height: 1.02; }
-  .rv-copy .hero__lead { max-width: 54ch; margin-top: var(--s-5); color: var(--muted); }
+  .rv-copy .hero__lead { max-width: 50ch; margin-top: var(--s-5); color: var(--muted); text-wrap: balance; }
   .rv-copy .btn-row { justify-content: center; margin-top: var(--s-6); }
-  .rv-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2) var(--s-5); margin: 0 0 var(--s-5); padding: 0; list-style: none; font-size: 15px; color: var(--muted); }
-  .rv-chips li { display: inline-flex; align-items: center; gap: 8px; }
-  .rv-chips svg { width: 16px; height: 16px; flex: none; color: var(--accent); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
   .rv-stage.hero__media { overflow: visible; border-radius: 0; background: none; }
   .rv-stage { position: relative; height: calc(var(--rv-phone) + var(--rv-under)); margin-top: 64px; scroll-margin-top: calc(var(--nav) + 16px); }
@@ -120,78 +109,28 @@
   /* the line under the phone stands on the white: the light ground's colours */
   .hero--stage .wa-under { --ink: var(--p-ink); --bg: var(--p-surface); --surface: #fff; --line: rgb(11 13 16 / 0.12); color: var(--p-ink); }
 
-  /* two cards beside the phone: the form that came in and the appointment it left (the same María as the clinic's panel) */
-  .rv-card { position: absolute; z-index: 2; width: 288px; padding: 18px 18px 16px; border-radius: 18px; background: #fff; color: var(--p-ink);
-    box-shadow: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 24px 60px -18px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(0 0 0 / 0.04); text-align: left; }
-  .rv-card--lead { right: calc(50% + var(--rv-phone) * 0.242 + 56px); top: 56px; }
-  .rv-card--cita { left: calc(50% + var(--rv-phone) * 0.242 + 56px); top: 168px; }
-  .rv-card__top { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; color: var(--p-muted); }
-  .rv-card__top img, .rv-card__ic { width: 28px; height: 28px; padding: 5px; border-radius: 8px; background: var(--p-surface); flex: none; }
-  .rv-card__ic { color: var(--p-accent); }   /* any calendar: the clinic's agenda, not one brand's */
-  .rv-card__top time { margin-left: auto; font-variant-numeric: tabular-nums; }
-  .rv-card__name { margin-top: 14px; font: 600 20px/1.2 var(--font-display); letter-spacing: -0.02em; }
-  .rv-card__sub { margin-top: 4px; font-size: 14px; color: var(--p-muted); }
-  .rv-card__status { display: flex; align-items: center; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgb(11 13 16 / 0.08); font-size: 14px; font-weight: 500; color: #12784a; }
-  .rv-card__status i { width: 8px; height: 8px; border-radius: 50%; background: #1fae68; box-shadow: 0 0 0 4px rgb(31 174 104 / 0.16); }
-  .rv-card__days { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgb(11 13 16 / 0.08); }
-  .rv-card__days span { display: grid; place-items: center; height: 30px; border-radius: 8px; background: var(--p-surface); font-size: 13px; font-weight: 500; color: var(--p-muted); }
-  .rv-card__days span.is-on { background: var(--p-accent); color: #fff; }
-  @media (max-width: 1179px) { .rv-card { display: none; } }
-
-  /* what Sofía works with, under the phone: the real icons, quiet, as a row of logos */
-  .works-with { position: relative; z-index: 2; margin-top: var(--s-7); padding-top: var(--s-6); border-top: 1px solid rgb(11 13 16 / 0.08); color: var(--p-ink); }
-  .works-with__label { display: block; }
-  .works-with__label { font-size: 15px; color: var(--p-muted); }
-  .works-with ul { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-4) var(--s-7); margin: var(--s-5) 0 0; padding: 0; list-style: none; }
-  .works-with li { display: inline-flex; align-items: center; gap: 10px; font: 600 18px/1 var(--font-display); letter-spacing: -0.02em; color: var(--p-ink); }
-  .works-with img { width: 24px; height: 24px; flex: none; }
-  /* under 1280 the four names sit from the left line, not spread to the right one */
-  @media (max-width: 1279px) { .works-with ul { justify-content: flex-start; gap: var(--s-4) var(--s-7); } }
-
-  /* from 1024px: the split. Words and "Funciona con" on the left half, the phone whole on the right half beside them,
-     all on the black and on one screen, so the chat is seen working before any scroll (the user's choice over the centred
-     hero). The two cards stand left of the phone from 1440px, where they fit between the words and the phone. */
+  /* from 1024px: the words on the left half, the phone whole and centred on the right half, all on the black and on
+     one screen, so the chat is seen working before any scroll */
   @media (min-width: 1024px) {
     main > .hero.hero--stage.rv-split { height: 100svh; min-height: 760px; max-height: 1080px; padding: calc(var(--nav) + 32px) 0 40px; }
     .rv-split { --rv-phone: min(660px, calc(100svh - var(--nav) - 136px)); }
-    .rv-split > .wrap { height: 100%; }
-    .rv-split > .wrap > .hero-text { height: 100%; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; grid-template-rows: 1fr auto; }
-    .rv-split .rv-copy { grid-column: 1 / span 6; grid-row: 1; align-self: center; justify-items: start; text-align: left; margin: 0; max-width: 620px; }
+    .rv-split > .wrap, .rv-split > .wrap > .hero-text { height: 100%; }
+    .rv-split > .wrap > .hero-text { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); column-gap: 24px; align-items: center; }
+    .rv-split .rv-copy { grid-column: 1 / span 6; grid-row: 1; justify-items: start; text-align: left; margin: 0; max-width: 600px; }
     .rv-split .rv-copy h1 { font-size: clamp(44px, 2.2vw + 18px, 64px); max-width: 11em; }
-    .rv-split .rv-chips, .rv-split .rv-copy .btn-row { justify-content: flex-start; }
-    .rv-split .btn-row .btn--secondary { padding-inline: 0; }   /* the link's words on the left line when the row wraps */
-    .rv-split .rv-stage { grid-column: 7 / span 6; grid-row: 1 / span 2; align-self: center; margin: 0; }
+    .rv-split .rv-copy .btn-row { justify-content: flex-start; }
+    .rv-split .rv-stage { grid-column: 7 / span 6; grid-row: 1; margin: 0; }
     .rv-split .rv-stage::after { display: none; }
-    .rv-split .rv-stage::before { left: calc(100% - var(--rv-phone) * 0.242 - 80px); top: 4%; }
-    /* the phone at the right of its half, the line under it wide enough for its three buttons on one row */
-    .rv-split .rv-stage > .wa-stage { left: auto; width: calc(var(--rv-phone) * 0.484 + 160px); }
+    .rv-split .rv-stage::before { top: 4%; }
     .rv-split .wa-under { --ink: var(--p-inv-ink); --bg: var(--p-inv-surface); --surface: var(--p-inv-surface); --line: rgb(255 255 255 / 0.14); color: var(--p-inv-muted); }
-    /* the cards hang 14px left of the phone, wherever its half puts it (the phone stands 80px in from the right) */
-    .rv-split .rv-card { width: 248px; }
-    .rv-split .rv-card--lead { left: auto; right: calc(var(--rv-phone) * 0.484 + 94px); top: 40px; }
-    .rv-split .rv-card--cita { left: auto; right: calc(var(--rv-phone) * 0.484 + 94px); top: auto; bottom: calc(var(--rv-under) + 72px); }
-    .rv-split .works-with { grid-column: 1 / span 6; grid-row: 2; margin: 0; border-top-color: rgb(255 255 255 / 0.12); color: var(--p-inv-ink); }
-    .rv-split .works-with__label { color: var(--p-inv-muted); }
-    .rv-split .works-with li { color: var(--p-inv-ink); }
-    .rv-split .works-with img[data-icon="instagram"] { filter: invert(1); }   /* its glyph is ink-black */
-    .rv-split .works-with ul { justify-content: flex-start; gap: var(--s-4) var(--s-6); }
   }
-  @media (min-width: 1024px) and (max-width: 1439px) { .rv-split .rv-card { display: none; } }
-  /* a small laptop: the second line over the title goes (the lead says it), so the words keep clear of "Funciona con" */
-  @media (min-width: 1024px) and (max-width: 1279px) { .rv-split .rv-chips li + li { display: none; } }
-  @media (min-width: 1024px) { .rv-split .works-with { margin-top: var(--s-5); } }
-  /* with the cards: the words a little narrower, so the cards keep clear of them */
-  @media (min-width: 1440px) { .rv-split .rv-copy { max-width: 560px; } }
 
   @media (max-width: 1023px) {
     main > .hero.hero--stage { padding: calc(var(--nav) + 56px) 0 56px; }
     .hero--stage { --rv-phone: clamp(520px, calc(100svh - 150px), 660px); --rv-cut: 0.6; }
     .rv-stage { margin-top: 48px; }
-    .works-with { margin-top: var(--s-6); }
-    .works-with ul { justify-content: flex-start; gap: var(--s-4) var(--s-6); }
   }
-  .lead-short { display: none; }
-  /* a phone: the demo is the hero. The title, a short lead and the chat straight under them, with no phone drawn
+  /* a phone: the demo is the hero. The title, the line and the chat straight under them, with no phone drawn
      round it (the visitor already holds one), filling the rest of the first screen down to 12px above its foot, so
      the whole chat and the field to write in show without a scroll. --rv-top is where the chat starts down the page,
      measured by the script under the hero (400px without it). No button: the chat is the button, a tap on it opens it
@@ -202,9 +141,7 @@
     .rv-copy { text-align: left; justify-items: start; }
     .rv-copy h1 { font-size: clamp(30px, 6.4vw + 9px, 36px); line-height: 1.04; text-wrap: balance; }
     .rv-copy .hero__lead { margin-top: var(--s-3); }
-    .lead-long { display: none; }
-    .lead-short { display: inline; }
-    .rv-chips, .hero--stage .btn-row { display: none; }
+    .hero--stage .btn-row { display: none; }
     .rv-stage { margin-top: 20px; }
     .hero--stage .wa-phone { width: 100%; aspect-ratio: auto; padding: 0; border-radius: 22px; background: none;
       box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12), 0 30px 60px -24px rgb(0 0 0 / 0.7), 0 0 90px rgb(10 110 224 / 0.28); }
@@ -212,50 +149,9 @@
     .hero--stage .wa-screen { --u: 1.2px; border-radius: 22px; }
     .hero--stage .wa-head { padding-top: calc(10 * var(--u)); }
     .hero--stage .wa-bar { padding-bottom: calc(8 * var(--u)); }
-    .works-with ul { gap: var(--s-4) var(--s-5); }
-    .works-with li { font-size: 16px; }
   }
   /* a narrow stage: the time goes above "Empezar de nuevo", so the line under the phone is taller (wa-demo.css) */
   @media (max-width: 487px) { .hero--stage { --rv-under: 96px; } }
-
-  /* ---------- the clock rows: a time and a line (the why section's two rows) ---------- */
-  .clock-rows { margin-top: var(--s-4); }
-  .clock-rows > li { grid-template-columns: 48px minmax(0, 1fr); align-items: baseline; gap: var(--s-3); padding-block: 11px; font-size: 15px; }
-  .clock-rows > li:first-child { padding-top: 11px; }
-  .clock-rows > li:last-child { border-bottom: 0; }
-  .clock-rows time { font: 500 14px/1 var(--font-text); font-variant-numeric: tabular-nums; color: var(--muted); }
-  .clock-rows .rows__name { color: var(--ink); font-weight: 400; }
-  .clock-rows .is-lost .rows__name { color: #a3392a; font-weight: 500; }
-  .clock-rows .is-won { margin: 4px -12px 6px; padding: 12px; border-radius: 12px; background: #e9f6ef; }
-  .clock-rows .is-won time { color: #0b5532; }
-  .clock-rows .is-won .rows__name { color: #0b5532; font-weight: 500; }
-
-  /* ---------- the clinic's side: one app window on a grey tray (app-frame recipe) ---------- */
-  .rv-split-head { align-items: start; }
-  .rv-split-head .t-lead { max-width: 56ch; }
-  @media (max-width: 1023px) { .rv-split-head { row-gap: var(--s-5); } }
-  .app.ui { margin-top: var(--head-gap); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: 16px; box-shadow: 0 30px 60px -30px rgb(11 13 16 / 0.28); }
-  .app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
-  .app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
-  .app > .app__pane > .ui-panel { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
-  .app > .app__pane--open::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
-  /* the open folder in the window's side list: a blue rule and the ink, no fill (a fill would read as a third button) */
-  .app .ui-win__nav.is-on { background: none; color: var(--u-ink); font-weight: 600; box-shadow: inset 2px 0 0 var(--p-accent); border-radius: 0; }
-  @media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
-  @media (max-width: 1023px) {
-    .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-    .app > .app__pane--list { max-height: 252px; }
-    .app .ui-win__side { display: none; }
-    .app .ui-win__body { grid-template-columns: minmax(0, 1fr); }
-    .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
-  }
-  @media (max-width: 639px) {
-    .app.ui { grid-template-rows: minmax(0, 1fr); }
-    .app > .app__pane--list { display: none; }
-    .app > .app__pane + .app__pane { border-top: 0; }
-  }
-  .ui-win__crumb img.ui-brand { width: auto; height: 16px; }
-  .app .ui-win__age { white-space: nowrap; }
 
   /* ---------- how it works: the black band, the steps beside the bowtie diagram ---------- */
   #como h2 .muted { color: var(--muted); }
@@ -285,7 +181,6 @@
   /* ---------- faq: the heading and the WhatsApp link on the left, the questions as rows that open (one at a time).
      Own classes (.qa), not the kit's .faq, which keeps every answer open by design ---------- */
   .qa__lead { display: grid; gap: var(--s-4); align-content: start; }
-  .qa__lead .eyebrow + h2 { margin-top: 0; }
   .qa__lead .link { justify-self: start; margin-top: var(--s-2); }
   .qa__lead .link img { width: 24px; height: 24px; margin-right: var(--s-2); vertical-align: -6px; }
   .qa { border-top: 1px solid var(--line); interpolate-size: allow-keywords; }
@@ -314,100 +209,69 @@
   @media (max-width: 1023px) { #faq .grid { row-gap: var(--s-6); } }
   @media (max-width: 639px) { .qa__item > summary { min-height: 72px; font-size: 17px; } .qa__a { padding-right: 0; } }
 
-  /* ---------- the close: black, a blue light over the question, the name under it as a quiet watermark ---------- */
+  /* ---------- the close: black, a blue light over the question, the two buttons, then one line: the logo and the
+     company, the contact and the legal pages ---------- */
   footer.closing { background-image: radial-gradient(60% 46% at 50% 0%, rgb(10 110 224 / 0.26), transparent 70%); }
+  .closing__cta { justify-content: center; }
   .close__head { display: grid; justify-items: center; gap: var(--s-5); text-align: center; }
   .close__head h2 { max-width: 620px; }
   .close__head .t-lead { max-width: 600px; }
-  /* the centred close is taller than the kit's split one: on a wide screen the footer grows past its screen rather than
-     let the name run into the links (the kit does the same below 1280) */
-  @media (min-width: 1280px) {
-    footer.closing { height: auto; min-height: 100svh; display: flex; flex-direction: column; }
-    footer.closing > .wrap { flex: 1 0 auto; height: auto; }
-  }
   .close__head .btn-row { justify-content: center; margin-top: var(--s-2); }
   html[data-buttons] .close__head .btn--secondary { background: rgb(255 255 255 / 0.06); border: 1px solid rgb(255 255 255 / 0.16); color: var(--ink); text-decoration: none; padding-inline: var(--s-5); }
   html[data-buttons] .close__head .btn--secondary:hover { background: rgb(255 255 255 / 0.12); }
   html[data-buttons] .close__head .btn--secondary::after { display: none; }
   .close__head .btn img { width: 20px; height: 20px; }
   @media (max-width: 639px) { .close__head { text-align: left; justify-items: start; } .close__head .btn-row { flex-direction: column; align-self: stretch; } .close__head .btn { width: 100%; } }
-  .close__word { color: color-mix(in oklab, var(--ink) 9%, transparent); }
-  .close__word > span { color: color-mix(in oklab, var(--ink) 5%, transparent); }
-  /* "AgendaDental24/7" is sixteen letters, not the kit's eight: sized to the .wrap's width (about 8.25em wide), room kept under the g */
-  .close__word { font-size: calc(min(100vw - 2 * var(--gut), var(--container)) / 8.25); line-height: 1.12; letter-spacing: -0.05em; }
+  .footer__legal { align-items: center; }
+  .footer__id { display: inline-flex; align-items: center; gap: var(--s-3); }
   .footer__brand { display: inline-flex; align-items: center; min-height: 44px; }
-  .footer__brand img.brand-logo { height: 52px; width: auto; }
-  .footer__lede { color: var(--muted); }
+  .footer__brand img.brand-logo { height: 32px; width: auto; }
   .footer__policies { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); }
+  .footer__policies a:hover { color: var(--ink); }
   nav.actionbar { box-shadow: 0 -12px 32px -12px rgb(11 13 16 / 0.18); }
 
-  /* ---------- why: the photograph left, Sofía's 45 minutes over its window, the words right ---------- */
+  /* ---------- why: the photograph left, the words right, and under them the same patient without Sofía and with her ---------- */
   .mx { align-items: stretch; }
   .mx-text { display: flex; flex-direction: column; align-items: flex-start; min-height: 0; }
   .mx-text h2 .muted { color: var(--muted); }
   .mx-text__more { display: grid; justify-items: start; gap: var(--s-4); margin-top: var(--s-5); }
   .mx-text__more .t-lead { color: var(--ink); }
-  .mx-vs { align-self: stretch; margin-top: auto; padding-top: var(--s-4); }
-  .mx-vs.clock-rows > li { padding-block: 12px; }
-  .mx-vs.clock-rows .is-won { margin-bottom: 0; }
+  .mx-vs { display: grid; gap: 8px; align-self: stretch; margin: auto 0 0; padding: var(--s-5) 0 0; list-style: none; }
+  .mx-vs li { padding: 12px 14px; border-radius: 12px; font-size: 15px; line-height: 1.45; }
+  .mx-vs b { font-weight: 600; }
+  .mx-vs .is-lost { background: #fbeeec; color: #8f2f22; }
+  .mx-vs .is-won { background: #e9f6ef; color: #0b5532; }
   .mx-photo { position: relative; min-height: 0; border-radius: 24px; background: var(--surface); }
   .mx-photo > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 42% 42%; border-radius: inherit; }
-  /* the card: the hero cards' white, radius and shadow (one card family) */
-  .mx-feed { position: absolute; z-index: 1; width: 360px; padding: 16px 18px 6px; border-radius: 18px; background: #fff; color: var(--p-ink);
-    box-shadow: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 30px 60px -24px rgb(11 13 16 / 0.35), 0 0 0 1px rgb(11 13 16 / 0.05); }
-  .mx-feed__top { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; color: var(--p-muted); }
-  .mx-feed__brand { width: 28px; height: 28px; padding: 4px; border-radius: 8px; background: var(--p-surface); object-fit: contain; flex: none; }
-  .mx-feed__top time { margin-left: auto; font-variant-numeric: tabular-nums; }
-  .mx-feed__list { margin: 10px 0 0; padding: 0; list-style: none; }
-  .mx-feed__list li { display: grid; grid-template-columns: 38px 22px minmax(0, 1fr) auto; grid-template-areas: "t i n r" "t i m m";
-    column-gap: 10px; row-gap: 2px; align-items: center; padding: 11px 0; border-top: 1px solid rgb(11 13 16 / 0.08); }
-  .mx-feed__list time { grid-area: t; align-self: start; font: 500 13px/20px var(--font-text); font-variant-numeric: tabular-nums; color: var(--p-muted); }
-  .mx-feed__list img { grid-area: i; align-self: start; width: 22px; height: 22px; }
-  .mx-feed__list b { grid-area: n; min-width: 0; font: 600 15px/20px var(--font-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .mx-feed__msg { grid-area: m; min-width: 0; font-size: 14px; line-height: 20px; color: var(--p-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .mx-feed__res { grid-area: r; padding: 3px 8px; border-radius: 999px; font: 500 12px/16px var(--font-text); white-space: nowrap; color: #0b5532; background: #e9f6ef; }
-  .mx-feed__res.is-info { color: #0b4a9e; background: #e8f0fc; }
-  .mx-feed__res.is-urgent { color: #8a3f0c; background: #fdeedd; }
 
-  /* desktop: the photograph on the left seven columns, the words on the right four, the card hanging into the gap */
+  /* desktop: the photograph on the left seven columns, the words on the right four */
   @media (min-width: 1280px) {
     .mx > .mx-photo { grid-column: 1 / span 7; grid-row: 1; }
     .mx > .mx-text { grid-column: 9 / span 4; grid-row: 1; }
-    .mx-feed { top: 40px; right: -100px; }
   }
-  @media (min-width: 1280px) and (max-width: 1439px) { .mx-text__more .t-lead { font-size: 17px; } .mx-vs.clock-rows > li { padding-block: 10px; } }
   /* 1024 to 1279: the words on top (heading left, the rest right), the photograph the whole width under them */
   @media (max-width: 1279px) {
     /* the block grows with the photograph's least height, so the section grows past the screen rather than spill */
     main > .section > .wrap > .mx.fill { flex: 1 0 auto; }
     .mx { grid-template-rows: auto minmax(380px, 1fr); row-gap: var(--head-gap); }
     .mx > .mx-text { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); align-items: start; }
-    .mx-text > .eyebrow, .mx-text > h2 { grid-column: 1 / span 6; }
-    .mx-text > h2 { grid-row: 2; }
-    .mx-text__more { grid-column: 7 / span 6; grid-row: 1 / span 2; margin-top: 0; align-self: start; }
-    .mx-vs { display: none; }
+    .mx-text > h2 { grid-column: 1 / span 6; grid-row: 1 / span 2; }
+    .mx-text__more { grid-column: 7 / span 6; grid-row: 1; margin-top: 0; align-self: start; }
+    .mx-vs { grid-column: 7 / span 6; grid-row: 2; margin-top: 0; }
     .mx > .mx-photo { grid-column: 1 / -1; min-height: 380px; }
     .mx-photo > img { object-position: 50% 40%; }
-    .mx-feed { top: 24px; right: 24px; width: 344px; }
   }
-  /* tablet and phone: the photograph at 3:2, the card under it on the grey surface, then the two rows */
+  /* tablet and phone: one column, the words, the photograph at 3:2, then the two lines */
   @media (max-width: 1023px) {
-    /* one column: the words, the photograph, the card, then the two rows to close, as on a desktop */
     .mx { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
     .mx > .mx-text { display: contents; }
-    .mx-text > .eyebrow { align-self: flex-start; }
     .mx-text__more { margin-top: var(--s-5); }
-    .mx > .mx-photo { order: 1; margin-top: var(--head-gap); }
-    .mx-vs { order: 2; display: grid; margin-top: var(--s-5); padding-top: 0; }
-    .mx > .mx-photo { min-height: 0; background: none; border-radius: 0; }
+    .mx > .mx-photo { order: 1; margin-top: var(--head-gap); min-height: 0; background: none; border-radius: 0; }
+    .mx-vs { order: 2; padding-top: var(--s-5); }
     .mx-photo > img { position: static; height: auto; aspect-ratio: 3 / 2; border-radius: 20px; }
-    .mx-feed { position: static; width: auto; margin-top: var(--s-4); background: var(--surface); box-shadow: none; }
-    .mx-feed__brand { background: #fff; }
   }
-  @media (max-width: 639px) { .mx-feed { padding-inline: 14px; } .mx-feed__list li { grid-template-columns: 36px 20px minmax(0, 1fr) auto; column-gap: 8px; } .mx-feed__list img { width: 20px; height: 20px; } }
 
   /* ---------- more: when Sofía writes, the title, the client's photograph and her WhatsApp laid on its foot ---------- */
-  #ademas h2 .muted { color: var(--muted); }
   .xc-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gutter); margin-top: var(--head-gap); }
   .xc { display: flex; flex-direction: column; min-height: 0; padding: 20px; border-radius: 22px; background: #fff;
     box-shadow: 0 0 0 1px rgb(11 13 16 / 0.05), 0 24px 48px -32px rgb(11 13 16 / 0.3); }
@@ -429,8 +293,6 @@
     .xc-row { grid-template-rows: auto auto minmax(0, 1fr) auto; row-gap: 0; }
     .xc { display: grid; grid-row: span 4; grid-template-rows: subgrid; }
   }
-  /* a short desktop screen (1280x800): the heading keeps its first sentence, so the photographs keep their height */
-  @media (min-width: 1280px) and (max-height: 860px) { #ademas h2 .muted { display: none; } }
   @media (max-width: 1279px) { main > .section > .wrap > .xc-row.fill { flex: 1 0 auto; } }
   /* 1024 to 1279: narrow cards, so the message sits under the photograph instead of on it */
   @media (min-width: 1024px) and (max-width: 1279px) {
@@ -487,47 +349,22 @@
 </header>
 
 <main id="top">
-  <!-- HERO: from 1024px words left and the phone right, on black, one screen; under it centred words and the phone on the
-       line where the black meets the white; on a phone the chat itself, no phone drawn round it. The picture is the product
-       itself, the clinic's WhatsApp open, live, with the form that came in and the appointment it left beside it -->
+  <!-- HERO: the title, one line, one button and the live phone. From 1024px the words left and the phone right, on black,
+       one screen; under it centred words and the phone on the line where the black meets the white; on a phone the chat
+       itself, no phone drawn round it. The picture is the product itself: the clinic's WhatsApp open, live -->
   <section class="hero hero--stage rv-split ground-inverse" data-enter aria-labelledby="hero-h">
     <div class="wrap"><div class="hero-text">
       <div class="rv-copy">
-        <ul class="rv-chips">
-          <li><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="m5.4 8.2 1.8 1.8 3.5-3.7"/></svg>Para clínicas dentales</li>
-          <li><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="m5.4 8.2 1.8 1.8 3.5-3.7"/></svg>Contesta en menos de 1 minuto, a cualquier hora</li>
-        </ul>
         <h1 id="hero-h">Deja de perder los pacientes que ya has pagado</h1>
-        <p class="hero__lead"><span class="lead-long">Sofía contesta tu WhatsApp, Instagram, Messenger y los formularios de tus anuncios. Pregunta qué necesita el paciente, le pide sus datos, mira tu agenda, le da cita y te avisa.</span><span class="lead-short">Sofía contesta el WhatsApp, Instagram, Messenger y los formularios de tu clínica dental, da la cita y te avisa.</span></p>
+        <p class="hero__lead">Sofía contesta en menos de un minuto el WhatsApp, Instagram, Messenger y los formularios de tu clínica dental, da la cita y te avisa.</p>
         <div class="btn-row">
-          <a class="btn btn--primary" href="#demo">Escríbele como un paciente<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
-          <a class="btn btn--secondary" href="https://wa.me/34663291101?text=Hola%2C%20quiero%20a%20Sof%C3%ADa%20contestando%20el%20WhatsApp%20de%20mi%20cl%C3%ADnica." data-link="whatsapp" data-wa-text="Hola, quiero a Sofía contestando el WhatsApp de mi clínica.">La quiero en mi clínica</a>
+          <a class="btn btn--primary" href="#demo">Prueba la demo<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
         </div>
       </div>
       <div class="rv-stage hero__media" id="demo">
-        <div class="rv-card rv-card--lead" aria-hidden="true">
-          <div class="rv-card__top"><img src="assets/icons/instagram.svg" data-icon="instagram" alt="" width="28" height="28">Nuevo formulario<time>22:47</time></div>
-          <p class="rv-card__name">María López</p>
-          <p class="rv-card__sub">Limpieza · anuncio de Instagram</p>
-          <p class="rv-card__status"><i></i>Sofía le ha contestado</p>
-        </div>
         <div class="wa-stage" data-wa-demo>
-          <noscript><a class="btn btn--primary" href="https://wa.me/34663291101">Escríbenos por WhatsApp</a></noscript>
+          <noscript><a class="btn btn--primary" href="https://wa.me/34663291101">La quiero en mi clínica</a></noscript>
         </div>
-        <div class="rv-card rv-card--cita" aria-hidden="true">
-          <div class="rv-card__top"><svg class="rv-card__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4m8-4v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18m-12 6 2 2 4-4"/></svg>Cita en tu agenda<time>22:49</time></div>
-          <p class="rv-card__name">Jueves, 17:00</p>
-          <p class="rv-card__sub">María López · limpieza, primera visita</p>
-          <div class="rv-card__days"><span>L</span><span>M</span><span>X</span><span class="is-on">J</span><span>V</span><span>S</span></div>
-        </div>
-      </div>
-      <div class="works-with">
-        <span class="works-with__label">Funciona con</span>
-        <ul>
-          <li><img src="assets/icons/whatsapp.svg" data-icon="whatsapp" alt="" width="24" height="24">WhatsApp</li>
-          <li><img src="assets/icons/instagram.svg" data-icon="instagram" alt="" width="24" height="24">Instagram</li>
-          <li><img src="assets/icons/messenger.svg" data-icon="messenger" alt="" width="24" height="24">Messenger</li>
-        </ul>
       </div>
     </div></div>
   </section>
@@ -543,139 +380,25 @@
     })();
   </script>
 
-  <!-- WHY: the words first; on a desktop the photograph of the dentist at work takes the left seven
-       columns and Sofía's last 45 minutes lie over its window, hanging into the gap; the words on the right.
-       Under 1280 the words go on top and the photograph runs the whole width under them.
-       The photograph is a stand-in for the client's own -->
+  <!-- WHY: on a desktop the photograph of the dentist at work on the left seven columns, the words on the right and,
+       under them, the same patient without Sofía and with her. Under 1280 the words go on top and the photograph runs
+       the whole width under them. The photograph is a stand-in for the client's own -->
   <section class="section" id="minuto" aria-labelledby="minuto-h">
     <div class="wrap">
       <div class="grid fill mx">
         <div class="mx-text">
-          <p class="eyebrow"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="m5.4 8.2 1.8 1.8 3.5-3.7"/></svg>Por qué</p>
           <h2 id="minuto-h">Tú pasas consulta. <span class="muted">Sofía contesta los mensajes.</span></h2>
           <div class="mx-text__more">
             <p class="t-lead">El paciente que te escribe no espera: si no le contestan rápido, escribe a la siguiente clínica. Sofía le contesta en segundos y tú sigues con el paciente que tienes en el sillón.</p>
-            <a class="link" href="#demo">Escríbele a Sofía</a>
+            <a class="link" href="#demo">Prueba la demo</a>
           </div>
-          <ul class="rows clock-rows mx-vs" aria-label="El mismo mensaje, sin Sofía y con Sofía">
-            <li class="is-lost"><time>13:30</time><span class="rows__name">Sin Sofía: le llamas al acabar la consulta y ya tiene cita en otra clínica.</span></li>
-            <li class="is-won"><time>10:04</time><span class="rows__name">Con Sofía: le contesta al momento y la cita es contigo.</span></li>
+          <ul class="mx-vs" aria-label="El mismo paciente, sin Sofía y con Sofía">
+            <li class="is-lost"><b>Sin Sofía:</b> le llamas al acabar la consulta y ya tiene cita en otra clínica.</li>
+            <li class="is-won"><b>Con Sofía:</b> le contesta al momento y la cita es contigo.</li>
           </ul>
         </div>
         <div class="mx-photo">
           <img src="assets/img/photo-es-clinica.jpg" srcset="assets/img/photo-es-clinica-500.jpg 500w, assets/img/photo-es-clinica-960.jpg 960w, assets/img/photo-es-clinica.jpg 1280w" sizes="(max-width: 1279px) 100vw, 760px" width="1280" height="854" alt="Un dentista con mascarilla y lupas atiende a una paciente en una clínica dental con vistas a una calle de Madrid" loading="lazy" decoding="async">
-          <div class="mx-feed" role="img" aria-label="Lo que ha contestado Sofía mientras pasabas consulta, de 10:00 a 10:45: a Carmen Ruiz, por WhatsApp, cita el martes a las 10:30; a Diego Romero, por Instagram, el precio de un blanqueamiento; a Nuria Vidal, por Messenger, un dolor de muela, como urgencia y con aviso a la clínica; a Raúl Ortega, por WhatsApp, cita el jueves a las 18:30.">
-            <div class="mx-feed__top"><img class="mx-feed__brand" src="assets/img/logo.webp" alt="" width="218" height="192" loading="lazy" decoding="async">Mientras pasas consulta<time>10:00–10:45</time></div>
-            <ul class="mx-feed__list">
-              <li><time>10:04</time><img src="assets/icons/whatsapp.svg" data-icon="whatsapp" alt="" width="22" height="22"><b>Carmen Ruiz</b><span class="mx-feed__res">Cita mar. 10:30</span><span class="mx-feed__msg">¿Tenéis hueco para una revisión?</span></li>
-              <li><time>10:11</time><img src="assets/icons/instagram.svg" data-icon="instagram" alt="" width="22" height="22"><b>Diego Romero</b><span class="mx-feed__res is-info">Precio enviado</span><span class="mx-feed__msg">¿Cuánto cuesta un blanqueamiento?</span></li>
-              <li><time>10:23</time><img src="assets/icons/messenger.svg" data-icon="messenger" alt="" width="22" height="22"><b>Nuria Vidal</b><span class="mx-feed__res is-urgent">Urgencia: te avisa</span><span class="mx-feed__msg">Me duele mucho una muela</span></li>
-              <li><time>10:38</time><img src="assets/icons/whatsapp.svg" data-icon="whatsapp" alt="" width="22" height="22"><b>Raúl Ortega</b><span class="mx-feed__res">Cita jue. 18:30</span><span class="mx-feed__msg">¿Hacéis implantes? ¿Financiáis?</span></li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- APP-FRAME: the clinic's side. The patients of the day beside Sofía's open conversation, in one app window on a grey tray.
-       Demo patients; the price and the two times are the demo clinic's own (api/_prompt.js) -->
-  <section class="section ground-surface" id="clinica" aria-labelledby="clinica-h">
-    <div class="wrap">
-      <div class="grid rv-split-head">
-        <div class="span-6">
-          <p class="eyebrow"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="m5.4 8.2 1.8 1.8 3.5-3.7"/></svg>Lo que ves tú</p>
-          <h2 id="clinica-h">Ningún paciente se queda sin contestar</h2>
-        </div>
-        <p class="t-lead span-6 start-7">Sofía contesta cada mensaje y cada formulario en cuanto llega, con tus precios y tus horarios. Te avisa de cada cita nueva: quién viene, para qué y cuándo.</p>
-      </div>
-      <div class="ui app fill" role="img" aria-label="El panel de AgendaDental24/7: los pacientes de hoy con su motivo, de dónde llegan y su estado, y la conversación de Sofía con María López, que pregunta el precio de una limpieza y elige cita el jueves a las 17:00." data-ui-pause-host>
-        <div class="app__pane app__pane--list">
-          <div class="ui ui-panel ui-win" data-ui="window" data-open="Nuevo" data-work="Contestando" data-done="Con cita">
-            <div class="ui-win__bar">
-              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span class="ui-win__crumb"><img class="ui-brand" src="assets/img/logo.webp" alt="" width="218" height="192" loading="lazy" decoding="async">Pacientes <i>/</i> <b>Hoy</b></span>
-              <span class="ui-spacer"></span>
-              <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">Buscar</span><span class="ui-kbd">/</span></span>
-            </div>
-            <div class="ui-win__body">
-              <nav class="ui-win__side" aria-hidden="true">
-                <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.5 9h3l1 1.5h3l1-1.5h3"/><path d="M2.5 9 4 3.5h8L13.5 9v3.5h-11z"/></svg>Nuevos<em>3</em></span>
-                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/></svg>Citas<em>14</em></span>
-                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="6" r="2.5"/><path d="M3.5 13.5c.6-2.3 2.4-3.5 4.5-3.5s3.9 1.2 4.5 3.5"/></svg>Para ti<em>1</em></span>
-                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg>Archivo</span>
-                <span class="ui-win__label">Origen</span>
-                <span class="ui-win__nav"><span class="ui-win__hash">#</span>WhatsApp</span>
-                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Instagram</span>
-                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Messenger</span>
-                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Web</span>
-              </nav>
-              <div class="ui-win__main">
-                <div class="ui-win__cols" aria-hidden="true"><span>Paciente</span><span>Motivo</span><span>Estado</span><span>Hace</span></div>
-                <ul class="ui-win__rows">
-                <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">ML</span><span class="ui-win__who">María López</span><span class="ui-win__sub">Limpieza · Instagram</span><span class="ui-win__st" data-st>Nuevo</span><span class="ui-win__age">ahora</span></li>
-                <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">JM</span><span class="ui-win__who">Javier Martín</span><span class="ui-win__sub">Dolor de muela · WhatsApp</span><span class="ui-win__st" data-st>Nuevo</span><span class="ui-win__age">1 min</span></li>
-                <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">LF</span><span class="ui-win__who">Lucía Fernández</span><span class="ui-win__sub">Ortodoncia invisible · Messenger</span><span class="ui-win__st" data-st>Nuevo</span><span class="ui-win__age">3 min</span></li>
-                <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">PS</span><span class="ui-win__who">Pablo Sánchez</span><span class="ui-win__sub">Duda sobre su presupuesto · Web</span><span class="ui-win__st is-you" data-st>Para ti</span><span class="ui-win__age">6 min</span></li>
-                <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">AG</span><span class="ui-win__who">Ana García</span><span class="ui-win__sub">Implante · Web</span><span class="ui-win__st is-done" data-st>Con cita</span><span class="ui-win__age">12 min</span></li>
-                <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">SN</span><span class="ui-win__who">Sergio Navarro</span><span class="ui-win__sub">Blanqueamiento · Instagram</span><span class="ui-win__st is-done" data-st>Con cita</span><span class="ui-win__age">18 min</span></li>
-                <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">ET</span><span class="ui-win__who">Elena Torres</span><span class="ui-win__sub">Revisión para su hijo · WhatsApp</span><span class="ui-win__st is-done" data-st>Con cita</span><span class="ui-win__age">25 min</span></li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="app__pane app__pane--open" data-ui-loop>
-          <div class="ui ui-panel ui-chat" data-ui="chat">
-            <div class="ui-head">
-              <span class="ui-agent" aria-hidden="true"></span>
-              <div class="ui-title">Sofía · María López</div>
-              <span class="ui-chat__online">En línea</span>
-              <span class="ui-spacer"></span>
-              <span class="ui-chat__tool" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M3 8h10M8 3v10" transform="rotate(45 8 8)"/></svg></span>
-            </div>
-            <div class="ui-chat__body">
-              <div class="ui-chat__day">Hoy, 22:47</div>
-              <div class="ui-msg ui-msg--me" data-chat-q>
-                <span class="ui-msg__text">Hola, he visto vuestro anuncio en Instagram. ¿Cuánto cuesta una limpieza?</span>
-              </div>
-              <div class="ui-msg ui-msg--bot" data-chat-a>
-                <span class="ui-agent ui-msg__av" aria-hidden="true"></span>
-                <span class="ui-msg__col">
-                  <span class="ui-chat__answer">Este mes, si es su primera visita, la limpieza le sale por <b>35 €</b>. Tengo hueco el <b>jueves a las 17:00</b> o a las 18:30.</span>
-                  <span class="ui-chat__srcs">
-                    <span class="ui-chat__src"><svg class="ui-icon" viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/></svg>Agenda de la clínica</span>
-                    <span class="ui-chat__src"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/></svg>Precios y promociones</span>
-                  </span>
-                </span>
-              </div>
-              <div class="ui-msg ui-msg--me">
-                <span class="ui-msg__text">El jueves a las 17:00, perfecto.</span>
-              </div>
-              <div class="ui-msg ui-msg--bot">
-                <span class="ui-agent ui-msg__av" aria-hidden="true"></span>
-                <span class="ui-msg__col"><span class="ui-chat__answer">Perfecto. ¿Me dice su nombre y apellidos?</span></span>
-              </div>
-              <div class="ui-msg ui-msg--me">
-                <span class="ui-msg__text">María López García</span>
-              </div>
-              <div class="ui-msg ui-msg--bot">
-                <span class="ui-agent ui-msg__av" aria-hidden="true"></span>
-                <span class="ui-msg__col"><span class="ui-chat__answer">Le confirmo: María López García, limpieza, primera visita. <b>Jueves a las 17:00</b>. ¿Es correcto?</span></span>
-              </div>
-              <div class="ui-msg ui-msg--me">
-                <span class="ui-msg__text">Sí, gracias.</span>
-              </div>
-              <div class="ui-msg ui-msg--bot">
-                <span class="ui-agent ui-msg__av" aria-hidden="true"></span>
-                <span class="ui-msg__col"><span class="ui-chat__answer">Perfecto, María. Queda su cita el jueves a las 17:00. ¡Hasta el jueves!</span></span>
-              </div>
-            </div>
-            <div class="ui-chat__input">
-              <span class="ui-chat__ph">Escribe un mensaje</span>
-              <span class="ui-chat__send" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 13V3.5M3.8 7.5 8 3.3l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-            </div>
-          </div>
         </div>
       </div>
     </div>
@@ -687,11 +410,10 @@
     <div class="wrap">
       <div class="grid fill">
         <div class="span-6 como__text">
-          <p class="eyebrow"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="m5.4 8.2 1.8 1.8 3.5-3.7"/></svg>Cómo funciona</p>
           <h2 id="como-h">Lista en tres pasos. <span class="muted">Sin cambiar tu WhatsApp ni tu agenda.</span></h2>
           <ol class="steps-list">
             <li><span><b>Nos pasas tu información.</b> Tratamientos, precios, financiación, horarios y dirección. Sofía contesta solo con eso.</span></li>
-            <li><span><b>Conectamos tus canales y tu agenda.</b> Tu WhatsApp, Instagram y Messenger, los formularios de tus anuncios y el calendario donde das las citas.</span></li>
+            <li><span><b>Conectamos tus canales y tu agenda.</b> Los que ya usas, con el calendario donde das las citas.</span></li>
             <li><span><b>Sofía contesta y da la cita.</b> En segundos, también de noche y en festivo. Cuando la cita queda en tu agenda, te avisa con los datos del paciente.</span></li>
           </ol>
         </div>
@@ -702,18 +424,12 @@
     </div>
   </section>
 
-  <!-- MORE: when no one writes, Sofía does. Three cards, each when she writes, its title, the client's photograph
+  <!-- MORE: when no one writes, Sofía does. The title, then three cards, each when she writes, its title, the client's photograph
        and the WhatsApp she sends laid on its foot. The photographs are cut from the client's own mockup at 540x306:
        the full-size originals go in their place -->
   <section class="section ground-surface" id="ademas" aria-labelledby="ademas-h">
     <div class="wrap">
-      <div class="grid rv-split-head">
-        <div class="span-6">
-          <p class="eyebrow"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="m5.4 8.2 1.8 1.8 3.5-3.7"/></svg>Además</p>
-          <h2 id="ademas-h">Cuando nadie escribe, escribe Sofía. <span class="muted">Para que te recomienden, vuelvan y reserven.</span></h2>
-        </div>
-        <p class="t-lead span-6 start-7">Al paciente que sale contento le pide una reseña en Google. A quien lleva seis meses sin venir le recuerda que le toca la revisión. Y al que preguntó y no llegó a reservar le vuelve a escribir.</p>
-      </div>
+      <h2 id="ademas-h">Cuando nadie escribe, escribe Sofía.</h2>
       <div class="xc-row fill">
         <article class="xc">
           <p class="xc__when"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.75V8l2.25 1.5"/></svg>Al salir de la cita</p>
@@ -742,24 +458,15 @@
     <div class="wrap">
       <div class="grid">
         <div class="qa__lead span-5">
-          <p class="eyebrow"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="m5.4 8.2 1.8 1.8 3.5-3.7"/></svg>Preguntas</p>
           <h2 id="preguntas-h">Preguntas sobre AgendaDental24/7</h2>
           <p class="t-lead">Lo que nos preguntan los dentistas antes de dejar que Sofía conteste por ellos.</p>
           <!-- whatsapp: +34 663 291 101 (site-config.js) -->
-          <a class="link" href="https://wa.me/34663291101?text=Hola%2C%20quiero%20informaci%C3%B3n%20de%20AgendaDental24%2F7%20para%20mi%20cl%C3%ADnica." data-link="whatsapp"><img src="assets/icons/whatsapp.svg" data-icon="whatsapp" alt="" width="24" height="24">Escríbenos por WhatsApp</a>
+          <a class="link" href="https://wa.me/34663291101?text=Hola%2C%20quiero%20informaci%C3%B3n%20de%20AgendaDental24%2F7%20para%20mi%20cl%C3%ADnica." data-link="whatsapp"><img src="assets/icons/whatsapp.svg" data-icon="whatsapp" alt="" width="24" height="24">La quiero en mi clínica</a>
         </div>
         <div class="qa span-6 start-7">
           <details class="qa__item" name="faq">
-            <summary><span class="qa__q">¿Dónde contesta Sofía?</span><span class="qa__icon" aria-hidden="true"></span></summary>
-            <div class="qa__a"><p>En el WhatsApp de tu clínica, en los mensajes de Instagram y Messenger y en los formularios de tus anuncios y de tu web. A quien rellena un formulario le escribe por WhatsApp en segundos.</p></div>
-          </details>
-          <details class="qa__item" name="faq">
-            <summary><span class="qa__q">¿Cómo me entero de las citas que da?</span><span class="qa__icon" aria-hidden="true"></span></summary>
-            <div class="qa__a"><p>Te avisa de cada cita nueva con el nombre del paciente, su teléfono, el motivo y la hora, y la deja en tu agenda. Si un paciente necesita hablar con alguien de la clínica, también te avisa.</p></div>
-          </details>
-          <details class="qa__item" name="faq">
             <summary><span class="qa__q">¿Escribe desde el WhatsApp de mi clínica?</span><span class="qa__icon" aria-hidden="true"></span></summary>
-            <div class="qa__a"><p>Sí. Tus pacientes ven el nombre de tu clínica, como en la demo, y la conversación queda en tu WhatsApp.</p></div>
+            <div class="qa__a"><p>Sí. Tus pacientes ven el nombre de tu clínica, como en la demo, y la conversación queda en tu WhatsApp. A quien rellena un formulario de tus anuncios o de tu web le escribe por ahí en segundos.</p></div>
           </details>
           <details class="qa__item" name="faq">
             <summary><span class="qa__q">¿Y si ya tengo recepcionista?</span><span class="qa__icon" aria-hidden="true"></span></summary>
@@ -790,7 +497,7 @@
 
 <footer class="footer closing footer--dark ground-inverse" id="contact" aria-labelledby="close-h">
   <div class="wrap">
-    <div class="closing__cta close--word">
+    <div class="closing__cta">
       <div class="close__head">
         <h2 id="close-h">¿Cuántos pacientes has pagado este mes para otra clínica?</h2>
         <p class="t-lead">Dos pacientes sin contestar a la semana son más de cien al año. Escríbele a Sofía como lo haría uno de ellos y mira cuánto tarda en contestarte.</p>
@@ -799,27 +506,18 @@
           <a class="btn btn--secondary" href="https://wa.me/34663291101?text=Hola%2C%20quiero%20a%20Sof%C3%ADa%20contestando%20el%20WhatsApp%20de%20mi%20cl%C3%ADnica." data-link="whatsapp" data-wa-text="Hola, quiero a Sofía contestando el WhatsApp de mi clínica."><img src="assets/icons/whatsapp.svg" data-icon="whatsapp" alt="" width="20" height="20">La quiero en mi clínica</a>
         </div>
       </div>
-      <p class="close__word" aria-hidden="true">AgendaDental<span>24/7</span></p>
     </div>
     <div class="closing__links">
-      <div class="grid">
-        <div class="span-6 stack-4">
-          <a class="footer__brand" href="#top" aria-label="AgendaDental24/7, volver arriba"><img class="brand-logo" src="assets/img/logo.webp" alt="" width="218" height="192" loading="lazy" decoding="async"></a>
-          <p class="footer__lede">Recepcionista con IA para clínicas dentales en España: contesta, da la cita y te avisa.</p>
-        </div>
-        <div class="span-2 footer__col"><h3>Demo</h3><ul><li><a href="#demo">Escríbele a Sofía</a></li><li><a href="/demo">Demo a pantalla completa</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>AgendaDental24/7</h3><ul><li><a href="#minuto">Por qué</a></li><li><a href="#clinica">Lo que ves tú</a></li><li><a href="#como">Cómo funciona</a></li><li><a href="#faq">Preguntas</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Contacto</h3><ul><li><a href="https://wa.me/34663291101?text=Hola%2C%20quiero%20informaci%C3%B3n%20de%20AgendaDental24%2F7%20para%20mi%20cl%C3%ADnica." data-link="whatsapp">WhatsApp</a></li><li><a href="tel:+34663291101">+34 663 291 101</a></li><li><a href="mailto:hola@agendadental247.com" data-link="email">Correo</a></li></ul></div>
-      </div>
       <div class="footer__legal">
-        <span>&copy; 2026 AgendaDental24/7 · REFLUXE LOIAL SRL</span>
-        <nav class="footer__policies" aria-label="Información legal"><a href="/aviso-legal">Aviso legal</a><a href="/privacidad">Privacidad</a><a href="/cookies">Cookies</a></nav>
+        <span class="footer__id"><a class="footer__brand" href="#top" aria-label="AgendaDental24/7, volver arriba"><img class="brand-logo" src="assets/img/logo.webp" alt="" width="218" height="192" loading="lazy" decoding="async"></a>&copy; 2026 AgendaDental24/7 · REFLUXE LOIAL SRL</span>
+        <nav class="footer__policies" aria-label="Contacto e información legal"><a href="https://wa.me/34663291101?text=Hola%2C%20quiero%20informaci%C3%B3n%20de%20AgendaDental24%2F7%20para%20mi%20cl%C3%ADnica." data-link="whatsapp">WhatsApp</a><a href="mailto:hola@agendadental247.com" data-link="email">Correo</a><a href="/aviso-legal">Aviso legal</a><a href="/privacidad">Privacidad</a><a href="/cookies">Cookies</a></nav>
       </div>
     </div>
   </div>
 </footer>
 
-<!-- PHONE BAR: under 640px, once the hero's button has scrolled away; system.js hides it while the screen shows the same action -->
+<!-- PHONE BAR: under 640px, once the hero has scrolled away; system.js hides it while the screen shows the same action.
+     "WhatsApp" here, not "La quiero en mi clínica": the long name does not fit beside "Prueba la demo" on a phone -->
 <nav class="actionbar" aria-label="Acciones rápidas">
   <a class="btn btn--primary" href="#demo">Prueba la demo</a>
   <a class="btn btn--secondary" href="https://wa.me/34663291101?text=Hola%2C%20quiero%20informaci%C3%B3n%20de%20AgendaDental24%2F7%20para%20mi%20cl%C3%ADnica." data-link="whatsapp"><img src="assets/icons/whatsapp.svg" data-icon="whatsapp" alt="" width="18" height="18">WhatsApp</a>

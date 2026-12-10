@@ -129,23 +129,20 @@
 .wa-speed.is-live { animation: wa-pop .5s cubic-bezier(.2, .8, .2, 1); }
 @keyframes wa-pop { 40% { transform: scale(1.06); } }
 /* "Empezar de nuevo": beside the time, once there is a chat to start again */
-.wa-again, .wa-big { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 15px 8px 12px; border-radius: 999px; border: 1px solid var(--line, rgb(6 82 92 / .14)); background: var(--surface, #fff); color: inherit; font: inherit; font-weight: 500; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .15s, transform .12s ease; animation: wa-pop .4s cubic-bezier(.2, .8, .2, 1); }
+.wa-again { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 15px 8px 12px; border-radius: 999px; border: 1px solid var(--line, rgb(6 82 92 / .14)); background: var(--surface, #fff); color: inherit; font: inherit; font-weight: 500; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .15s, transform .12s ease; animation: wa-pop .4s cubic-bezier(.2, .8, .2, 1); }
 .wa-again[hidden] { display: none; }
-.wa-again svg, .wa-big svg { width: 17px; height: 17px; flex: none; }
-.wa-again:hover, .wa-big:hover { background: var(--bg, #f7f9f8); }
-.wa-again:active, .wa-big:active { transform: scale(.96); }
-.wa-again:focus-visible, .wa-big:focus-visible { outline: 2px solid #0b7a49; outline-offset: 2px; }
-/* "Ver en grande": from the start, wider than a phone (on a phone a tap on the chat opens it) */
-.wa-big { animation: none; }
-@media (max-width: 639px), (pointer: coarse) and (max-height: 500px) { .wa-big { display: none; } }
+.wa-again svg { width: 17px; height: 17px; flex: none; }
+.wa-again:hover { background: var(--bg, #f7f9f8); }
+.wa-again:active { transform: scale(.96); }
+.wa-again:focus-visible { outline: 2px solid #0b7a49; outline-offset: 2px; }
 /* a narrow stage (a phone): the two don't fit on one line, so the time goes above "Empezar de nuevo", a little
    smaller, and the room for both is kept from the start (the phone doesn't move when the button comes) */
 @container (max-width: 440px) {
   .wa-phone { --wa-under: 96px; }
   .wa-under { flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; gap: 6px; min-height: 77px; font-size: 14px; }
   .wa-speed { gap: 7px; padding: 7px 11px; }
-  .wa-again, .wa-big { gap: 6px; min-height: 36px; padding: 7px 12px 7px 10px; }
-  .wa-again svg, .wa-big svg { width: 15px; height: 15px; }
+  .wa-again { gap: 6px; min-height: 36px; padding: 7px 12px 7px 10px; }
+  .wa-again svg { width: 15px; height: 15px; }
 }
 
 /* ---------- full screen (wa-demo.js): the phone and the line under it move into this layer on <body> */
@@ -160,7 +157,6 @@ html.wa-open nav.actionbar { visibility: hidden; }
 .wa-full .wa-phone { height: min(calc(100dvh - 136px), 960px); animation: wa-full-grow .34s cubic-bezier(.2, .8, .2, 1) both;
   box-shadow: 0 0 0 1.5px #57514d, 0 0 0 3px #1a1716, 0 50px 100px -30px rgb(0 0 0 / .7), 0 0 140px rgb(10 110 224 / .28); }
 .wa-full .wa-under { --ink: #f5f6f8; --bg: rgb(255 255 255 / .1); --surface: rgb(255 255 255 / .08); --line: rgb(255 255 255 / .2); color: #f5f6f8; }
-.wa-full .wa-big { display: none; }
 .wa-close { position: absolute; top: 20px; right: 20px; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border-radius: 50%;
   border: 1px solid rgb(255 255 255 / .22); background: rgb(255 255 255 / .08); color: #fff; cursor: pointer; transition: background .15s, transform .12s ease; }
 .wa-close:hover { background: rgb(255 255 255 / .16); }

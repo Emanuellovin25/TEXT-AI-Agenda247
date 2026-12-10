@@ -18,7 +18,7 @@
   Full screen: the chat as big as the visitor's device allows. On a phone (or a phone on its side) it takes the whole
   screen like WhatsApp itself, with the phone's own status bar; ‹ or the browser's Back leaves it. Anything wider:
   the phone grows to the height of the window over the dimmed page; Esc, ✕, Back or a click beside it leaves. It
-  opens from the page's "#demo" links and "Ver en grande" (under the phone), and on a phone from a tap on the chat.
+  opens from the page's "#demo" links ("Prueba la demo") and on a phone from a tap on the chat.
   Mount: any element with data-wa-demo (one per page).
 */
 (function () {
@@ -490,7 +490,6 @@
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
     send: '<svg class="ic-send" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.4 20.2 21 12 4.4 3.8 4.4 10.2 15.5 12 4.4 13.8z"/></svg>',
     mic: '<svg class="ic-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
-    expand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>',
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
     ticks: '<svg viewBox="0 0 16 11" fill="currentColor" aria-hidden="true"><path d="M11.07.65 4.5 7.6 1.65 4.7.5 5.85l4 4.05 7.72-8.1zM14.85.65 8.3 7.6l-.75-.76-1.15 1.17 1.9 1.94 7.72-8.13z"/></svg>',
     wa: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35zM12.05 21.5a9.46 9.46 0 0 1-4.82-1.32l-.35-.21-3.58.94.96-3.49-.23-.36a9.43 9.43 0 0 1-1.45-5.03c0-5.22 4.25-9.47 9.48-9.47 2.53 0 4.91.99 6.7 2.78a9.41 9.41 0 0 1 2.77 6.7c0 5.22-4.25 9.46-9.47 9.46zm8.06-17.53A11.33 11.33 0 0 0 12.05.63C5.77.63.66 5.74.66 12.02c0 2.01.52 3.97 1.52 5.69L.57 23.6l6.04-1.58a11.36 11.36 0 0 0 5.43 1.38c6.28 0 11.39-5.11 11.39-11.39 0-3.04-1.18-5.9-3.33-8.05z"/></svg>',
@@ -531,7 +530,6 @@
 <div class="wa-under">
   <span class="wa-speed" aria-live="polite">Escríbele y mide cuánto tarda</span>
   <button class="wa-again" type="button" hidden>${ICON.reset}Empezar de nuevo</button>
-  <button class="wa-big" type="button">${ICON.expand}Ver en grande</button>
 </div>`;
   }
 
@@ -907,7 +905,7 @@
        The chat's elements move into a layer on <body> and back (the page's hero clips and contains what is in it),
        with their listeners and the conversation as they are. The cursor goes into the field in the same tap that
        opens it: iOS opens the keyboard only for a focus inside the tap itself. */
-    const phone = $(".wa-phone"), under = $(".wa-under"), back = $(".wa-back"), big = $(".wa-big");
+    const phone = $(".wa-phone"), under = $(".wa-under"), back = $(".wa-back");
     const phoneMQ = matchMedia("(max-width: 639px), (pointer: coarse) and (max-height: 500px)");
     const vv = window.visualViewport;
     let full = null, closing = false;
@@ -975,8 +973,7 @@
     if (phoneMQ.addEventListener) phoneMQ.addEventListener("change", () => { if (full) closeFull(); });
     if (vv) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); }
     back.addEventListener("click", () => closeFull());
-    big.addEventListener("click", () => enter(big));
-    // the page's "Prueba la demo" / "Escríbele como un paciente" links (href="#demo") open it, the cursor in the field
+    // the page's "Prueba la demo" links (href="#demo") open it, the cursor in the field
     document.querySelectorAll('a[href="#demo"]').forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); enter(a); }));
     // on a phone, a tap anywhere on the chat opens it (a link or a live button in it does its own thing)
     const ownTap = (el) => !!el.closest("a, button:not(:disabled):not(.wa-send)");
