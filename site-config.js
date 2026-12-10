@@ -25,6 +25,8 @@
             Ej.: "149 € al mes por clínica, IVA incluido."
             Vacío = se muestra "Una cuota mensual fija por clínica. Escríbenos
             por WhatsApp y te pasamos el precio."
+            Al ponerlo, cambia también la respuesta "¿Cuánto cuesta?" del
+            bloque FAQPage (id="faq-schema") en el <head> de index.html.
 */
 window.AGENDA_CONFIG = {
   demoUrl: "/demo",
@@ -48,20 +50,23 @@ window.AGENDA_CONFIG = {
       });
     }
     if (c.email) document.querySelectorAll('[data-link="email"]').forEach(function (a) { a.href = 'mailto:' + c.email; });
-    if (c.price) document.querySelectorAll('[data-fill="price"]').forEach(function (el) { el.textContent = c.price; });
-    faqSchema();
+    if (c.price) {
+      document.querySelectorAll('[data-fill="price"]').forEach(function (el) { el.textContent = c.price; });
+      faqSchema();
+    }
   }
-  // FAQPage (datos estructurados para Google), leído de las preguntas de la página, ya con el precio puesto
+  // FAQPage: index.html ya lo trae escrito (id="faq-schema"), para los buscadores y asistentes de IA que no ejecutan JavaScript.
+  // Con un precio puesto, se rehace desde las preguntas de la página para que diga el precio. Los que no ejecutan
+  // JavaScript siguen leyendo el bloque escrito: al poner el precio, cámbialo también en esa respuesta de index.html.
   function faqSchema() {
     var items = [].slice.call(document.querySelectorAll('.qa__item, .faq__item')).map(function (el) {
       var q = el.querySelector('.qa__q, h3'), a = el.querySelector('.qa__a, p');
       return q && a ? { '@type': 'Question', name: q.textContent.trim(), acceptedAnswer: { '@type': 'Answer', text: a.textContent.trim() } } : null;
     }).filter(Boolean);
     if (!items.length) return;
-    var s = document.createElement('script');
-    s.type = 'application/ld+json';
-    s.textContent = JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: items });
-    document.head.appendChild(s);
+    var s = document.getElementById('faq-schema');
+    if (!s) { s = document.createElement('script'); s.type = 'application/ld+json'; s.id = 'faq-schema'; document.head.appendChild(s); }
+    s.textContent = JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', '@id': location.origin + '/#faq', mainEntity: items });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply); else apply();
 })();

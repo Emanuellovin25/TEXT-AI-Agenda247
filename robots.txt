@@ -1,0 +1,7 @@
+# Every crawler may read the whole site (Google, Bing, and the search bots of ChatGPT, Claude and Perplexity included).
+# Only the demo's chat endpoint is left out: it answers POST requests, there is nothing to index.
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://agendadental247.com/sitemap.xml
