@@ -409,6 +409,11 @@
   .footer__brand img.brand-logo { height: 32px; width: auto; }
   .footer__policies { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); }
   .footer__policies a:hover { color: var(--ink); }
+  /* the content pages (scripts/build-pages.cjs writes the links between the guides markers in the footer) */
+  .footer__guides { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2) var(--s-5); font-size: 15px; }
+  .footer__guides a { color: var(--muted); text-decoration: none; }
+  .footer__guides a:hover { color: var(--ink); }
+  @media (max-width: 639px) { .footer__guides { flex-direction: column; justify-content: flex-start; } .footer__guides a { display: inline-flex; align-items: center; min-height: 40px; } }
   nav.actionbar { box-shadow: 0 -12px 32px -12px rgb(11 13 16 / 0.18); }
 
   /* ---------- why: the photograph left, the words right, and under them the same patient without Sofía and with her ---------- */
@@ -697,6 +702,13 @@
       </div>
     </div>
     <div class="closing__links">
+      <!-- guides:start -->
+      <nav class="footer__guides" aria-label="Guías">
+        <a href="/recepcionista-virtual-clinica-dental">Recepcionista virtual para clínicas dentales</a>
+        <a href="/whatsapp-clinica-dental">WhatsApp para clínicas dentales</a>
+        <a href="/leads-clinica-dental">Leads de Facebook e Instagram Ads</a>
+      </nav>
+      <!-- guides:end -->
       <div class="footer__legal">
         <span class="footer__id"><a class="footer__brand" href="#top" aria-label="AgendaDental24/7, volver arriba"><img class="brand-logo" src="assets/img/logo.webp" alt="" width="218" height="192" loading="lazy" decoding="async"></a>&copy; 2026 AgendaDental24/7 · REFLUXE LOIAL SRL</span>
         <nav class="footer__policies" aria-label="Contacto e información legal"><a href="https://wa.me/34663291101?text=Hola%2C%20quiero%20informaci%C3%B3n%20de%20AgendaDental24%2F7%20para%20mi%20cl%C3%ADnica." data-link="whatsapp">WhatsApp</a><a href="mailto:hola@agendadental247.com" data-link="email">Correo</a><a href="/aviso-legal">Aviso legal</a><a href="/privacidad">Privacidad</a><a href="/cookies">Cookies</a></nav>
