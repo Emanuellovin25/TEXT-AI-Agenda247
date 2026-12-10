@@ -125,7 +125,7 @@ module.exports = {
 
 <h2 id="sofia">Y si usas Sofía</h2>
 <p>Sofía es eso último: una recepcionista virtual que contesta el WhatsApp, el Instagram y el Messenger de tu clínica en menos de un minuto y da la cita en tu agenda. No tienes que pelearte con la API: conectamos nosotros tus canales y el calendario donde ya das las citas.</p>
-<p>Sofía escribe desde el WhatsApp de tu clínica: los pacientes ven el nombre de tu clínica, como en la demo, y la conversación queda en tu WhatsApp.</p>
+<p>Sofía escribe desde el WhatsApp de tu clínica: los pacientes ven el nombre de tu clínica, como en la demo, y la conversación queda en tu WhatsApp. Y también envía por ti los <a href="/recordatorio-citas-whatsapp-clinica-dental">recordatorios de cita</a>.</p>
 
 <div class="g-inline-cta">
   <b>Escríbele al WhatsApp de la clínica de ejemplo</b>

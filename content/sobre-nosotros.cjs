@@ -1,7 +1,8 @@
 // /sobre-nosotros · who we are: the mission, what we want to do, what we believe and what Sofía will never do.
 // Opened from "Nosotros" in the menu at the top of every page and from the footer.
 // Written for dentists, clinic owners and receptionists, in plain words. Nothing new about the product: only what index.html
-// and api/_prompt.js say (if Sofía starts doing something new, such as reminders, change "Lo que Sofía no hace" here too).
+// and api/_prompt.js say, plus what the user has told us (Sofía sends the reminders for clinics that use us, 2026-12-10).
+// If Sofía starts or stops doing something, change "Lo que queremos hacer" and "Lo que Sofía no hace" here too.
 // The company's details are the ones in aviso-legal.html. The founder's name, photo and story go in #quien when we have them.
 // Build: node scripts/build-pages.cjs
 module.exports = {
@@ -40,7 +41,7 @@ module.exports = {
   <li><span><b>Contestar a cada paciente en menos de un minuto.</b> En WhatsApp, Instagram y Messenger, y a quien rellena un formulario de tus anuncios o de tu web, de día, de noche y en festivo.</span></li>
   <li><span><b>Que el paciente salga con su cita, no con un «le llamamos mañana».</b> Sofía le ofrece dos huecos concretos de tu agenda, le confirma todo en un mensaje y te avisa cuando la cita queda dada.</span></li>
   <li><span><b>Quitarle a la recepción las preguntas que se repiten cada día.</b> Precios, horarios, dirección, si atendéis a niños, si hay financiación: Sofía las contesta con tu información y tu equipo atiende a quien tiene delante.</span></li>
-  <li><span><b>Escribir también cuando nadie escribe.</b> Pide una reseña en Google a quien sale de la cita, recuerda la revisión a quien lleva seis meses sin venir y vuelve a escribir a quien preguntó y no llegó a reservar.</span></li>
+  <li><span><b>Escribir también cuando nadie escribe.</b> Envía el recordatorio de la cita, pide una reseña en Google a quien sale de ella, recuerda la revisión a quien lleva seis meses sin venir y vuelve a escribir a quien preguntó y no llegó a reservar.</span></li>
   <li><span><b>Que la clínica no tenga que cambiar nada.</b> Sofía escribe desde el WhatsApp de tu clínica y da las citas en el calendario donde ya las das.</span></li>
 </ol>
 
@@ -58,7 +59,6 @@ module.exports = {
 <h2 id="no-hace">Lo que Sofía no hace</h2>
 <ul>
   <li><strong>No contesta llamadas.</strong> Contesta los mensajes escritos. Las llamadas siguen llegando a tu clínica como siempre.</li>
-  <li><strong>Hoy no envía recordatorios de cita.</strong> El recordatorio del día antes lo sigue enviando la clínica; te contamos cómo en <a href="/recordatorio-citas-whatsapp-clinica-dental">recordatorio de citas por WhatsApp</a>.</li>
   <li><strong>No da diagnósticos ni consejos médicos.</strong> Para eso está la primera visita.</li>
   <li><strong>No inventa precios ni promociones.</strong> Si un tratamiento depende de lo que vea el doctor, lo explica y ofrece la primera visita.</li>
   <li><strong>No sustituye a tu recepcionista.</strong> Cubre los momentos en los que ella no llega.</li>

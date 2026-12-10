@@ -44,9 +44,10 @@ module.exports = {
   <li><strong>Atención 24/7 en varios canales.</strong> Contesta en el WhatsApp, el Instagram y el Messenger de la clínica, y escribe en segundos a quien rellena un formulario de un anuncio o de la web.</li>
   <li><strong>Gestión de la agenda.</strong> Mira los huecos libres, ofrece dos concretos, da la cita y avisa al equipo con los datos del paciente.</li>
   <li><strong>Prioridad para las urgencias.</strong> Con dolor fuerte, un flemón o un diente roto, busca el primer hueco libre. No diagnostica ni recomienda medicamentos.</li>
+  <li><strong>Recordatorios de cita.</strong> Envía al paciente el recordatorio de su cita por WhatsApp, para que venga o avise a tiempo si no puede.</li>
   <li><strong>Seguimiento y reactivación.</strong> Vuelve a escribir a quien preguntó y no llegó a reservar, recuerda la revisión a quien lleva seis meses sin venir y pide una reseña en Google a quien sale de la cita.</li>
 </ul>
-<p>Algunas recepcionistas virtuales también envían el recordatorio de la cita el día antes. Sofía no lo hace hoy; si lo necesitas, te contamos cómo hacerlo en <a href="/recordatorio-citas-whatsapp-clinica-dental">recordatorio de citas por WhatsApp</a>.</p>
+<p>Si tu clínica usa AgendaDental24/7, los recordatorios los envía Sofía. Si no, te contamos cómo enviarlos tú en <a href="/recordatorio-citas-whatsapp-clinica-dental">recordatorio de citas por WhatsApp</a>.</p>
 <p>Así lo hace Sofía con cada paciente que escribe:</p>
 <ol class="g-steps">
   <li><span><b>Contesta en menos de un minuto.</b> En WhatsApp, Instagram y Messenger. A quien rellena un formulario de tus anuncios o de tu web le escribe por WhatsApp en segundos.</span></li>
@@ -71,7 +72,6 @@ module.exports = {
   <li><strong>No sustituye el trato en persona.</strong> Recibir al paciente, cobrar o explicar un presupuesto sigue siendo cosa de tu equipo.</li>
   <li><strong>Solo sabe lo que le das.</strong> Si le preguntan algo que no está en tu información, no se lo inventa: dice que se lo confirman en la primera visita y ofrece la cita.</li>
   <li><strong>No hace de dentista.</strong> No diagnostica ni recomienda medicamentos: con una urgencia, da prioridad y busca el primer hueco libre.</li>
-  <li><strong>No envía recordatorios de cita.</strong> Hoy no: el recordatorio del día antes lo sigue enviando la clínica.</li>
 </ul>
 <div class="g-table">
   <table>
@@ -127,7 +127,7 @@ module.exports = {
     },
     {
       q: "¿Sofía envía recordatorios de cita?",
-      a: "Hoy no. Sofía contesta a los pacientes, les da la cita y les confirma en un solo mensaje el nombre, el motivo, el día y la hora. El recordatorio del día antes lo sigue enviando la clínica; te contamos cómo en <a href=\"/recordatorio-citas-whatsapp-clinica-dental\">recordatorio de citas por WhatsApp</a>.",
+      a: "Sí, si tu clínica usa AgendaDental24/7: Sofía envía el recordatorio de la cita a tus pacientes por WhatsApp. Antes, al dar la cita, les confirma en un solo mensaje el nombre, el motivo, el día y la hora. Si no usas AgendaDental24/7, el recordatorio lo envía la clínica; te contamos cómo en <a href=\"/recordatorio-citas-whatsapp-clinica-dental\">recordatorio de citas por WhatsApp</a>.",
     },
     {
       q: "¿Sofía contesta también las llamadas?",

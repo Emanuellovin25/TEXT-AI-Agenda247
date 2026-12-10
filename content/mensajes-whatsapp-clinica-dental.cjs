@@ -1,7 +1,7 @@
 // /mensajes-whatsapp-clinica-dental · target search: "plantillas mensajes WhatsApp clínica dental", "mensajes para pacientes dentista"
 // Twelve templates the clinic can copy (a "Copiar" button on each, the script below). Sofía doesn't copy templates: she
-// writes each answer, by the same rules (api/_prompt.js). The reminder template (12) is for the clinic: nothing here says
-// Sofía sends reminders. Build: node scripts/build-pages.cjs
+// writes each answer, by the same rules (api/_prompt.js). The reminder template (12) is for clinics that send reminders
+// themselves; with AgendaDental24/7, Sofía sends them. Build: node scripts/build-pages.cjs
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 // one template: the moment, the message (its [blanks] marked), an optional note, and the copy button
 const tpl = (n, when, msg, note) => `<div class="g-tpl">
@@ -57,7 +57,7 @@ ${tpl(8, "Un mensaje de ausencia que no espanta", "Ahora estamos cerrados, pero 
 ${tpl(9, "La reseña, al salir de la cita", "Gracias por venir hoy, [nombre]. ¿Nos deja una reseña en Google? Aquí puede dejarla: [enlace a su ficha]", 'El mismo mensaje a todos los pacientes, sin nada a cambio: son las normas de Google. Más en <a href="/resenas-google-clinica-dental">reseñas en Google</a>.')}
 ${tpl(10, "La revisión, a los seis meses", "Hola, [nombre]. Ya hace seis meses de su última [limpieza]. ¿Le busco hueco?", 'Más en <a href="/reactivar-pacientes-clinica-dental">reactivar pacientes</a>.')}
 ${tpl(11, "El seguimiento, si no llegó a reservar", "[Nombre], ¿sigue buscando cita? Me queda un hueco el [jueves].", 'Uno o dos mensajes, no diez. Más en <a href="/seguimiento-pacientes-clinica-dental">seguimiento de pacientes</a>.')}
-${tpl(12, "El recordatorio de la cita", "Hola, [nombre]. Le recordamos su cita en [clínica] [mañana] a las [17:30]. Si no puede venir, contéstenos y le buscamos otro hueco.", "Con una salida fácil para cambiar la cita, es más fácil que quien no puede venir avise en vez de no presentarse.")}
+${tpl(12, "El recordatorio de la cita", "Hola, [nombre]. Le recordamos su cita en [clínica] [mañana] a las [17:30]. Si no puede venir, contéstenos y le buscamos otro hueco.", "Con una salida fácil para cambiar la cita, es más fácil que quien no puede venir avise en vez de no presentarse. Si usas AgendaDental24/7, el recordatorio lo envía Sofía. Más en <a href=\"/recordatorio-citas-whatsapp-clinica-dental\">recordatorio de citas por WhatsApp</a>.")}
 
 <h2 id="reglas">Cinco reglas para que funcionen</h2>
 <ol>

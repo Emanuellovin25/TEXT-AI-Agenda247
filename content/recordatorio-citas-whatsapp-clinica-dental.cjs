@@ -1,7 +1,8 @@
 // /recordatorio-citas-whatsapp-clinica-dental · target search: "recordatorio de citas por WhatsApp", "pacientes que no acuden",
 // "reducir ausencias clínica dental", "cómo enviar recordatorios gratis por WhatsApp"
-// INFORMATIVE: Sofía does NOT send reminders today (api/_prompt.js: "no prometas recordatorios"). The page says so, and sends
-// to the product only for what she does (answers, gives the appointment, confirms it in one message).
+// Sofía sends the reminders for the clinics that use AgendaDental24/7 (the user, 2026-12-10); the others send them themselves,
+// and the page tells them how. When and how often Sofía sends them is not settled here: don't write it until the user says.
+// (api/_prompt.js still tells the demo not to promise reminders: the demo clinic doesn't exist and sends none.)
 // The hero is a reminder writer: it builds the message of template 12 (/mensajes-whatsapp-clinica-dental) and opens
 // wa.me with it. Nothing typed leaves the browser; the button is a <button>, not a wa.me link, so it is not counted as a
 // click on our own WhatsApp (site-config.js counts a[href^="https://wa.me"]). Build: node scripts/build-pages.cjs
@@ -87,7 +88,7 @@ module.exports = {
   body: `
 <div class="g-tldr">
   <p class="g-tldr__label">En pocas palabras</p>
-  <p>El recordatorio que funciona es corto y deja contestar para cambiar la cita, y dos funcionan mejor que uno: unos días antes y la tarde anterior. Desde la app de WhatsApp Business se envía gratis, uno a uno. Para que salga solo hace falta el programa de gestión de la clínica o la API de WhatsApp, que Meta cobra por mensaje. Sofía no envía recordatorios: contesta a los pacientes y les da la cita.</p>
+  <p>El recordatorio que funciona es corto y deja contestar para cambiar la cita, y dos funcionan mejor que uno: unos días antes y la tarde anterior. Desde la app de WhatsApp Business se envía gratis, uno a uno. Para que salga solo hace falta el programa de gestión de la clínica o la API de WhatsApp, que Meta cobra por mensaje. Si tu clínica usa AgendaDental24/7, los recordatorios los envía Sofía por ti.</p>
 </div>
 
 <h2 id="estudios">¿Sirven de algo los recordatorios?</h2>
@@ -132,10 +133,11 @@ module.exports = {
 <p>Como con cualquier mensaje de la clínica, las normas de WhatsApp piden que el paciente te haya dado su número y haya aceptado recibir tus mensajes por WhatsApp (<a href="https://business.whatsapp.com/policy" rel="noopener">política de mensajería de WhatsApp Business</a>). Lo normal es preguntárselo al dar la cita.</p>
 
 <h2 id="automatico">Recordatorios automáticos: el programa de la clínica o la API de WhatsApp</h2>
-<p>Para que el recordatorio salga solo, sin que nadie abra un chat, hay dos caminos:</p>
+<p>Para que el recordatorio salga solo, sin que nadie abra un chat, hay tres caminos:</p>
 <ul>
   <li><strong>El programa de gestión de la clínica.</strong> Muchos programas de gestión dental envían recordatorios por SMS o por WhatsApp a partir de la agenda. Si el tuyo lo trae, es lo más sencillo: el recordatorio sale de la misma agenda donde está la cita.</li>
   <li><strong>La API de WhatsApp</strong> (WhatsApp Business Platform), con un programa que la use. El recordatorio sale desde el número de la clínica como una plantilla aprobada por Meta, de la categoría «utilidad», y Meta cobra cada uno que llega: en España, 0,0166 € por mensaje, también si el paciente te ha escrito en las últimas 24 horas (tarifas de Meta vigentes desde el 1 de octubre de 2026, <a href="https://developers.facebook.com/docs/whatsapp/pricing" rel="noopener">según su página de precios</a>).</li>
+  <li><strong>Sofía, si tu clínica usa AgendaDental24/7.</strong> Envía ella el recordatorio a tus pacientes por WhatsApp, desde el WhatsApp de tu clínica. Te lo contamos <a href="#sofia">más abajo</a>.</li>
 </ul>
 <p>Ejemplo: 300 recordatorios al mes por la API son 300 × 0,0166 € = 4,98 € al mes en mensajes de Meta, más lo que cobre el programa o el proveedor que los envía. Qué es gratis y qué no en la API, y cómo se consigue, lo contamos en <a href="/whatsapp-business-api-clinica-dental">WhatsApp Business o API</a>.</p>
 <p>La app de WhatsApp Business también deja programar envíos de pago, los mensajes de marketing, y Meta menciona entre sus usos los recordatorios de citas. Pero son envíos a un grupo de clientes a una hora, no un recordatorio que sale solo para cada cita, y Meta dice que solo están disponibles en algunos países (<a href="https://faq.whatsapp.com/652901706468344/" rel="noopener">ayuda de WhatsApp</a>).</p>
@@ -148,9 +150,9 @@ module.exports = {
 </ul>
 <p>Las apps de recordatorios del móvil, como la alarma o el calendario, sirven para que te acuerdes tú, no para avisar al paciente. Y cuidado con las apps que te piden subir la lista de pacientes: son datos de tus pacientes, y quien los trate por cuenta de tu clínica tiene que firmar con ella un contrato de encargo del tratamiento (artículo 28 del RGPD).</p>
 
-<h2 id="sofia">Lo que hace Sofía, y lo que no</h2>
-<p>Sofía no envía recordatorios de cita: el recordatorio del día antes lo sigue enviando tu clínica, por cualquiera de los caminos de esta página.</p>
-<p>Lo que sí hace es que la cita nazca bien. Contesta en menos de un minuto al paciente que escribe, le ofrece dos huecos concretos de tu agenda y, antes de reservar, le confirma todos los datos en un solo mensaje:</p>
+<h2 id="sofia">Si usas Sofía, los recordatorios los envía ella</h2>
+<p>Si tu clínica usa AgendaDental24/7, no tienes que enviar los recordatorios: Sofía se los envía a tus pacientes por WhatsApp, desde el WhatsApp de tu clínica, y nadie del equipo tiene que abrir veinte chats cada tarde. Si no la usas, el recordatorio lo envía tu clínica, por cualquiera de los caminos de esta página.</p>
+<p>Y antes del recordatorio, Sofía hace que la cita nazca bien. Contesta en menos de un minuto al paciente que escribe, le ofrece dos huecos concretos de tu agenda y, antes de reservar, le confirma todos los datos en un solo mensaje:</p>
 <p class="g-wa">{{wa}}<span><small>Al dar la cita · confirmación de Sofía</small>Le confirmo: María López, limpieza, primera visita. Teléfono: 612 345 678. Jueves 12 a las 17:00. ¿Es correcto?</span></p>
 <p>Si algo no cuadra, el paciente lo corrige ahí mismo. Después, la cita queda en tu agenda con el nombre, el teléfono y el motivo, y te llega un aviso con los datos del paciente.</p>
 
@@ -179,7 +181,7 @@ module.exports = {
     },
     {
       q: "¿Sofía envía recordatorios de cita?",
-      a: "No. Sofía contesta a los pacientes en WhatsApp, Instagram y Messenger, les da la cita en tu agenda y se la confirma en un solo mensaje. El recordatorio del día antes lo sigue enviando la clínica.",
+      a: "Sí, si tu clínica usa AgendaDental24/7: Sofía envía el recordatorio de la cita a tus pacientes por WhatsApp, desde el WhatsApp de tu clínica. Además les contesta en WhatsApp, Instagram y Messenger, les da la cita en tu agenda y se la confirma en un solo mensaje. Si no usas AgendaDental24/7, el recordatorio lo envía la clínica: a mano desde WhatsApp Business, desde su programa de gestión o por la API.",
     },
   ],
 };
