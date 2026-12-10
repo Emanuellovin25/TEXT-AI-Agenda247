@@ -6,20 +6,4 @@ scripts/
 .claude/
 .taste-skill/
 shots/
-
-# The design kit's own demos, labs and scripts: the site loads none of them
-assets/starter.html
-assets/**/demo.html
-assets/**/demo-film.html
-assets/**/gallery.html
-assets/**/lab.html
-assets/**/_lab.html
-assets/**/_lab/
-assets/**/check.html
-assets/**/_hover-test.html
-assets/**/*.mjs
-assets/moments/_demo/
-assets/layout/hero-*.html
-assets/layout/fonts.html
-assets/ui/index.html
-assets/ui/cards.html
+mockup-*.html

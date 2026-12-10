@@ -85,8 +85,8 @@ Asta e demo-ul de pe site. Ca Sofía să răspundă pe numărul de WhatsApp al u
 
 ## Atenție la deploy
 
-- Repo-ul variantei text e `Emanuellovin25/TEXT-AI-Agenda247` (remote `origin`, branch `main`). Remote-ul vechi al site-ului vocal a rămas sub numele `agenda247-es`: nu da push acolo, ar înlocui site-ul vocal. Pe Vercel trebuie un proiect nou, legat de `TEXT-AI-Agenda247`.
+- Repo-ul variantei text e `Emanuellovin25/TEXT-AI-Agenda247` (remote `origin`, branch `main`). Remote-ul vechi al site-ului vocal a rămas sub numele `agenda247-es`: nu da push acolo, ar înlocui site-ul vocal. Push-ul pe `origin` merge doar cu contul GitHub `Emanuellovin25` activ: `gh auth switch -u Emanuellovin25`, `git push origin HEAD:main`, apoi înapoi la contul tău obișnuit. Pe Vercel trebuie un proiect nou, legat de `TEXT-AI-Agenda247`.
 - Acum există `package.json` (pentru `@anthropic-ai/sdk`): Vercel instalează dependența singur, nu e nevoie de build.
-- `.vercelignore` ține afară de pe site acest README, `scripts/`, `video/`, fișierele `.env*` și demo-urile, laboratoarele și scripturile kit-ului de design din `assets/` (site-ul nu încarcă niciunul).
-- `formulario.html` (formularul de onboarding pentru clinici) e încă cel al variantei vocale (desvío de llamadas, centralita) și nu e legat din pagină.
-- Videoul vocal (`assets/video/`, `video/`) nu mai apare pe pagină. Fișierele au rămas în folder.
+- `.vercelignore` ține afară de pe site acest README, `scripts/`, `video/`, fișierele `.env*`, `.claude/`, `.taste-skill/`, `shots/` și machetele `mockup-*.html`.
+- `assets/` ține doar ce încarcă site-ul (37 de fișiere, ~1 MB): `system`, `motion`, `backgrounds`, `layout`, diagrama, animația din „Cómo funciona” (`moments/iris-opens`), `ui/ui.js` (cerut de `system.js` și `layout.js`), iconițele, fotografiile, telefonul (`wa-demo`) și stilul paginilor legale. Restul kitului de design (efecte, componente, alte animații, fragmente de interfață, machete de hero, laboratoare și scripturile lui) a fost scos: dacă e nevoie de o piesă din el, se copiază din nou din kit. `assets/img/credits.json` și `assets/icons/icons-credits.json` listează doar fotografiile și iconițele care au rămas.
+- Au fost scoase și resturile variantei vocale: `assets/video/`, `formulario.html` (onboarding-ul cu desvío de llamadas), `credits.html` (credita o secțiune care nu există aici) și `logo.webp` din rădăcină (cel folosit e `assets/img/logo.webp`). Proiectul video vocal (`video/`, Remotion) a rămas în repo, dar nu ajunge pe site.

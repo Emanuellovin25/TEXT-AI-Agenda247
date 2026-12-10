@@ -1,35 +1,6 @@
 {
- "note": "Credits for the photographs in this folder: photos.mjs credits prints the footer block for the ones the pages use.",
+ "note": "Credits for the photographs in this folder, the ones the pages use.",
  "photos": [
-  {
-   "file": "photo-f196715621-960.jpg",
-   "files": [
-    "photo-f196715621-500.jpg",
-    "photo-f196715621-960.jpg"
-   ],
-   "id": "f196715621",
-   "alt": "Dental treatment room featuring equipment and a chair in a modern clinic",
-   "by": "Shixart1985",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "page": "https://commons.wikimedia.org/wiki/File:Dental_treatment_room_featuring_equipment_and_a_chair_in_a_modern_clinic.jpg",
-   "source": "Wikimedia Commons"
-  },
-  {
-   "file": "photo-f198764647.jpg",
-   "files": [
-    "photo-f198764647-500.jpg",
-    "photo-f198764647-960.jpg",
-    "photo-f198764647.jpg"
-   ],
-   "id": "f198764647",
-   "alt": "Dentist using dental equipment on patient in clinic during routine check-up",
-   "by": "Shixart1985",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "page": "https://commons.wikimedia.org/wiki/File:Dentist_using_dental_equipment_on_patient_in_clinic_during_routine_check-up.jpg",
-   "source": "Wikimedia Commons"
-  },
   {
    "file": "photo-es-clinica.jpg",
    "files": [
@@ -42,6 +13,19 @@
    "by": "AI-generated (supplied by the client)",
    "licence": "Own generation",
    "source": "AI"
+  },
+  {
+   "file": "extra-resenas.jpg",
+   "files": [
+    "extra-resenas.jpg",
+    "extra-reactivacion.jpg",
+    "extra-seguimiento.jpg"
+   ],
+   "id": "extra",
+   "alt": "The three cards of \"Además\": a phone with Google stars, a WhatsApp reminder, a lock-screen message",
+   "by": "Cut from the client's own mockup (540x306)",
+   "licence": "Supplied by the client",
+   "source": "Client"
   }
  ]
 }

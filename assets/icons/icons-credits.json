@@ -1,17 +1,5 @@
 [
   {
-    "file": "google-calendar.svg",
-    "icon": "logos:google-calendar",
-    "name": "Google Calendar",
-    "kind": "colour",
-    "source": "gilbarbara/logos@d6960edc1b7309d392c76e40d3a320df7f9ff85c",
-    "author": "Gil Barbara",
-    "licence": "CC0-1.0",
-    "url": "https://github.com/gilbarbara/logos",
-    "trademark": true,
-    "markUrl": "https://www.google.com/calendar/about/"
-  },
-  {
     "file": "instagram.svg",
     "icon": "logos:instagram-icon",
     "name": "Instagram",
@@ -58,17 +46,6 @@
     "trademark": false
   },
   {
-    "file": "ui-file-text.svg",
-    "icon": "ui:file-text",
-    "name": "File Text",
-    "kind": "line",
-    "source": "@iconify-json/lucide@1.2.100",
-    "author": "Lucide Contributors",
-    "licence": "ISC",
-    "url": "https://github.com/lucide-icons/lucide",
-    "trademark": false
-  },
-  {
     "file": "ui-globe.svg",
     "icon": "ui:globe",
     "name": "Globe",
@@ -83,28 +60,6 @@
     "file": "ui-headset.svg",
     "icon": "ui:headset",
     "name": "Headset",
-    "kind": "line",
-    "source": "@iconify-json/lucide@1.2.100",
-    "author": "Lucide Contributors",
-    "licence": "ISC",
-    "url": "https://github.com/lucide-icons/lucide",
-    "trademark": false
-  },
-  {
-    "file": "ui-phone-forwarded.svg",
-    "icon": "ui:phone-forwarded",
-    "name": "Phone Forwarded",
-    "kind": "line",
-    "source": "@iconify-json/lucide@1.2.100",
-    "author": "Lucide Contributors",
-    "licence": "ISC",
-    "url": "https://github.com/lucide-icons/lucide",
-    "trademark": false
-  },
-  {
-    "file": "ui-siren.svg",
-    "icon": "ui:siren",
-    "name": "Siren",
     "kind": "line",
     "source": "@iconify-json/lucide@1.2.100",
     "author": "Lucide Contributors",
