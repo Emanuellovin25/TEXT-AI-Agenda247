@@ -325,3 +325,18 @@ p { margin: 0; }
 .g-result__row b { color: var(--inv-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .g-result__how { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgb(255 255 255 / .12); font-size: 13.5px; line-height: 1.5; color: var(--inv-muted); }
 @media (max-width: 639px) { .g-tool { padding: 18px; border-radius: 20px; } }
+
+/* ---------- a template to copy: the moment, the message as a sent WhatsApp, its [blanks] marked, a note, "Copiar" */
+.g-ph { padding: 0 2px; border-radius: 4px; background: rgb(10 110 224 / .1); color: var(--accent); font-weight: 500; white-space: nowrap; }
+.g-tpl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 16px; align-items: start; margin-top: 14px; padding: 18px 20px; border-radius: 16px; border: 1px solid var(--line); background: #fff; }
+.g-prose > .g-tpl + .g-tpl { margin-top: 12px; }
+.g-tpl__when { grid-column: 1; display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; color: var(--ink) !important; }
+.g-tpl__when b { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: rgb(10 110 224 / .1); color: var(--accent); font-size: 13px; }
+.g-tpl__msg { grid-column: 1 / -1; margin: 0 !important; padding: 11px 14px; border-radius: 14px 14px 4px 14px; background: #d9fdd3; color: #111b21 !important; font-size: 16px; line-height: 1.45; }
+.g-tpl__msg .g-ph { background: rgb(255 255 255 / .7); color: #0b5532; }
+.g-tpl__note { grid-column: 1 / -1; margin: 0 !important; font-size: 14.5px; line-height: 1.5; color: var(--muted) !important; }
+.g-tpl__copy { grid-column: 2; grid-row: 1; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line-strong); background: #fff; color: var(--ink);
+  font: 500 14px/1 var(--font); cursor: pointer; transition: background-color .18s var(--ease), border-color .18s var(--ease), color .18s var(--ease); }
+.g-tpl__copy:hover { background: var(--surface); }
+.g-tpl__copy.is-done { background: #e9f6ef; border-color: transparent; color: #0b5532; }
+@media (max-width: 639px) { .g-tpl { padding: 16px; } }

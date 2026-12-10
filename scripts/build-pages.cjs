@@ -5,6 +5,7 @@
 //   - index.html:  the footer's "Guías" row between the same two markers
 //   - every page:  "Sigue leyendo" with the other pages
 // The WhatsApp number, its opening message and the email come from site-config.js, as on the rest of the site.
+// In a page's body: {{arrow}} is the button arrow, {{wa}} the WhatsApp icon, {{wahref}} the WhatsApp link with its opening message.
 // content/ and scripts/ stay off the site (.vercelignore): only the .html this writes is published.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -226,7 +227,7 @@ ${schema(page)}
       ${toc(page)}
       <div class="g-prose">
         <p class="g-meta">Por el equipo de AgendaDental24/7 · Actualizado el <time datetime="${page.updated}">${longDate(page.updated)}</time></p>
-${page.body.trim().replace(/\{\{arrow\}\}/g, ARROW).replace(/\{\{wa\}\}/g, WA_ICON(26)).replace(/^/gm, "        ")}
+${page.body.trim().replace(/\{\{arrow\}\}/g, ARROW).replace(/\{\{wa\}\}/g, WA_ICON(26)).replace(/\{\{wahref\}\}/g, waInfo).replace(/^/gm, "        ")}
       </div>
     </div>
   </article>
