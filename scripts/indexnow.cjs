@@ -10,8 +10,8 @@
 
   node scripts/indexnow.cjs                 every page in sitemap.xml
   node scripts/indexnow.cjs / /demo         only these pages
-  node scripts/indexnow.cjs --since <sha>   the pages of sitemap.xml whose .html changed since that commit
-                                            (if the commit isn't in this checkout: every page)
+  node scripts/indexnow.cjs --since <sha>   the pages whose .html changed since that commit, plus the pages added
+                                            to or taken out of sitemap.xml (commit not in this checkout: every page)
     --wait      first wait, at most 5 minutes, until the live site serves the key and the same HTML as
                 this checkout (the GitHub workflow runs right after the push, while Vercel deploys)
     --dry-run   print what would be sent and send nothing
@@ -37,10 +37,8 @@ function findKey() {
   return key;
 }
 
-function sitemapPaths() {
-  const xml = fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8');
-  return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1].trim()).pathname);
-}
+const locPaths = (xml) => [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1].trim()).pathname);
+const sitemapPaths = () => locPaths(fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8'));
 
 // "/" -> index.html, "/demo" -> demo.html (cleanUrls)
 const fileFor = (p) => (p === '/' ? 'index.html' : p.replace(/^\//, '') + '.html');
@@ -54,8 +52,18 @@ function changedSince(sha, all) {
     return null;
   }
   const files = new Set(out.split('\n').filter(Boolean));
-  if (files.has('sitemap.xml')) return all; // a page added or removed: send them all once
-  return all.filter((p) => files.has(fileFor(p)));
+  const send = new Set(all.filter((p) => files.has(fileFor(p))));
+  if (files.has('sitemap.xml')) {
+    // pages added to the sitemap, and pages taken out of it (Bing reads the 404 and drops them)
+    let before = [];
+    try {
+      before = locPaths(execFileSync('git', ['show', sha + ':sitemap.xml'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
+    } catch {}
+    const was = new Set(before), is = new Set(all);
+    all.filter((p) => !was.has(p)).forEach((p) => send.add(p));
+    before.filter((p) => !is.has(p)).forEach((p) => send.add(p));
+  }
+  return [...send];
 }
 
 async function liveText(url) {
