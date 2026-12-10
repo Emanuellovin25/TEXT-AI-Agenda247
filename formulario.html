@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Configura tu asistente · Agenda24/7</title>
+<title>Configura tu asistente · AgendaDental24/7</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#f7f9f8">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -161,7 +161,7 @@
 </head>
 <body>
 <div class="top">
-  <a class="brand" href="/"><img src="assets/img/logo.webp" alt="" width="218" height="192">Agenda24/7</a>
+  <a class="brand" href="/"><img src="assets/img/logo.webp" alt="" width="218" height="192">AgendaDental24/7</a>
   <span class="saved" id="saved" aria-live="polite">Guardado</span>
 </div>
 
@@ -717,7 +717,7 @@
   }
   function send() {
     var d = collect();
-    var text = 'Agenda24/7 · Datos de ' + (d.clinica || 'mi clínica') + '\n\n' +
+    var text = 'AgendaDental24/7 · Datos de ' + (d.clinica || 'mi clínica') + '\n\n' +
       sections(d).filter(function (s) { return s[2]; }).map(function (s) { return '*' + s[1] + '*\n' + s[2]; }).join('\n\n');
     var num = String((window.AGENDA_CONFIG || {}).whatsapp || '34663291101').replace(/\D/g, '');
     window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(text), '_blank', 'noopener');

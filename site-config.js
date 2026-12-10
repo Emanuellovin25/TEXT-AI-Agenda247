@@ -1,5 +1,5 @@
 /*
-  Agenda24/7 · DATOS POR LLENAR (placeholders)
+  AgendaDental24/7 · DATOS POR LLENAR (placeholders)
   ------------------------------------------------------------------
   Todo lo que falta decidir vive aquí. Cambia el valor entre comillas y
   recarga la página: los botones y el precio se actualizan solos.
@@ -30,8 +30,8 @@ window.AGENDA_CONFIG = {
   demoUrl: "/demo",
   demoClinic: "Dental Sonrisa",
   whatsapp: "34663291101",
-  whatsappText: "Hola, quiero información de Agenda24/7 para mi clínica.",
-  email: "hola@agenda247.com",
+  whatsappText: "Hola, quiero información de AgendaDental24/7 para mi clínica.",
+  email: "hola@agendadental247.com",
   price: ""
 };
 

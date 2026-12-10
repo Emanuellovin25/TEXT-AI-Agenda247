@@ -1,7 +1,7 @@
 {
   "name": "agenda247-es-text",
   "private": true,
-  "description": "Agenda24/7 Spain, WhatsApp version: static site + /api/chat (Sofía on Claude Haiku)",
+  "description": "AgendaDental24/7 Spain, WhatsApp version: static site + /api/chat (Sofía on Claude Haiku)",
   "scripts": {
     "dev": "node --env-file-if-exists=.env.local scripts/dev-server.cjs"
   },

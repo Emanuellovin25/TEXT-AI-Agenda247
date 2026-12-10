@@ -1,5 +1,5 @@
 /*
-  Agenda24/7 · the WhatsApp demo (an iPhone with the chat of "Dental Sonrisa" open)
+  AgendaDental24/7 · the WhatsApp demo (an iPhone with the chat of "Dental Sonrisa" open)
   ------------------------------------------------------------------------------------
   The visitor writes as a patient; Sofía answers.
 
