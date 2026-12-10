@@ -15,7 +15,7 @@ module.exports = {
   lead: "Lo que hemos escrito para dueños y equipos de clínicas dentales en España: cómo contestar a tiempo en WhatsApp, Instagram y los formularios, qué cuesta cada herramienta y qué hacer después de la cita.",
   body: `
 <h2 id="contestar">Contestar a tiempo</h2>
-<p>Quien escribe a una clínica para pedir cita suele escribir a varias a la vez. Estas guías van de quién le contesta, dónde y a qué hora.</p>
+<p>Quien escribe a una clínica para pedir cita no siempre espera: a veces la pide en la primera que le contesta. Estas guías van de quién le contesta, dónde y a qué hora.</p>
 <div class="g-cards">
   {{cards:recepcionista-virtual-clinica-dental,whatsapp-clinica-dental,instagram-clinica-dental,citas-fuera-de-horario-clinica-dental,chatbot-clinica-dental}}
 </div>

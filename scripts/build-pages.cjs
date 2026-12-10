@@ -28,7 +28,7 @@ const waHref = (text) => `https://wa.me/${WA_NUM}${text ? `?text=${encodeURIComp
 const WA_WANT = "Hola, quiero a Sofía contestando el WhatsApp de mi clínica.";
 const WA_SHOWN = WA_NUM.replace(/^34(\d{3})(\d{3})(\d{3})$/, "+34 $1 $2 $3");
 // the menu at the top of every page, the same one as on the home page
-const MENU = [["/#como", "Cómo funciona"], ["/guias", "Guías"], ["/preguntas-frecuentes", "Preguntas"], ["/contacto", "Contacto"]];
+const MENU = [["/#como", "Cómo funciona"], ["/guias", "Guías"], ["/preguntas-frecuentes", "Preguntas"], ["/sobre-nosotros", "Nosotros"], ["/contacto", "Contacto"]];
 
 // ---------- helpers
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -122,7 +122,7 @@ function faq(items) {
   return items.map((it) => `
           <details class="g-qa__item" name="faq">
             <summary><span>${esc(it.q)}</span><span class="g-qa__icon" aria-hidden="true"></span></summary>
-            <div class="g-qa__a">${/^\s*</.test(it.a) ? it.a : `<p>${it.a}</p>`}</div>
+            <div class="g-qa__a">${(/^\s*</.test(it.a) ? it.a : `<p>${it.a}</p>`).replace(/\{\{wahref\}\}/g, waHref(WA_TEXT))}</div>
           </details>`).join("");
 }
 
@@ -302,7 +302,7 @@ ${page.body.trim().replace(/\{\{arrow\}\}/g, ARROW).replace(/\{\{wa\}\}/g, WA_IC
     </nav>
     <div class="g-foot">
       <span class="g-foot__id"><a href="/" aria-label="AgendaDental24/7, página principal"><img src="/assets/img/logo.webp" alt="" width="218" height="192" loading="lazy" decoding="async"></a>&copy; 2026 AgendaDental24/7 · REFLUXE LOIAL SRL</span>
-      <nav aria-label="Contacto e información legal"><a href="/contacto">Contacto</a><a href="${waInfo}" data-link="whatsapp">WhatsApp</a><a href="mailto:${EMAIL}" data-link="email">Correo</a><a href="/aviso-legal">Aviso legal</a><a href="/privacidad">Privacidad</a><a href="/cookies">Cookies</a></nav>
+      <nav aria-label="Contacto e información legal"><a href="/sobre-nosotros">Sobre nosotros</a><a href="/contacto">Contacto</a><a href="${waInfo}" data-link="whatsapp">WhatsApp</a><a href="mailto:${EMAIL}" data-link="email">Correo</a><a href="/aviso-legal">Aviso legal</a><a href="/privacidad">Privacidad</a><a href="/cookies">Cookies</a></nav>
     </div>
   </div>
 </footer>

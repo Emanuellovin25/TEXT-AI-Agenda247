@@ -52,7 +52,8 @@ p { margin: 0; }
 .g-top__links a { color: rgb(245 246 248 / .72); text-decoration: none; transition: color .18s var(--ease); }
 .g-top__links a:hover { color: var(--inv-ink); }
 .g-top .g-btn { margin-left: 0; }
-@media (max-width: 767px) { .g-top__links { display: none; } .g-top .g-btn { margin-left: auto; } }
+/* five links fit from 1024px, as on the home page; under that they go in the menu */
+@media (max-width: 1023px) { .g-top__links { display: none; } .g-top .g-btn { margin-left: auto; } }
 .g-top__links a[aria-current="page"] { color: var(--inv-ink); }
 /* the menu on a phone: the same four links in a panel under a button (a <details>, so it works without JavaScript) */
 .g-menu { display: none; position: relative; }
@@ -63,7 +64,7 @@ p { margin: 0; }
 .g-menu__panel a:not(.g-btn) { padding: 12px 14px; border-radius: 8px; color: var(--inv-ink); font-size: 16px; text-decoration: none; }
 .g-menu__panel a:not(.g-btn):hover, .g-menu__panel a[aria-current="page"] { background: rgb(255 255 255 / .07); }
 .g-menu__demo { display: none; }
-@media (max-width: 767px) { .g-menu { display: block; } }
+@media (max-width: 1023px) { .g-menu { display: block; } }
 /* on a phone the bar has no room for the logo, the button and the menu: the button goes into the menu, as on the home page
    (and once the hero's buttons scroll away, the bar at the bottom shows it) */
 @media (max-width: 639px) { .g-top .g-btn--sm { display: none; } .g-menu { margin-left: auto; } .g-menu__demo { display: inline-flex; justify-content: center; width: 100%; margin-top: 8px; } }
