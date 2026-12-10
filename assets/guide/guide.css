@@ -53,6 +53,25 @@ p { margin: 0; }
 .g-top__links a:hover { color: var(--inv-ink); }
 .g-top .g-btn { margin-left: 0; }
 @media (max-width: 767px) { .g-top__links { display: none; } .g-top .g-btn { margin-left: auto; } }
+.g-top__links a[aria-current="page"] { color: var(--inv-ink); }
+/* the menu on a phone: the same four links in a panel under a button (a <details>, so it works without JavaScript) */
+.g-menu { display: none; position: relative; }
+.g-menu > summary { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 8px; border: 1px solid rgb(255 255 255 / .16); background: rgb(255 255 255 / .06); color: var(--inv-ink); cursor: pointer; list-style: none; }
+.g-menu > summary::-webkit-details-marker { display: none; }
+.g-menu > summary:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.g-menu__panel { position: absolute; right: 0; top: calc(100% + 12px); display: grid; min-width: 220px; padding: 8px; border-radius: 14px; border: 1px solid rgb(255 255 255 / .12); background: var(--inv-bg); box-shadow: 0 24px 48px -16px rgb(0 0 0 / .6); }
+.g-menu__panel a:not(.g-btn) { padding: 12px 14px; border-radius: 8px; color: var(--inv-ink); font-size: 16px; text-decoration: none; }
+.g-menu__panel a:not(.g-btn):hover, .g-menu__panel a[aria-current="page"] { background: rgb(255 255 255 / .07); }
+.g-menu__demo { display: none; }
+@media (max-width: 767px) { .g-menu { display: block; } }
+/* on a phone the bar has no room for the logo, the button and the menu: the button goes into the menu, as on the home page
+   (and once the hero's buttons scroll away, the bar at the bottom shows it) */
+@media (max-width: 639px) { .g-top .g-btn--sm { display: none; } .g-menu { margin-left: auto; } .g-menu__demo { display: inline-flex; justify-content: center; width: 100%; margin-top: 8px; } }
+/* cards inside an article (the hub, contact): grey, as they sit on white */
+.g-prose .g-cards { margin-top: 20px; }
+.g-prose .g-card { background: var(--surface); color: var(--ink); }
+.g-prose .g-card--demo { background-color: var(--inv-bg); color: var(--inv-ink); }
+.g-prose .g-qa__list { margin-top: 12px; }
 @media (max-width: 639px) { .g-brand { font-size: 18px; gap: 8px; } .g-brand img { height: 30px; } .g-top__bar { gap: 12px; } }
 @media (max-width: 379px) { .g-brand { font-size: 16px; } .g-brand img { height: 26px; } .g-top .g-btn--sm { padding-inline: 12px; font-size: 14px; } }
 

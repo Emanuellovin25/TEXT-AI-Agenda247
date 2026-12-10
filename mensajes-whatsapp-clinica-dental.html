@@ -151,9 +151,21 @@
     <a class="g-brand" href="/"><img src="/assets/img/logo.webp" alt="" width="218" height="192">AgendaDental24/7</a>
     <nav class="g-top__links" aria-label="Principal">
       <a href="/#como">Cómo funciona</a>
-      <a href="/#faq">Preguntas</a>
+        <a href="/guias">Guías</a>
+        <a href="/preguntas-frecuentes">Preguntas</a>
+        <a href="/contacto">Contacto</a>
     </nav>
     <a class="g-btn g-btn--primary g-btn--sm" href="/demo">Prueba la demo</a>
+    <details class="g-menu">
+      <summary aria-label="Menú"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></summary>
+      <nav class="g-menu__panel" aria-label="Menú">
+        <a href="/#como">Cómo funciona</a>
+        <a href="/guias">Guías</a>
+        <a href="/preguntas-frecuentes">Preguntas</a>
+        <a href="/contacto">Contacto</a>
+        <a class="g-btn g-btn--primary g-menu__demo" href="/demo">Prueba la demo<svg class="g-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 6h8.5M6.5 2.5 10 6l-3.5 3.5"/></svg></a>
+      </nav>
+    </details>
   </div>
 </header>
 
@@ -399,7 +411,7 @@
     </nav>
     <div class="g-foot">
       <span class="g-foot__id"><a href="/" aria-label="AgendaDental24/7, página principal"><img src="/assets/img/logo.webp" alt="" width="218" height="192" loading="lazy" decoding="async"></a>&copy; 2026 AgendaDental24/7 · REFLUXE LOIAL SRL</span>
-      <nav aria-label="Contacto e información legal"><a href="https://wa.me/34663291101?text=Hola%2C%20quiero%20informaci%C3%B3n%20de%20AgendaDental24%2F7%20para%20mi%20cl%C3%ADnica." data-link="whatsapp">WhatsApp</a><a href="mailto:hola@agendadental247.com" data-link="email">Correo</a><a href="/aviso-legal">Aviso legal</a><a href="/privacidad">Privacidad</a><a href="/cookies">Cookies</a></nav>
+      <nav aria-label="Contacto e información legal"><a href="/contacto">Contacto</a><a href="https://wa.me/34663291101?text=Hola%2C%20quiero%20informaci%C3%B3n%20de%20AgendaDental24%2F7%20para%20mi%20cl%C3%ADnica." data-link="whatsapp">WhatsApp</a><a href="mailto:hola@agendadental247.com" data-link="email">Correo</a><a href="/aviso-legal">Aviso legal</a><a href="/privacidad">Privacidad</a><a href="/cookies">Cookies</a></nav>
     </div>
   </div>
 </footer>
@@ -410,6 +422,15 @@
   <a class="g-btn g-btn--boxed" href="https://wa.me/34663291101?text=Hola%2C%20quiero%20informaci%C3%B3n%20de%20AgendaDental24%2F7%20para%20mi%20cl%C3%ADnica." data-link="whatsapp"><img src="/assets/icons/whatsapp.svg" alt="" width="18" height="18">WhatsApp</a>
 </nav>
 <script>
+  (() => {
+    // the phone menu closes on a click outside it, on Escape, and after following one of its links
+    const m = document.querySelector('.g-menu');
+    if (m) {
+      document.addEventListener('click', (e) => { if (m.open && !m.contains(e.target)) m.open = false; });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && m.open) { m.open = false; m.querySelector('summary').focus(); } });
+      m.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => { m.open = false; }));
+    }
+  })();
   (() => {
     const btns = document.querySelector('.g-hero .g-btns'), close = document.querySelector('.g-close'), bar = document.querySelector('.g-bar');
     if (!btns || !bar || !('IntersectionObserver' in window)) return;
