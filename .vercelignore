@@ -1,6 +1,7 @@
 # Not part of the public site
 README.md
 PLAN-SEO.md
+PERFILES.md
 # The content pages' sources (scripts/build-pages.cjs turns them into the .html at the root)
 content/
 video/

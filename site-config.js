@@ -21,6 +21,14 @@
 
   email     Correo de contacto. Lo usa "Escríbenos un correo" del pie.
 
+  analyticsHost  El dominio donde se cuentan las visitas (Vercel Web Analytics:
+            sin cookies, sin banner). En cualquier otra dirección (localhost,
+            *.vercel.app) no se carga nada. Vacío = sin analítica.
+            Eventos: "WhatsApp" (clic en un enlace a WhatsApp), "Demo" (clic en
+            "Prueba la demo"), "Demo: primer mensaje" (el visitante le escribe a
+            Sofía), cada uno con la página. Con localStorage.vaDebug = "1" en
+            otra dirección, los eventos salen en la consola en vez de enviarse.
+
   price     Precio que verá el dentista en la pregunta "¿Cuánto cuesta?".
             Ej.: "149 € al mes por clínica, IVA incluido."
             Vacío = se muestra "Una cuota mensual fija por clínica. Escríbenos
@@ -34,6 +42,7 @@ window.AGENDA_CONFIG = {
   whatsapp: "34663291101",
   whatsappText: "Hola, quiero información de AgendaDental24/7 para mi clínica.",
   email: "hola@agendadental247.com",
+  analyticsHost: "agendadental247.com",
   price: ""
 };
 
@@ -69,4 +78,40 @@ window.AGENDA_CONFIG = {
     s.textContent = JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', '@id': location.origin + '/#faq', mainEntity: items });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply); else apply();
+})();
+
+// Vercel Web Analytics: page views, where visitors come from, and three events. No cookies.
+(function () {
+  var host = (window.AGENDA_CONFIG || {}).analyticsHost;
+  var live = host && location.hostname === host;
+  var debug = !live;
+  try { debug = debug && localStorage.getItem('vaDebug') === '1'; } catch (e) { debug = false; }
+  if (!live && !debug) return;
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  if (live) {
+    var s = document.createElement('script');
+    s.defer = true;
+    s.src = '/_vercel/insights/script.js';
+    document.head.appendChild(s);
+  }
+  function track(name) {
+    var data = { pagina: location.pathname };
+    if (debug) console.log('[analytics]', name, data);
+    else window.va('event', { name: name, data: data });
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href]');
+    if (!a) return;
+    var h = a.getAttribute('href') || '';
+    if (/^https:\/\/(wa\.me|api\.whatsapp\.com)\//.test(h) || a.getAttribute('data-link') === 'whatsapp') track('WhatsApp');
+    else if (h === '#demo' || /^\/demo(\?|#|$)/.test(h) || a.getAttribute('data-link') === 'demo') track('Demo');
+  }, true);
+  var wrote = false;
+  document.addEventListener('submit', function (e) {
+    if (wrote || !e.target.matches || !e.target.matches('form.wa-bar')) return;
+    var input = e.target.querySelector('input, textarea');
+    if (input && !input.value.trim()) return;
+    wrote = true;
+    track('Demo: primer mensaje');
+  }, true);
 })();
