@@ -853,6 +853,13 @@
       input.placeholder = "Mensaje";
     }
     input.addEventListener("focus", stopInvite);
+    /* Until the visitor first presses the field or writes in it, its border pulses (wa-demo.css, [data-nudge]), from
+       the moment the chat is on the page. A press on the field, a key in it or a sent message ends it for good; the
+       focus alone (the "Prueba la demo" links, a tap elsewhere on the chat) only rests it while the cursor is there. */
+    screen.dataset.nudge = "";
+    const endNudge = () => { delete screen.dataset.nudge; };
+    $(".wa-field").addEventListener("pointerdown", endNudge, { once: true });
+    input.addEventListener("input", endNudge, { once: true });
     const endIntro = () => { if (introEnd) introEnd(); };
     if ("IntersectionObserver" in window) {
       const io = new IntersectionObserver((seen) => {
@@ -864,6 +871,7 @@
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       endIntro();
+      endNudge();
       const t = input.value;
       input.value = "";
       sendBtn.disabled = true;

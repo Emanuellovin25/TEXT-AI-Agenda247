@@ -111,11 +111,19 @@
 .wa-send:disabled .ic-send { display: none; } .wa-send:disabled .ic-mic { display: block; width: calc(19 * var(--u)); height: calc(19 * var(--u)); }
 .wa-home { position: absolute; z-index: 3; left: 50%; bottom: calc(7 * var(--u)); width: 36%; height: calc(4.5 * var(--u)); border-radius: 3px; background: #e9edef; transform: translateX(-50%); }
 .wa-screen :focus-visible { outline: 2px solid var(--wa-green); outline-offset: 2px; }
-/* after Sofía's opening: the field glows softly while its placeholder types what a patient might send, until the
-   visitor touches it (wa-demo.js, invite) */
-.wa-screen[data-invite] .wa-field { border-color: rgb(37 211 102 / .6); animation: wa-invite 2.2s ease-in-out infinite; }
+/* until the visitor first presses the field (or writes in it), its border pulses green without a stop, so the eye
+   finds where to write (wa-demo.js, data-nudge); while the cursor is in it the pulse rests, and it never comes back
+   once pressed. With reduced motion the border is simply green. */
+.wa-screen[data-nudge] .wa-field { border-color: #25d366; animation: wa-nudge 1.4s ease-in-out infinite; }
+.wa-screen[data-nudge] .wa-field:focus-within { animation: none; border-color: rgb(0 168 132 / .5); box-shadow: none; }
+@keyframes wa-nudge {
+  0%, 100% { border-color: rgb(37 211 102 / .35); box-shadow: 0 0 0 0 rgb(37 211 102 / .55); }
+  50% { border-color: #25d366; }
+  70% { box-shadow: 0 0 0 calc(7 * var(--u)) rgb(37 211 102 / 0); }
+}
+/* after Sofía's opening the placeholder types what a patient might send, until the visitor touches the field
+   (wa-demo.js, invite) */
 .wa-screen[data-invite] .wa-field input::placeholder { color: var(--wa-icon); }
-@keyframes wa-invite { 0%, 100% { box-shadow: 0 0 0 0 rgb(37 211 102 / .5); } 65% { box-shadow: 0 0 0 calc(6 * var(--u)) rgb(37 211 102 / 0); } }
 /* the ring goes round the whole pill, not inside it round the text */
 .wa-field:focus-within { border-color: rgb(0 168 132 / .5); }
 .wa-field:has(input:focus-visible) { outline: 2px solid var(--wa-green); outline-offset: 1px; }
@@ -182,4 +190,5 @@ html.wa-open nav.actionbar { visibility: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
   .wa-stage *, .wa-stage *::before, .wa-full, .wa-full * { animation: none !important; transition: none !important; }
+  .wa-screen[data-nudge] .wa-field:not(:focus-within) { border-color: #25d366; }
 }
