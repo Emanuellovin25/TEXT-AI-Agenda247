@@ -47,20 +47,27 @@ const pages = fs.readdirSync(CONTENT).filter((f) => f.endsWith(".cjs")).map((f) 
 // ---------- pieces
 function chat(c) {
   if (!c) return "";
+  const ig = c.app === "instagram";
   const rows = c.messages.map((m) => {
     if (m.from === "note") return `<p class="g-chat__note">${esc(m.text)}</p>`;
     const out = m.from === "patient";
-    return `<p class="g-msg g-msg--${out ? "out" : "in"}">${esc(m.text)}<span class="g-msg__meta"><time>${esc(m.time)}</time>${out ? TICKS : ""}</span></p>`;
+    const meta = ig ? "" : `<span class="g-msg__meta"><time>${esc(m.time)}</time>${out ? TICKS : ""}</span>`;
+    return `<p class="g-msg g-msg--${out ? "out" : "in"}">${esc(m.text)}${meta}</p>`;
   }).join("\n          ");
-  return `<figure class="g-chat">
+  const head = ig
+    ? `<span class="g-chat__av"><img src="/assets/img/logo.webp" alt="" width="218" height="192"></span>
+          <span class="g-chat__who"><b>${esc(c.handle || "dentalsonrisa")}</b><small>${esc(c.clinic || "Dental Sonrisa")} · Clínica dental</small></span>
+          <img class="g-chat__app" src="/assets/icons/instagram.svg" alt="" width="22" height="22">`
+    : `<span class="g-chat__av"><img src="/assets/img/logo.webp" alt="" width="218" height="192"></span>
+          <span class="g-chat__who"><b>${esc(c.clinic || "Dental Sonrisa")}</b><small>en línea</small></span>`;
+  return `<figure class="g-chat${ig ? " g-chat--ig" : ""}">
       <div class="g-chat__phone" role="img" aria-label="${esc(c.alt)}">
         <div class="g-chat__head">
-          <span class="g-chat__av"><img src="/assets/img/logo.webp" alt="" width="218" height="192"></span>
-          <span class="g-chat__who"><b>${esc(c.clinic || "Dental Sonrisa")}</b><small>en línea</small></span>
+          ${head}
         </div>
         <div class="g-chat__body" aria-hidden="true">
           <p class="g-chat__day">${esc(c.day || "Hoy")}</p>
-          ${rows}
+          ${rows}${c.seen ? `\n          <p class="g-chat__seen">${esc(c.seen)}</p>` : ""}
         </div>
       </div>
       <figcaption>${c.caption}</figcaption>
@@ -89,7 +96,9 @@ function faq(items) {
 }
 
 function related(page) {
-  const others = pages.filter((p) => p !== page);
+  const others = page.related
+    ? page.related.map((slug) => pages.find((p) => p.slug === slug) || (() => { throw new Error(`content/${page.slug}.cjs: related "${slug}" not found`); })())
+    : pages.filter((p) => p !== page).sort((a, b) => Math.abs(a.order - page.order) - Math.abs(b.order - page.order) || a.order - b.order).slice(0, 3);
   const cards = others.map((p) => `
         <a class="g-card" href="/${p.slug}">
           <b>${esc(p.nav)}</b>
@@ -198,7 +207,7 @@ ${schema(page)}
 
 <main id="contenido">
   <section class="g-hero" aria-labelledby="h">
-    <div class="g-wrap g-hero__grid${page.chat ? "" : " g-hero__grid--solo"}">
+    <div class="g-wrap g-hero__grid${page.chat || page.hero ? "" : " g-hero__grid--solo"}">
       <div class="g-hero__text">
         <nav class="g-crumbs" aria-label="Estás en"><a href="/">AgendaDental24/7</a><span aria-hidden="true">/</span><span aria-current="page">${esc(page.nav)}</span></nav>
         <h1 id="h">${esc(page.h1)}</h1>
@@ -208,7 +217,7 @@ ${schema(page)}
           <a class="g-btn g-btn--ghost" href="${waWant}" data-link="whatsapp" data-wa-text="${esc(WA_WANT)}">${WA_ICON(20)}La quiero en mi clínica</a>
         </div>
       </div>
-      ${chat(page.chat)}
+      ${page.hero || chat(page.chat)}
     </div>
   </section>
 
@@ -270,7 +279,7 @@ ${page.body.trim().replace(/\{\{arrow\}\}/g, ARROW).replace(/\{\{wa\}\}/g, WA_IC
     new IntersectionObserver(([e]) => { past = !e.isIntersecting && e.boundingClientRect.top < 0; set(); }).observe(btns);
     new IntersectionObserver(([e]) => { atClose = e.isIntersecting; set(); }).observe(close);
   })();
-</script>
+</script>${page.script ? `\n<script>\n${page.script.trim()}\n</script>` : ""}
 </body>
 </html>
 `;
