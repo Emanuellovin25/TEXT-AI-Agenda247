@@ -47,7 +47,7 @@ După ce creezi un profil, trimite-mi adresa lui: o pun în `sameAs`, în schema
 
 ## Unde
 
-**Capterra / GetApp / Software Advice.** Toate trei sunt ale Gartner Digital Markets: un singur cont de vendor, listarea de bază e gratuită. Categorii: software de chatbot, software para clínicas dentales, software de gestión de citas. Ai nevoie de: logo pătrat mare (cel de acum, `assets/img/logo.webp`, are doar 218×192 px: fă-l de cel puțin 400×400), 3–5 capturi (`shots/share-1440.png`, chatul din demo pe telefon, fluxul din „Cómo funciona”). Recenziile vin de la clienți reali, prin linkul pe care ți-l dă Capterra. Nu scrie și nu cumpăra recenzii: le șterg și îți pot închide profilul.
+**G2 → Capterra / GetApp / Software Advice.** Din februarie 2026 toate patru sunt ale G2, iar listarea gratuită pornește din formularul G2 (https://sell.g2.com/create-free-profile; butonul „List your software” de pe capterra.com duce tot acolo). G2 verifică produsul și categoria înainte să-l publice, de obicei în câteva zile lucrătoare. Formularul e în engleză: folosește textele din „In English” de mai jos. Categorii: Chatbot Software, Dental Software, Medical Scheduling / Appointment Scheduling Software. Ai nevoie de: logo pătrat de cel puțin 400×400 px (cel de acum, `assets/img/logo.webp`, are 218×192 și e o imagine randată, nu se poate mări fără să se strice: îți trebuie fișierul original de la cine l-a făcut) și 3–5 capturi ale produsului (chatul din demo, fluxul din „Cómo funciona”). Recenziile vin de la clienți reali, prin linkul pe care ți-l dă G2. Nu scrie și nu cumpăra recenzii: le șterg și îți pot închide profilul.
 
 **LinkedIn (pagină de companie).**
 - Nume: AgendaDental24/7
@@ -57,3 +57,32 @@ După ce creezi un profil, trimite-mi adresa lui: o pun în `sameAs`, în schema
 - Profilul tău personal, cu funcția „Fundador de AgendaDental24/7”, ajută la fel de mult ca pagina: Google leagă firma de un om real.
 
 **Instagram / Facebook** (dacă le faci): același eslogan în bio și linkul spre https://agendadental247.com. Nu linkul spre demo: pagina principală e cea care trebuie să urce.
+
+## In English (G2, Capterra, GetApp)
+
+**Tagline**
+> Sofía answers your dental clinic's WhatsApp and books the appointments for you
+
+**Short description**
+> Sofía replies within a minute on WhatsApp, Instagram, Messenger and to your ad forms, books the appointment in your calendar and lets your team know.
+
+**Long description**
+> AgendaDental24/7 is an AI receptionist for dental clinics in Spain. Her name is Sofía, and she replies within a minute to the clinic's WhatsApp, Instagram and Messenger messages and to anyone who fills in a form from its ads or website, at night and at weekends too.
+>
+> Sofía asks the patient what they need, takes their details, offers two free slots from the calendar, books the appointment and lets the clinic's team know. She writes like a receptionist, in Spanish and in short messages; if someone asks, she says she is the clinic's virtual assistant. She makes nothing up: she answers only with the clinic's own information, gives no diagnoses and, for an emergency, looks for the first free slot.
+>
+> She also writes when nobody else does: she asks for a Google review after the visit, reminds patients who have not come for six months about their check-up, and follows up with anyone who asked but did not book.
+>
+> She does not replace the receptionist: she answers when the receptionist can't. You can try her on the website by writing to her as if you were a patient.
+
+**Features**
+- Replies within a minute on WhatsApp, Instagram and Messenger
+- Writes to anyone who fills in a form from the ads or the website
+- Takes the patient's details and books the appointment in the clinic's calendar
+- Lets the clinic's team know about every appointment
+- Asks for Google reviews after the visit
+- Reactivates patients who have not come for months
+- Follows up with anyone who did not book
+
+Languages: Spanish · Market: Spain · Deployment: cloud (web) · Pricing: fixed monthly fee per clinic (add the figure once it is public)
+
