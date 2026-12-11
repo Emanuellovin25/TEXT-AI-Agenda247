@@ -79,7 +79,7 @@ module.exports = {
   <li><span><b>Conectamos tus canales y tu calendario.</b> Tu WhatsApp, Instagram y Messenger, los formularios de tus anuncios y de tu web, y el calendario donde ya das las citas.</span></li>
   <li><span><b>Sofía empieza a contestar y a dar citas.</b> Y a ti te llega un aviso con los datos del paciente cada vez que una cita queda en tu agenda.</span></li>
 </ol>
-<p>Cobramos una cuota mensual fija por clínica. <a href="{{wahref}}" data-link="whatsapp">Escríbenos por WhatsApp</a> y te pasamos el precio.</p>
+<p>Cobramos una cuota mensual fija por clínica, desde 299 € + IVA y sin permanencia. <a href="/#precios">Mira los planes</a>.</p>
 
 <h2 id="quien">Quién está detrás</h2>
 <p>AgendaDental24/7 es el nombre comercial con el que REFLUXE LOIAL SRL, una sociedad rumana, presta su servicio de recepcionista virtual para clínicas dentales en España. Sus datos están en el <a href="/aviso-legal">aviso legal</a> y en la página de <a href="/contacto">contacto</a>.</p>

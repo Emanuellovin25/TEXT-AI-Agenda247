@@ -50,7 +50,7 @@ const groups = [
   {
     id: "precio", title: "Precio y puesta en marcha",
     items: [
-      { q: "¿Cuánto cuesta AgendaDental24/7?", a: "Una cuota mensual fija por clínica. <a href=\"{{wahref}}\" data-link=\"whatsapp\">Escríbenos por WhatsApp</a> y te pasamos el precio." },
+      { q: "¿Cuánto cuesta AgendaDental24/7?", a: "Desde 299 € al mes + IVA por clínica, sin permanencia. Hay tres planes: Esencial, 299 € al mes; Pro, 575 € al mes; y Maestro, 5.000 € al mes, con los anuncios incluidos; todos + IVA. Lo que incluye cada uno está en <a href=\"/#precios\">Precios</a>." },
       { q: "¿Cómo se pone en marcha?", a: "En tres pasos: nos pasas tu información (tratamientos, precios, financiación, horarios y dirección), conectamos tus canales y el calendario donde ya das las citas, y Sofía empieza a contestar y a dar citas." },
       { q: "¿Puedo probarla antes?", a: "Sí: en la <a href=\"/demo\">demo</a> le escribes a Sofía como si fueras un paciente. Al final, si te interesa, te propone una llamada de 15 minutos con el creador del sistema." },
     ],

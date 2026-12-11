@@ -179,7 +179,7 @@
       "name": "¿Cuánto cuesta AgendaDental24/7?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Una cuota mensual fija por clínica. Escríbenos por WhatsApp y te pasamos el precio."
+        "text": "Desde 299 € al mes + IVA por clínica, sin permanencia. Hay tres planes: Esencial, 299 € al mes; Pro, 575 € al mes; y Maestro, 5.000 € al mes, con los anuncios incluidos. Todos + IVA."
       }
     }
   ]
@@ -399,10 +399,10 @@
   .close__head h2 { max-width: 620px; }
   .close__head .t-lead { max-width: 600px; }
   .close__head .btn-row { justify-content: center; margin-top: var(--s-2); }
-  html[data-buttons] .close__head .btn--secondary { background: rgb(255 255 255 / 0.06); border: 1px solid rgb(255 255 255 / 0.16); color: var(--ink); text-decoration: none; padding-inline: var(--s-5); }
-  html[data-buttons] .close__head .btn--secondary:hover { background: rgb(255 255 255 / 0.12); }
-  html[data-buttons] .close__head .btn--secondary::after { display: none; }
-  .close__head .btn img { width: 20px; height: 20px; }
+  html[data-buttons] :is(.close__head, .card--plan) .btn--secondary { background: rgb(255 255 255 / 0.06); border: 1px solid rgb(255 255 255 / 0.16); color: var(--ink); text-decoration: none; padding-inline: var(--s-5); }
+  html[data-buttons] :is(.close__head, .card--plan) .btn--secondary:hover { background: rgb(255 255 255 / 0.12); }
+  html[data-buttons] :is(.close__head, .card--plan) .btn--secondary::after { display: none; }
+  :is(.close__head, .card--plan) .btn img { width: 20px; height: 20px; }
   @media (max-width: 639px) { .close__head { text-align: left; justify-items: start; } .close__head .btn-row { flex-direction: column; align-self: stretch; } .close__head .btn { width: 100%; } }
   .footer__legal { align-items: center; }
   .footer__id { display: inline-flex; align-items: center; gap: var(--s-3); }
@@ -416,6 +416,29 @@
   .footer__guides a:hover { color: var(--ink); }
   @media (max-width: 639px) { .footer__guides { flex-direction: column; justify-content: flex-start; } .footer__guides a { display: inline-flex; align-items: center; min-height: 40px; } }
   nav.actionbar { box-shadow: 0 -12px 32px -12px rgb(11 13 16 / 0.18); }
+
+  /* ---------- prices: the black band, the kit's plan cards (pricing-three). From 1024 the three cards share their rows
+     (subgrid), so prices, buttons and the lists start on one line; under 1024 one column, in plan order ---------- */
+  #precios .section-head { max-width: none; }
+  #precios .section-head p { max-width: none; color: var(--muted); }
+  /* one screen at 1440x900; on a shorter laptop screen (1366x768) the cards would run into #faq, so the band grows */
+  @media (min-width: 1024px) { #precios { height: auto; min-height: 100vh; min-height: 100svh; } }
+  #precios h2 .muted { color: var(--muted); }
+  .card--plan { padding: 28px; }
+  .card--plan .plan__who { color: var(--muted); }
+  .card--plan .price { margin-top: var(--s-2); }
+  .card--plan .price .t-stat { line-height: 1; letter-spacing: var(--display-tracking-xl); }
+  .card--plan .price__per, .card--plan .price__tax { color: var(--muted); font-size: var(--t-body); }
+  .card--plan .price__tax { margin-top: calc(-1 * var(--s-3)); }
+  .card--plan .plan__inc { margin-top: var(--s-2); font-weight: 500; }
+  .card--plan .checks { margin: 0; padding: 0; list-style: none; align-content: start; }
+  .card--plan .checks li { font-size: var(--t-body); line-height: 1.4; }
+  .card--plan .plan__head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3); min-height: 28px; }
+  @media (min-width: 1024px) {
+    .plans { grid-template-rows: repeat(7, auto); row-gap: 0; }
+    .plans > .card--plan { display: grid; grid-row: span 7; grid-template-rows: subgrid; row-gap: var(--s-4); align-content: start; }
+  }
+  @media (max-width: 639px) { .card--plan { padding: var(--s-5); } }
 
   /* ---------- why: the photograph left, the words right, and under them the same patient without Sofía and with her ---------- */
   .mx { align-items: stretch; }
@@ -523,6 +546,7 @@
     <a class="nav__logo" href="#top"><img class="brand-logo" src="assets/img/logo.webp" alt="" width="218" height="192" decoding="async">AgendaDental24/7</a>
     <nav class="nav__links" aria-label="Principal">
       <div class="nav__item"><a class="nav__link" href="#como">Cómo funciona</a></div>
+      <div class="nav__item"><a class="nav__link" href="#precios">Precios</a></div>
       <div class="nav__item"><a class="nav__link" href="/guias">Guías</a></div>
       <div class="nav__item"><a class="nav__link" href="/preguntas-frecuentes">Preguntas</a></div>
       <div class="nav__item"><a class="nav__link" href="/sobre-nosotros">Nosotros</a></div>
@@ -650,6 +674,63 @@
     </div>
   </section>
 
+  <!-- PRICES: the black band, three plans as the kit's plan cards (pricing-three), Pro recommended; what every
+       plan shares (no permanence, the activation fee, the Meta messages) in the line beside the heading.
+       Prices + IVA: the clinic sees the IVA it cannot deduct under each price -->
+  <section class="section ground-inverse pricing" id="precios" style="--hm: 3" aria-labelledby="precios-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="precios-h">Precios por clínica. <span class="muted">Sin permanencia.</span></h2>
+        <p>Alta gratis si pagas tres meses por adelantado; si no, 500&nbsp;€&nbsp;+&nbsp;IVA el primer mes. Los mensajes de WhatsApp los pagamos nosotros.</p>
+      </div>
+      <div class="grid plans">
+        <article class="card card--plan span-4" aria-labelledby="plan-esencial">
+          <div class="plan__head"><h3 id="plan-esencial">Esencial</h3></div>
+          <p class="plan__who">Para que ningún paciente se quede sin respuesta.</p>
+          <p class="price"><span class="t-stat">299&nbsp;€</span><span class="price__per">al mes + IVA</span></p>
+          <p class="price__tax">361,79&nbsp;€ con IVA</p>
+          <a class="btn btn--secondary" href="https://wa.me/34663291101?text=Hola%2C%20me%20interesa%20el%20plan%20Esencial%20de%20AgendaDental24%2F7." data-link="whatsapp" data-wa-text="Hola, me interesa el plan Esencial de AgendaDental24/7."><img src="assets/icons/whatsapp.svg" data-icon="whatsapp" alt="" width="20" height="20">Empezar con Esencial</a>
+          <p class="plan__inc">Incluye:</p>
+          <ul class="checks">
+            <li>Contesta tu WhatsApp las 24 horas</li>
+            <li>Da citas en tu agenda y avisa a tu equipo</li>
+            <li>También en Instagram y Messenger</li>
+            <li>Recordatorios 24&nbsp;h y 2&nbsp;h antes de la cita</li>
+            <li>Panel con tus conversaciones y citas</li>
+          </ul>
+        </article>
+        <article class="card card--plan span-4 is-featured" aria-labelledby="plan-pro">
+          <div class="plan__head"><h3 id="plan-pro">Pro</h3><span class="badge">Recomendado</span></div>
+          <p class="plan__who">Además, saca citas de los contactos que ya tienes.</p>
+          <p class="price"><span class="t-stat">575&nbsp;€</span><span class="price__per">al mes + IVA</span></p>
+          <p class="price__tax">695,75&nbsp;€ con IVA</p>
+          <a class="btn btn--primary" href="https://wa.me/34663291101?text=Hola%2C%20me%20interesa%20el%20plan%20Pro%20de%20AgendaDental24%2F7." data-link="whatsapp" data-wa-text="Hola, me interesa el plan Pro de AgendaDental24/7.">Empezar con Pro<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+          <p class="plan__inc">Todo lo de Esencial, y además:</p>
+          <ul class="checks">
+            <li>Escribe a los contactos de tus anuncios</li>
+            <li>Recupera a los pacientes que no vuelven</li>
+            <li>Vuelve a escribir a quien no reservó</li>
+            <li>Pide reseña en Google al salir de la cita</li>
+            <li>Panel con el % de pacientes que reservan</li>
+          </ul>
+        </article>
+        <article class="card card--plan span-4" aria-labelledby="plan-maestro">
+          <div class="plan__head"><h3 id="plan-maestro">Maestro</h3></div>
+          <p class="plan__who">Servicio completo: te traemos pacientes de implantes.</p>
+          <p class="price"><span class="t-stat">5.000&nbsp;€</span><span class="price__per">al mes + IVA</span></p>
+          <p class="price__tax">6.050&nbsp;€ con IVA</p>
+          <a class="btn btn--secondary" href="https://wa.me/34663291101?text=Hola%2C%20quiero%20hablar%20del%20plan%20Maestro%20de%20AgendaDental24%2F7%20para%20mi%20cl%C3%ADnica." data-link="whatsapp" data-wa-text="Hola, quiero hablar del plan Maestro de AgendaDental24/7 para mi clínica."><img src="assets/icons/whatsapp.svg" data-icon="whatsapp" alt="" width="20" height="20">Hablar de mi clínica</a>
+          <p class="plan__inc">Todo lo de Pro, y además:</p>
+          <ul class="checks">
+            <li>Gestionamos tus anuncios en Meta</li>
+            <li>La inversión en anuncios va incluida</li>
+            <li>Objetivo: 24–33 citas de implantes al mes, según tu ciudad</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
   <!-- FAQ: the heading and the WhatsApp link on the left, the questions as rows that open on the split line, one at a time -->
   <section class="section" id="faq" aria-labelledby="preguntas-h">
     <div class="wrap">
@@ -682,10 +763,10 @@
             <summary><span class="qa__q">¿Qué hace con una urgencia?</span><span class="qa__icon" aria-hidden="true"></span></summary>
             <div class="qa__a"><p>Con dolor fuerte, un flemón o un diente roto, le da prioridad y busca el primer hueco libre. No da diagnósticos ni recomienda medicamentos.</p></div>
           </details>
-          <!-- PLACEHOLDER price (site-config.js) -->
+          <!-- the price: the plans are in #precios (site-config.js price, if set, replaces this answer as plain text) -->
           <details class="qa__item" name="faq">
             <summary><span class="qa__q">¿Cuánto cuesta AgendaDental24/7?</span><span class="qa__icon" aria-hidden="true"></span></summary>
-            <div class="qa__a"><p data-fill="price">Una cuota mensual fija por clínica. Escríbenos por WhatsApp y te pasamos el precio.</p></div>
+            <div class="qa__a"><p data-fill="price">Desde 299&nbsp;€ al mes + IVA por clínica, sin permanencia. Los tres planes y lo que incluye cada uno están en <a href="#precios">Precios</a>.</p></div>
           </details>
         </div>
       </div>

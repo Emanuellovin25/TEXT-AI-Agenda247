@@ -28,7 +28,7 @@ const waHref = (text) => `https://wa.me/${WA_NUM}${text ? `?text=${encodeURIComp
 const WA_WANT = "Hola, quiero a Sofía contestando el WhatsApp de mi clínica.";
 const WA_SHOWN = WA_NUM.replace(/^34(\d{3})(\d{3})(\d{3})$/, "+34 $1 $2 $3");
 // the menu at the top of every page, the same one as on the home page
-const MENU = [["/#como", "Cómo funciona"], ["/guias", "Guías"], ["/preguntas-frecuentes", "Preguntas"], ["/sobre-nosotros", "Nosotros"], ["/contacto", "Contacto"]];
+const MENU = [["/#como", "Cómo funciona"], ["/#precios", "Precios"], ["/guias", "Guías"], ["/preguntas-frecuentes", "Preguntas"], ["/sobre-nosotros", "Nosotros"], ["/contacto", "Contacto"]];
 
 // ---------- helpers
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

@@ -93,7 +93,7 @@ module.exports = {
       <tr><th scope="row">¿Qué hace con una urgencia?</th><td class="is-us">Le da prioridad y busca el primer hueco libre. No da diagnósticos ni recomienda medicamentos.</td></tr>
       <tr><th scope="row">¿Dice que es una IA si se lo preguntan?</th><td class="is-us">Sí: dice que es la asistente virtual de la clínica. Nunca lo niega.</td></tr>
       <tr><th scope="row">¿Quién es el responsable de los datos de mis pacientes?</th><td class="is-us">Tu clínica. Nosotros los tratamos por su cuenta, como encargado del tratamiento (artículo 28 del RGPD), con un contrato firmado con cada clínica.</td></tr>
-      <tr><th scope="row">¿Cuánto cuesta?</th><td class="is-us">Una cuota mensual fija por clínica. <a href="{{wahref}}" data-link="whatsapp">Escríbenos por WhatsApp</a> y te pasamos el precio.</td></tr>
+      <tr><th scope="row">¿Cuánto cuesta?</th><td class="is-us">Desde 299 € al mes + IVA por clínica, sin permanencia. <a href="/#precios">Ver los planes</a>.</td></tr>
       <tr><th scope="row">¿Puedo probarlo antes?</th><td class="is-us">Sí: en la <a href="/demo">demo</a> le escribes a Sofía como si fueras un paciente.</td></tr>
     </tbody>
   </table>

@@ -111,7 +111,7 @@ module.exports = {
 </ol>
 
 <h2 id="precio">Cuánto cuesta</h2>
-<p>AgendaDental24/7 es una cuota mensual fija por clínica. <a href="https://wa.me/34663291101" data-link="whatsapp">Escríbenos por WhatsApp</a> y te pasamos el precio.</p>
+<p>AgendaDental24/7 cuesta desde 299 € al mes + IVA por clínica, sin permanencia. <a href="/#precios">Los tres planes</a> van de Esencial, que contesta y da citas, a Maestro, que además trae pacientes de implantes con anuncios.</p>
 <p>Para saber si te compensa, la cuenta es sencilla: cuántos pacientes te escriben fuera de horario o mientras estás en consulta y no reciben respuesta a tiempo, y cuánto te deja de media un paciente. Sofía hace esa misma cuenta contigo, con tus números, al final de la demo.</p>
 
 <div class="g-inline-cta">
