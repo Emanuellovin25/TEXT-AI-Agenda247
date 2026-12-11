@@ -2,8 +2,9 @@
 // sum and the 15-minute call with the creator of the system. Everything is computed here, on the server,
 // in Madrid time, so the model never does dates or sums itself (the same split as the voice agent).
 //
-// - The clinic is the demo's "Dental Sonrisa": its diary is simulated (opening hours plus a fixed pattern
-//   of busy slots), and patient bookings are not stored anywhere.
+// - The clinic is the demo's "Dental Sonrisa", or the clinic of a personalised demo (api/_demos.js, its own
+//   opening hours): its diary is simulated (opening hours plus a fixed pattern of busy slots), and patient
+//   bookings are not stored anywhere.
 // - The call with the creator follows the voice agent's rules (VOICE AI/lib/siteDemo.ts, Spain): today and
 //   the next two days, every 30 minutes, Sunday–Thursday 7:00–21:00, Friday until 15:00, never on Saturday,
 //   minus what is already busy in the creator's Google Calendar. The booked call becomes an event in that
@@ -100,12 +101,11 @@ const APPT = 30;          // minutes per appointment
 const CLINIC_NOTICE = 60; // no appointment that starts sooner than this from now
 const BUSY_SHARE = 45;    // about this % of the slots are taken, always the same ones
 
-/** Opening hours in minutes, or null when closed: Monday–Friday 9–21, Saturday 10–14, Sunday closed. */
-function clinicHours(day) {
-  const wd = weekday(day);
-  if (wd === 0) return null;
-  return wd === 6 ? [600, 840] : [540, 1260];
-}
+/** Opening hours by weekday (0 = Sunday), each day null when closed or [[open, close], …] in minutes. Dental
+ *  Sonrisa: Monday–Friday 9–21, Saturday 10–14, Sunday closed. A personalised demo brings its clinic's own hours
+ *  (api/_demos.js). */
+const SONRISA_HOURS = [null, [[540, 1260]], [[540, 1260]], [[540, 1260]], [[540, 1260]], [[540, 1260]], [[600, 840]]];
+const clinicHours = (day, hours) => (hours || SONRISA_HOURS)[weekday(day)] || null;
 function busy(day, mins) {
   let h = 2166136261; // FNV-1a: a fixed, realistic-looking pattern of taken slots
   for (const c of `${ymd(day)} ${hm(mins)}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
@@ -114,14 +114,16 @@ function busy(day, mins) {
 const inFranja = (mins, franja) => (franja === "manana" ? mins < 840 : franja === "tarde" ? mins >= 840 : true);
 
 /** The free slots of one day ({ open: false } when the clinic is closed). */
-function freeSlots(day, now, franja) {
-  const hours = clinicHours(day);
-  if (!hours) return { open: false, slots: [] };
+function freeSlots(day, now, franja, week) {
+  const ranges = clinicHours(day, week);
+  if (!ranges) return { open: false, slots: [] };
   const earliest = now.getTime() + CLINIC_NOTICE * 60000;
   const slots = [];
-  for (let t = hours[0]; t + APPT <= hours[1]; t += APPT) {
-    if (zoned(day, t).getTime() < earliest || busy(day, t) || !inFranja(t, franja)) continue;
-    slots.push(t);
+  for (const [open, close] of ranges) {
+    for (let t = open; t + APPT <= close; t += APPT) {
+      if (zoned(day, t).getTime() < earliest || busy(day, t) || !inFranja(t, franja)) continue;
+      slots.push(t);
+    }
   }
   return { open: true, slots };
 }
@@ -142,7 +144,7 @@ function normFranja(f) {
   return s.startsWith("man") ? "manana" : s.startsWith("tar") ? "tarde" : "cualquiera";
 }
 
-function consultarAgenda(input, now) {
+function consultarAgenda(input, now, week) {
   const w = wall(now);
   const today = { y: w.y, m: w.m, d: w.d };
   const urgent = input.urgente === true;
@@ -158,7 +160,7 @@ function consultarAgenda(input, now) {
   }
   for (let i = 0; i < 30; i++) {
     const day = addDays(start, i);
-    const { open, slots } = freeSlots(day, now, franja);
+    const { open, slots } = freeSlots(day, now, franja, week);
     if (!slots.length) {
       if (i === 0 && asked && !pedido) {
         pedido = { fecha: ymd(day), dia: dayLabel(day, today), disponible: false, motivo: !open ? "ese día la clínica está cerrada" : franja === "cualquiera" ? "ese día ya no queda ningún hueco" : `ese día ya no queda hueco por la ${franja === "manana" ? "mañana" : "tarde"}` };
@@ -177,15 +179,15 @@ function consultarAgenda(input, now) {
   return { ...(pedido ? { dia_pedido: pedido } : {}), error: "no hay huecos libres en los próximos 30 días" };
 }
 
-function reservarCita(input, now) {
+function reservarCita(input, now, week) {
   const day = parseDay(input.fecha);
   const t = parseTime(input.hora);
   if (!day || t == null) return { ok: false, motivo: "fecha (AAAA-MM-DD) y hora (HH:MM) son obligatorias" };
   if (!String(input.paciente || "").trim()) return { ok: false, motivo: "falta el nombre del paciente" };
   if (String(input.telefono || "").replace(/\D/g, "").length < 9) return { ok: false, motivo: "falta el teléfono del paciente (9 cifras): pídeselo" };
-  const { slots } = freeSlots(day, now, "cualquiera");
+  const { slots } = freeSlots(day, now, "cualquiera", week);
   if (!slots.includes(t)) {
-    const alt = consultarAgenda({ fecha: ymd(day), franja: t < 840 ? "manana" : "tarde" }, now);
+    const alt = consultarAgenda({ fecha: ymd(day), franja: t < 840 ? "manana" : "tarde" }, now, week);
     return { ok: false, motivo: "esa hora no está libre", alternativas: alt.error ? null : { dia: alt.dia, fecha: alt.fecha, horas: alt.sugeridos } };
   }
   const today = (({ y, m, d }) => ({ y, m, d }))(wall(now));
@@ -378,7 +380,7 @@ async function reservarLlamada(input, now, ctx) {
     `Valor medio de un paciente: ${value ? euros(value) : "No lo mencionó"}`,
     `Pérdida estimada: ${loss ? [`${loss.pacientes_por_mes} pacientes/mes`, loss.euros_por_mes ? `${loss.euros_por_mes}/mes` : null].filter(Boolean).join(" · ") : "No se calculó"}`,
     `¿Quiere recuperarlos?: ${said(input.quiere_recuperarlos)}`,
-    "Origen: demo de WhatsApp de la web de España",
+    ctx?.demo ? `Origen: demo personalizada de ${ctx.demo.nombre} (agendadental247.com/demo?c=${ctx.demo.slug})` : "Origen: demo de WhatsApp de la web de España",
   ].join("\n");
 
   const lead = {
@@ -392,6 +394,7 @@ async function reservarLlamada(input, now, ctx) {
     duracion_minutos: CALL,
     conversacion: ctx?.history ?? [],
     conversacion_id: ctx?.id ?? null,
+    demo: ctx?.demo?.slug ?? null,
     creado: now.toISOString(),
   };
   // only a call with a day and an hour is an event; "none suits me" goes to the webhook and the log
@@ -433,7 +436,7 @@ async function reservarLlamada(input, now, ctx) {
 const TOOLS = [
   {
     name: "consultar_agenda",
-    description: "Mira la agenda de Dental Sonrisa (citas de 30 minutos, hora de Madrid) y devuelve el primer día con huecos libres a partir del día pedido, con dos horas sugeridas para ofrecer. Si el día pedido está cerrado o lleno, lo dice en dia_pedido y devuelve el siguiente día con hueco. Úsala siempre antes de ofrecer horas.",
+    description: "Mira la agenda de la clínica (citas de 30 minutos, hora de Madrid) y devuelve el primer día con huecos libres a partir del día pedido, con dos horas sugeridas para ofrecer. Si el día pedido está cerrado o lleno, lo dice en dia_pedido y devuelve el siguiente día con hueco. Úsala siempre antes de ofrecer horas.",
     input_schema: {
       type: "object",
       properties: {
@@ -509,8 +512,8 @@ async function runTool(name, input, ctx, now = new Date()) {
   try {
     const args = input && typeof input === "object" ? input : {};
     let result;
-    if (name === "consultar_agenda") result = consultarAgenda(args, now);
-    else if (name === "reservar_cita") result = reservarCita(args, now);
+    if (name === "consultar_agenda") result = consultarAgenda(args, now, ctx?.hours);
+    else if (name === "reservar_cita") result = reservarCita(args, now, ctx?.hours);
     else if (name === "calcular_perdidas") result = calcularPerdidas(args);
     else if (name === "horarios_llamada_creador") result = await horariosLlamada(now);
     else if (name === "reservar_llamada") result = await reservarLlamada(args, now, ctx);

@@ -59,6 +59,17 @@ Domeniul e `https://agendadental247.com` (`www` trimite aici). Adresa e scrisă 
    - dacă vizitatorul începe să scrie cât timp Sofía „scrie”, ea se oprește imediat (dispare „escribiendo…”, nu mai vine nicio bulă) și așteaptă. Dacă golește câmpul, după 1,5 s (`RESUME_MS`) Sofía continuă. Dacă trimite mesajul, bulele pe care nu le-a văzut se aruncă și Sofía răspunde la mesajul nou. Pagina îi trimite serverului ce a văzut vizitatorul din ultimul răspuns (`seen`), iar de atunci răspunsul acela rămâne doar partea văzută, ca Sofía să știe exact ce a citit vizitatorul. Semnătura conversației rămâne valabilă: `seen` poate doar să scurteze un răspuns semnat (vezi `api/chat.js`). Dacă a trimis un mesaj nou înainte să vină răspunsul, răspunsul acela nu mai apare deloc și Sofía le răspunde la amândouă deodată.
 2. **Flow-ul încorporat**, când cheia lipsește sau `/api` nu există: aceiași pași ca Sofía vocală, cu prețurile clinicii demo. Înțelege răspunsuri simple, nu e un AI. Alegerea se face la primul mesaj și rămâne pentru toată conversația.
 
+## Demo personalizat pentru o clinică
+
+`npm run demo -- https://site-ul-clinicii.es` (sau un fișier `.txt` cu un link pe linie) face pentru clinica aceea un demo `/demo?c=<slug>`: WhatsApp-ul are numele (și iconița) clinicii, iar Sofía răspunde cu datele ei și cu programul ei.
+
+- **Cum:** `scripts/demo-clinica.cjs` citește prima pagină și până la 7 pagini importante ale site-ului (tarife, tratamente, contact, echipă). Claude Sonnet 5.5 scoate de acolo doar ce scrie pe site și scrie mesajul de WhatsApp pentru clinică. Durează cam 15–20 s și costă cam 0,05 $ de clinică. Rulează 3 clinici în paralel (`--paralelo N`), sare peste cele deja făcute (`--rehacer` le reface) și ia `--whatsapp 6xxxxxxxx` dacă site-ul nu are numărul.
+- **Unde se scrie:** clinica intră în `api/_demos.json` (promptul ei, prin `promptFor` din `api/_prompt.js`, și programul agendei, prin `api/_demos.js`). Mesajul și contactele intră în `demos/clinicas.json`, iar lista de trimis e în `demos/index.html` (deschide-o în browser sau pe `npm run dev` la `/demos/`). Acolo editezi mesajul, apeși „Trimite pe WhatsApp” (se deschide `wa.me` cu textul pregătit) și bifezi „Trimis”. `demos/` nu se publică (`.vercelignore`).
+- **Publicare:** linkurile `agendadental247.com/demo?c=…` merg după deploy-ul cu noul `api/_demos.json`. Până atunci le poți încerca local.
+- **Ce afli:** logul funcției din Vercel scrie `[demo] abierta` când cineva deschide un demo și `"demo": "<slug>"` la fiecare mesaj. Dacă proprietarul rezervă apelul la finalul demo-ului, lead-ul are `demo` și „Origen: demo personalizada de …”.
+- **Semnătura:** `DEMO_FIRMA="Nume"` în `.env.local` semnează mesajele cu numele tău. Fără ea, mesajul spune „le escribo de AgendaDental24/7”.
+- **Atenție:** în Spania, mesajele comerciale nesolicitate pe WhatsApp sau email cer consimțământ (LSSI art. 21), și la firme. Cel mai sigur e să suni întâi și să trimiți linkul după un „da”.
+
 ## Sofía (promptul și „workflow-urile”)
 
 - **Promptul:** `api/_prompt.js`. E fluxul agentului vocal (`Sitio web – Agenda24/7 ES (Sofía)` din ElevenLabs), scris pentru WhatsApp:

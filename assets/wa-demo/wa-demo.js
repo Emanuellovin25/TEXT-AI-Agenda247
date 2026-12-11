@@ -13,6 +13,10 @@
     voice agent, written for WhatsApp, with the demo clinic's prices. The choice is made on the first message
     and kept for the whole conversation.
 
+  A personalised demo (/demo?c=<slug>, see api/_demos.js): the chat is a real clinic's, its name (and its picture)
+  in the header, and Sofía answers with that clinic's data. The page asks /api/chat for the name before it shows the
+  phone; without it (an unknown slug, no key) it is the usual "Dental Sonrisa". Elements with data-wa-clinic get the name.
+
   The conversation lives only in the open page: a reload, opening the page again or coming back to it starts
   a new chat. "Empezar de nuevo" (under the phone, and ↻ in the chat's header) starts one at any time.
   Full screen: the chat as big as the visitor's device allows. On a phone (or a phone on its side) it takes the whole
@@ -24,7 +28,9 @@
 (function () {
   "use strict";
   const CFG = window.AGENDA_CONFIG || {};
-  const CLINIC = CFG.demoClinic || "Dental Sonrisa";
+  let CLINIC = CFG.demoClinic || "Dental Sonrisa";
+  let AVATAR = "";  // a personalised demo: the clinic's own picture (https), else our logo
+  let DEMO = null;  // a personalised demo: the clinic's slug, sent with every message
   // The opening: Sofía writes first, two bubbles, once the phone is in view, so the chat never opens empty and the
   // visitor sees at once that they are to write. The same message, word for word, is INTRO in api/chat.js, which takes
   // it without a signature: change it in both.
@@ -511,7 +517,7 @@
       </div>
       <div class="wa-head">
         <button class="wa-back" type="button" aria-label="Volver a la página" aria-hidden="true" tabindex="-1">${ICON.back}</button>
-        <span class="wa-av"><img src="assets/img/logo.webp" alt="" width="218" height="192" decoding="async"></span>
+        <span class="wa-av">${AVATAR ? `<img src="${esc(AVATAR)}" alt="" width="218" height="192" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/img/logo.webp'">` : `<img src="assets/img/logo.webp" alt="" width="218" height="192" decoding="async">`}</span>
         <span class="wa-who"><span class="wa-name">${esc(CLINIC)}</span><span class="wa-presence">en línea</span></span>
         <span class="wa-icons"><span aria-hidden="true">${ICON.call}</span><button class="wa-reset" type="button" title="Empezar de nuevo" aria-label="Empezar de nuevo" disabled>${ICON.reset}</button></span>
       </div>
@@ -725,7 +731,7 @@
         r = await fetch(API, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: S.id, messages: S.hist, sig: S.sig }),
+          body: JSON.stringify({ id: S.id, messages: S.hist, sig: S.sig, ...(DEMO ? { c: DEMO } : {}) }),
           signal: AbortSignal.timeout ? AbortSignal.timeout(WAIT_MS) : undefined,
         });
         j = await r.json().catch(() => ({}));
@@ -752,7 +758,8 @@
         show(bubbles(j.text, j.cta ? CALL_CTA : undefined), entry);
         return;
       }
-      if (S.mode === "ai") {
+      // a personalised demo never falls back to the built-in flow: it only knows Dental Sonrisa's prices
+      if (S.mode === "ai" || DEMO) {
         typing(false);
         error((j && j.error) || "No se ha podido enviar el mensaje. Inténtalo de nuevo.");
         return; // what was sent stays in hist and goes again with the next message
@@ -1006,7 +1013,24 @@
     render();
   }
 
-  function init() { document.querySelectorAll("[data-wa-demo]").forEach(mount); }
+  async function init() {
+    const roots = document.querySelectorAll("[data-wa-demo]");
+    if (!roots.length) return;
+    const slug = new URLSearchParams(location.search).get("c");
+    if (slug && /^[a-z0-9-]{1,60}$/i.test(slug)) {
+      try {
+        const r = await fetch(`${API}?c=${encodeURIComponent(slug.toLowerCase())}`, { signal: AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined });
+        const j = await r.json();
+        if (r.ok && j.ok && j.nombre) {
+          DEMO = slug.toLowerCase();
+          CLINIC = String(j.nombre);
+          if (/^https:\/\//.test(j.avatar || "")) AVATAR = j.avatar;
+          document.querySelectorAll("[data-wa-clinic]").forEach((el) => { el.textContent = CLINIC; });
+        }
+      } catch {}
+    }
+    roots.forEach(mount);
+  }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
   // for tests: the built-in flow without the page
   window.__agendaWaBot = { localBot, numbers, perDay, patientValue, findSlots, parseWhen, shortMessages };

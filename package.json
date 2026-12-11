@@ -4,7 +4,8 @@
   "description": "AgendaDental24/7 Spain, WhatsApp version: static site + /api/chat (Sofía on Claude Haiku)",
   "scripts": {
     "dev": "node --env-file-if-exists=.env.local scripts/dev-server.cjs",
-    "indexnow": "node scripts/indexnow.cjs"
+    "indexnow": "node scripts/indexnow.cjs",
+    "demo": "node --env-file-if-exists=.env.local scripts/demo-clinica.cjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0"

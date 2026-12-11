@@ -1,0 +1,34 @@
+{
+  "clinica-dentados": {
+    "nombre": "Clínica Dentados",
+    "ciudad": "Valencia",
+    "web": "https://clinicadentados.es/",
+    "avatar": "https://clinicadentados.es/wp-content/uploads/2025/12/cropped-cropped-favi-180x180.png",
+    "horario": {
+      "lunes": [
+        ["10:00", "14:00"],
+        ["16:00", "20:00"]
+      ],
+      "martes": [
+        ["10:00", "14:00"],
+        ["16:00", "20:00"]
+      ],
+      "miércoles": [
+        ["10:00", "14:00"],
+        ["16:00", "20:00"]
+      ],
+      "jueves": [
+        ["10:00", "14:00"],
+        ["16:00", "20:00"]
+      ],
+      "viernes": [
+        ["10:00", "14:00"],
+        ["16:00", "20:00"]
+      ],
+      "sábado": [],
+      "domingo": []
+    },
+    "info": "Nombre: Clínica Dentados\nDirección: Carrer de Pere Cabanes, 104, 46025 Valencia, en el barrio de Benicalap, a la altura de la Ronda Norte\nHorario: de lunes a viernes de 10:00 a 14:00 y de 16:00 a 20:00; sábados y domingos cerrado\nTratamientos y servicios: odontología integral; odontología conservadora; ortodoncia (alineadores invisibles Invisalign, brackets metálicos, estéticos y linguales, aparatos funcionales para niños y adolescentes); endodoncia; odontopediatría (revisiones, selladores, flúor, caries y traumatismos); implantes dentales; prótesis dental (fija y removible, coronas y puentes); periodoncia (gingivitis, periodontitis, higiene profesional); estética dental (blanqueamiento, gingivectomía, carillas); regeneración ósea si hace falta\nDoctores y especialidades: Dra. Cristina Alcober; Dra. Zubiri; ortodoncista y doctora Invisalign; cirujano para implantes. La web no detalla más nombres ni especialidades por persona\nPrimera visita: Gratuita. Incluye diagnóstico y plan de tratamiento personalizado con radiografía panorámica y asesoramiento individualizado. En la primera visita se hace un plan con el coste y las cuotas antes de empezar\nPromociones: Primera visita gratuita\nFormas de pago y financiación: Financiación de hasta 48 meses sin intereses; también indican financiación a medida de 12 a 36 meses, sujeta a aprobación\nUrgencias: Sí, atienden urgencias dentales el mismo día siempre que sea posible. Se pide cita por teléfono 648 85 78 06 o WhatsApp; fuera de horario, con el formulario de cita online marcando Urgencia\nPreguntas frecuentes: Invisalign dura de 6 a 18 meses según el caso, con revisiones cada 6-8 semanas; los implantes con anestesia local son indoloros, con molestia leve de 24 a 72 horas controlable con analgésicos; el blanqueamiento es seguro si lo realiza un dentista colegiado, y antes se valoran encías y esmalte; la endodoncia es indolora con anestesia local\nOtros datos: Más de 15 años de experiencia; escáner intraoral, TAC 3D y cirugía guiada; valoración 4,7/5 con más de 30 opiniones; atienden a niños y adultos; instrumental en sobres sellados",
+    "creado": "2026-12-11"
+  }
+}

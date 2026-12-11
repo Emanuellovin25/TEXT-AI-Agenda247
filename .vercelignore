@@ -1,4 +1,6 @@
 # Not part of the public site
+# The list of personalised demos to send (scripts/demo-clinica.cjs): contacts and messages, kept here
+demos/
 README.md
 PLAN-SEO.md
 PERFILES.md
