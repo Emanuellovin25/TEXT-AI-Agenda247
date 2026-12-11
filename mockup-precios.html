@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Prețurile: varianta nouă</title>
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400..700&display=swap" rel="stylesheet">
+<style>
+  /* the site's own colours: black bands, the blue of the tooth in the logo */
+  :root {
+    --font: "Inter Tight", system-ui, sans-serif;
+    --bg: #0a0b0d; --surface: #15171b; --surface-2: #1b1e23;
+    --ink: #f5f6f8; --muted: #a0a7b1; --faint: #6b727d;
+    --line: rgb(255 255 255 / .09); --line-strong: rgb(255 255 255 / .18);
+    --accent: #4cc3f5; --action: #0a6ee0;
+    --todo: #f5c451;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font: 400 16px/1.5 var(--font); color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+
+  /* ---------- the note on top, in Romanian: what changed, for the owner only ---------- */
+  .mk-head { border-bottom: 1px solid var(--line); background: #0d0e11; }
+  .mk-head__in { max-width: 1160px; margin: 0 auto; padding: 28px 24px 30px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 16px 48px; }
+  .mk-head h1 { margin: 0; font: 600 22px/1.2 var(--font); letter-spacing: -0.02em; }
+  .mk-head p { margin: 8px 0 0; color: var(--muted); font-size: 15px; }
+  .mk-head ol { margin: 0; padding: 0 0 0 20px; color: var(--muted); font-size: 14.5px; line-height: 1.5; columns: 2; column-gap: 32px; }
+  .mk-head li { break-inside: avoid; padding: 0 0 6px; }
+  .mk-head li b { color: var(--ink); font-weight: 600; }
+  @media (max-width: 860px) { .mk-head__in { grid-template-columns: 1fr; } .mk-head ol { columns: 1; } }
+
+  /* what the owner still has to decide: a dashed yellow underline, a note on hover */
+  .todo { color: inherit; text-decoration: underline dashed var(--todo); text-decoration-thickness: 1.5px; text-underline-offset: 4px; cursor: help; }
+  .todo-key { display: inline-block; color: var(--ink); text-decoration: underline dashed var(--todo); text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+
+  /* ---------- the pricing section, as it would sit on the site ---------- */
+  .pr { position: relative; max-width: 1160px; margin: 0 auto; padding: 88px 24px 96px; isolation: isolate; }
+  .pr::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 260px; width: min(900px, 100%); height: 620px; translate: -50% 0;
+    background: radial-gradient(closest-side, rgb(10 110 224 / .22), transparent); pointer-events: none; }
+
+  .pr-top { text-align: center; max-width: 720px; margin: 0 auto; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; color: var(--accent); font: 600 14px/1 var(--font); letter-spacing: 0; }
+  .eyebrow svg { width: 18px; height: 18px; }
+  .pr-top h2 { margin: 16px 0 0; font: 600 clamp(34px, 2.4vw + 22px, 54px)/1.04 var(--font); letter-spacing: -0.038em; text-wrap: balance; }
+  .pr-top p { margin: 18px auto 0; max-width: 54ch; color: var(--muted); font-size: 18px; line-height: 1.5; text-wrap: pretty; }
+
+  /* the three plans */
+  .plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 56px; align-items: stretch; }
+  .plan { position: relative; display: flex; flex-direction: column; padding: 32px 28px 28px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); }
+  .plan--pro { background: linear-gradient(180deg, #13243a 0%, var(--surface-2) 46%); border-color: rgb(76 195 245 / .55); box-shadow: 0 0 0 1px rgb(76 195 245 / .18), 0 30px 80px -30px rgb(10 110 224 / .55); }
+  .plan--max { background: transparent; border-color: var(--line-strong); }
+  .plan__badge { position: absolute; top: -13px; left: 28px; height: 26px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 99px; background: var(--action); color: #fff; font: 600 13px/1 var(--font); }
+  .plan__kind { position: absolute; top: -13px; left: 28px; height: 26px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 99px; background: var(--bg); border: 1px solid var(--line-strong); color: var(--muted); font: 600 13px/1 var(--font); }
+  .plan h3 { margin: 0; font: 600 22px/1.2 var(--font); letter-spacing: -0.02em; }
+  .plan__for { margin: 8px 0 0; color: var(--muted); font-size: 15.5px; line-height: 1.45; min-height: 3em; text-wrap: pretty; }
+  .plan__price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; margin: 24px 0 0; padding: 0 0 24px; border-bottom: 1px solid var(--line); }
+  .plan__num { font: 600 52px/1 var(--font); letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
+  .plan__per { color: var(--muted); font-size: 15px; }
+  .plan__extra { flex-basis: 100%; margin-top: 6px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .plan__extra b { color: var(--accent); font-weight: 600; }
+
+  .plan__inc { margin: 22px 0 0; color: var(--ink); font: 600 14px/1.3 var(--font); }
+  .feats { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 12px; }
+  .feats li { display: grid; grid-template-columns: 20px 1fr; gap: 12px; font-size: 15.5px; line-height: 1.4; color: #dfe2e7; }
+  .feats svg { width: 20px; height: 20px; margin-top: 1px; color: var(--accent); }
+  .feats strong { color: var(--ink); font-weight: 600; }
+  .feats small { display: block; margin-top: 3px; color: var(--faint); font-size: 13.5px; }
+
+  .plan__cta { margin-top: auto; padding-top: 28px; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 50px; padding: 0 20px; border-radius: 8px; border: 1px solid transparent;
+    font: 600 16px/1 var(--font); letter-spacing: -0.01em; text-decoration: none; transition: background .2s, border-color .2s, transform .1s; }
+  .btn:active { transform: translateY(1px) scale(.985); }
+  .btn--primary { background: var(--action); color: #fff; }
+  .btn--primary:hover { background: #1a7bea; }
+  .btn--secondary { background: transparent; color: var(--ink); border-color: var(--line-strong); }
+  .btn--secondary:hover { border-color: rgb(255 255 255 / .34); background: rgb(255 255 255 / .03); }
+  .btn img { width: 18px; height: 18px; }
+  .btn svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* the questions every dentist asks before saying yes */
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin-top: 28px; border: 1px solid var(--line); border-radius: 16px; }
+  .facts > div { padding: 20px 22px; border-left: 1px solid var(--line); }
+  .facts > div:first-child { border-left: 0; }
+  .facts dt { color: var(--muted); font-size: 13.5px; }
+  .facts dd { margin: 6px 0 0; font-size: 15.5px; line-height: 1.4; }
+
+  /* ---------- the full comparison, under the cards ---------- */
+  .cmp { margin-top: 88px; }
+  .cmp h3 { margin: 0; text-align: center; font: 600 28px/1.15 var(--font); letter-spacing: -0.03em; }
+  .cmp__wrap { margin-top: 32px; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  col.c-feat { width: 46%; }
+  thead th { position: sticky; top: 0; z-index: 1; padding: 20px 16px; background: #101215; border-bottom: 1px solid var(--line-strong); font: 600 16px/1.2 var(--font); text-align: center; }
+  thead th:first-child { text-align: left; padding-left: 24px; color: var(--muted); font-weight: 500; font-size: 14px; }
+  thead th span { display: block; margin-top: 4px; color: var(--muted); font-weight: 500; font-size: 14px; font-variant-numeric: tabular-nums; }
+  thead th.is-pro { background: #12223a; color: var(--ink); }
+  tbody th { padding: 15px 16px 15px 24px; text-align: left; font-weight: 400; font-size: 15.5px; line-height: 1.4; color: #dfe2e7; }
+  tbody td { padding: 15px 16px; text-align: center; font-size: 15px; font-variant-numeric: tabular-nums; }
+  tbody tr + tr > * { border-top: 1px solid var(--line); }
+  tbody td.is-pro { background: rgb(10 110 224 / .07); }
+  tr.grp th { padding: 26px 24px 10px; color: var(--accent); font: 600 13px/1 var(--font); letter-spacing: .04em; text-transform: uppercase; border-top: 1px solid var(--line-strong); }
+  tr.grp td.is-pro { border-top: 1px solid var(--line-strong); }
+  tbody tr:first-child.grp th { border-top: 0; }
+  .yes { display: inline-block; width: 20px; height: 20px; color: var(--accent); vertical-align: middle; }
+  .no { display: inline-block; width: 14px; height: 2px; border-radius: 2px; background: #3a3f47; vertical-align: middle; }
+  .val { color: var(--ink); font-weight: 600; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .pr-end { margin-top: 56px; text-align: center; color: var(--muted); font-size: 16px; }
+  .pr-end a { color: var(--ink); text-underline-offset: 4px; text-decoration-color: var(--line-strong); }
+  .pr-end a:hover { text-decoration-color: var(--ink); }
+
+  /* ---------- phone ---------- */
+  @media (max-width: 1023px) {
+    .plans { grid-template-columns: 1fr; max-width: 520px; margin-inline: auto; gap: 32px; }
+    .plan--pro { order: -1; }   /* on a phone the recommended plan comes first */
+    .plan__for { min-height: 0; }
+    .facts { grid-template-columns: 1fr 1fr; max-width: 520px; margin-inline: auto; }
+    .facts > div:nth-child(3) { border-left: 0; }
+    .facts > div:nth-child(n+3) { border-top: 1px solid var(--line); }
+  }
+  @media (max-width: 640px) {
+    .pr { padding: 64px 16px 72px; }
+    .pr-top p { font-size: 16.5px; }
+    .plan { padding: 30px 22px 22px; }
+    .facts { grid-template-columns: 1fr; }
+    .facts > div { border-left: 0; }
+    .facts > div + div { border-top: 1px solid var(--line); }
+    col.c-feat { width: 45%; }
+    thead th { padding: 16px 2px; font-size: 13px; letter-spacing: -0.01em; }
+    thead th:first-child { padding-left: 14px; font-size: 13px; }
+    thead th span { font-size: 12.5px; }
+    tbody th { padding: 13px 8px 13px 14px; font-size: 14px; }
+    tbody td { padding: 13px 4px; font-size: 13.5px; }
+    tr.grp th { padding: 22px 14px 8px; font-size: 11.5px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="mk-head">
+  <div class="mk-head__in">
+    <div>
+      <h1>Prețurile: varianta nouă</h1>
+      <p>Secțiunea de prețuri cum ar arăta pe site. Mai sunt două lucruri de decis, <span class="todo-key">subliniate cu galben</span>: permanența și dacă cele 24–33 de cite sunt garantate. Treci cu mouse-ul peste ele ca să vezi întrebarea.</p>
+    </div>
+    <ol>
+      <li><b>Carduri în loc de matrice.</b> „Todo lo de Esencial, y además” scoate toate X-urile roșii.</li>
+      <li><b>Pro e evidențiat</b> și apare primul pe telefon. Eticheta e „Recomendado”, nu „El más elegido”, cât timp nu ai clienți care să o confirme.</li>
+      <li><b>Maestro e „Servicio completo”</b>, cu alt card, iar cele 24–33 de cite sunt un „Objetivo”, nu o promisiune.</li>
+      <li><b>Prețul e în antetul cardului</b>, fără IVA, ca la orice furnizor, cu prețul cu IVA chiar dedesubt.</li>
+      <li><b>Patru răspunsuri sub carduri:</b> activare, permanență, mesajele Meta, agenda.</li>
+      <li><b>Panoul e în toate planurile:</b> clientul vede ce primește și nu anulează.</li>
+      <li><b>Textele vorbesc de Sofía</b> și de rezultate, luate din ce spune deja site-ul.</li>
+      <li><b>Tabelul complet rămâne jos,</b> cu bife albastre, liniuțe gri și rândurile grupate.</li>
+    </ol>
+  </div>
+</header>
+
+<main>
+<section class="pr" aria-labelledby="pr-title">
+  <div class="pr-top">
+    <span class="eyebrow"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="8.25" stroke="currentColor" stroke-width="1.5"/><path d="m6.6 10.2 2.3 2.3 4.6-4.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Precios</span>
+    <h2 id="pr-title">Una cuota fija al mes. Tú eliges cuánto hace Sofía.</h2>
+    <p>Todos los planes contestan a tus pacientes en menos de un minuto, de día y de noche, y les dan cita en tu agenda.</p>
+  </div>
+
+  <div class="plans">
+    <!-- ESENCIAL -->
+    <article class="plan" aria-labelledby="p1">
+      <h3 id="p1">Esencial</h3>
+      <p class="plan__for">Para que ningún paciente se quede sin respuesta.</p>
+      <div class="plan__price"><span class="plan__num">299 €</span><span class="plan__per">al mes + IVA</span><span class="plan__extra">361,79 € con IVA<br>Precio fijo por clínica</span></div>
+      <p class="plan__inc">Incluye:</p>
+      <ul class="feats">
+        <li><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Sofía contesta tu WhatsApp 24/7</strong> desde el número de tu clínica</span></li>
+        <li><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Da citas en tu agenda</strong> y avisa a tu equipo de cada una</span></li>
+        <li><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>También en <strong>Instagram y Messenger</strong></span></li>
+        <li><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Recordatorios</strong> 24 h y 2 h antes de la cita</span></li>
+        <li><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Panel</strong> con tus conversaciones y citas</span></li>
+      </ul>
+      <div class="plan__cta"><a class="btn btn--secondary" href="https://wa.me/34663291101?text=Hola%2C%20me%20interesa%20el%20plan%20Esencial%20de%20AgendaDental24%2F7." data-link="whatsapp"><img src="assets/icons/whatsapp.svg" alt="" width="18" height="18">Empezar con Esencial</a></div>
+    </article>
+
+    <!-- PRO -->
+    <article class="plan plan--pro" aria-labelledby="p2">
+      <span class="plan__badge">Recomendado</span>
+      <h3 id="p2">Pro</h3>
+      <p class="plan__for">Sofía atiende, y además saca más citas de los contactos que ya tienes.</p>
+      <div class="plan__price"><span class="plan__num">575 €</span><span class="plan__per">al mes + IVA</span><span class="plan__extra">695,75 € con IVA<br>Precio fijo por clínica</span></div>
+      <p class="plan__inc">Todo lo de Esencial, y además:</p>
+      <ul class="feats">
+        <li><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Escribe en segundos</strong> a quien deja sus datos en tus anuncios o en tu web</span></li>
+        <li><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Recupera a los pacientes</strong> que llevan meses sin venir</span></li>
+        <li><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Vuelve a escribir</strong> a quien no llegó a reservar</span></li>
+        <li><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Pide reseña en Google</strong> al salir de la cita</span></li>
+        <li><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Panel de resultados:</strong> conversaciones, citas y % de pacientes que reservan</span></li>
+      </ul>
+      <div class="plan__cta"><a class="btn btn--primary" href="https://wa.me/34663291101?text=Hola%2C%20me%20interesa%20el%20plan%20Pro%20de%20AgendaDental24%2F7." data-link="whatsapp">Quiero el plan Pro<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h8"/><path d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a></div>
+    </article>
+
+    <!-- MAESTRO -->
+    <article class="plan plan--max" aria-labelledby="p3">
+      <span class="plan__kind">Servicio completo</span>
+      <h3 id="p3">Maestro</h3>
+      <p class="plan__for">Te traemos los pacientes de implantes, con los anuncios ya pagados. Sofía les da cita.</p>
+      <div class="plan__price"><span class="plan__num">5.000 €</span><span class="plan__per">al mes + IVA</span>
+        <span class="plan__extra">6.050 € con IVA<br><b>Inversión en anuncios incluida</b></span></div>
+      <p class="plan__inc">Todo lo de Pro, y además:</p>
+      <ul class="feats">
+        <li><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Gestionamos tus anuncios</strong> en Facebook e Instagram</span></li>
+        <li><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Objetivo: 24–33 citas de implantes</strong> confirmadas al mes<small><span class="todo" title="E garanție sau estimare? Dacă e garanție: ce se întâmplă când nu se atinge (rambursare, lună gratuită)? Dacă e estimare: pe ce se bazează (oraș, buget)?">Según tu ciudad</span></small></span></li>
+      </ul>
+      <div class="plan__cta"><a class="btn btn--secondary" href="https://wa.me/34663291101?text=Hola%2C%20quiero%20hablar%20del%20servicio%20completo%20Maestro%20para%20mi%20cl%C3%ADnica." data-link="whatsapp"><img src="assets/icons/whatsapp.svg" alt="" width="18" height="18">Hablemos de tu clínica</a></div>
+    </article>
+  </div>
+
+  <dl class="facts">
+    <div><dt>Alta</dt><dd>Gratis si pagas 3 meses por adelantado. Si no, 500 € + IVA el primer mes</dd></div>
+    <div><dt>Permanencia</dt><dd><span class="todo" title="Există perioadă minimă? Lunar, 3 luni, 12 luni?">Sin permanencia: cancelas cuando quieras</span></dd></div>
+    <div><dt>Mensajes de WhatsApp</dt><dd>Los pagamos nosotros: van incluidos en la cuota</dd></div>
+    <div><dt>Tu agenda</dt><dd>Sofía da las citas en el calendario donde ya las das</dd></div>
+  </dl>
+
+  <!-- the whole comparison, for whoever wants to check line by line -->
+  <div class="cmp">
+    <h3>Todo, plan por plan</h3>
+    <div class="cmp__wrap">
+      <table>
+        <colgroup><col class="c-feat"><col><col><col></colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Qué hace Sofía</th>
+            <th scope="col">Esencial<span>299 €</span></th>
+            <th scope="col" class="is-pro">Pro<span>575 €</span></th>
+            <th scope="col">Maestro<span>5.000 €</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="grp"><th colspan="2" scope="colgroup">Atiende y da citas</th><td class="is-pro"></td><td></td></tr>
+          <tr><th scope="row">Contesta tu WhatsApp 24/7 y da citas en tu agenda</th><td><svg class="yes" viewBox="0 0 20 20" fill="none" role="img" aria-label="Incluido"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td class="is-pro"><svg class="yes" viewBox="0 0 20 20" fill="none" role="img" aria-label="Incluido"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td><svg class="yes" viewBox="0 0 20 20" fill="none" role="img" aria-label="Incluido"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></td></tr>
+          <tr><th scope="row">Instagram y Messenger</th><td><svg class="yes" viewBox="0 0 20 20" fill="none" role="img" aria-label="Incluido"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td class="is-pro"><svg class="yes" viewBox="0 0 20 20" fill="none" role="img" aria-label="Incluido"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td><svg class="yes" viewBox="0 0 20 20" fill="none" role="img" aria-label="Incluido"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></td></tr>
+          <tr><th scope="row">Recordatorios 24 h y 2 h antes de la cita</th><td><svg class="yes" viewBox="0 0 20 20" fill="none" role="img" aria-label="Incluido"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td class="is-pro"><svg class="yes" viewBox="0 0 20 20" fill="none" role="img" aria-label="Incluido"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td><svg class="yes" viewBox="0 0 20 20" fill="none" role="img" aria-label="Incluido"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></td></tr>
+          <tr><th scope="row">Panel con tus conversaciones y citas</th><td><svg class="yes" viewBox="0 0 20 20" fill="none" role="img" aria-label="Incluido"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td class="is-pro"><svg class="yes" viewBox="0 0 20 20" fill="none" role="img" aria-label="Incluido"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td><svg class="yes" viewBox="0 0 20 20" fill="none" role="img" aria-label="Incluido"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></td></tr>
+
+          <tr class="grp"><th colspan="2" scope="colgroup">Saca más de los contactos que ya tienes</th><td class="is-pro"></td><td></td></tr>
+          <tr><th scope="row">Escribe en segundos a los contactos de tus anuncios y de tu web</th><td><span class="no"></span><span class="sr">No incluido</span></td><td class="is-pro"><svg class="yes" viewBox="0 0 20 20" fill="none" role="img" aria-label="Incluido"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td><svg class="yes" viewBox="0 0 20 20" fill="none" role="img" aria-label="Incluido"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></td></tr>
+          <tr><th scope="row">Recupera a los pacientes que llevan meses sin venir</th><td><span class="no"></span><span class="sr">No incluido</span></td><td class="is-pro"><svg class="yes" viewBox="0 0 20 20" fill="none" role="img" aria-label="Incluido"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td><svg class="yes" viewBox="0 0 20 20" fill="none" role="img" aria-label="Incluido"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></td></tr>
+          <tr><th scope="row">Vuelve a escribir a quien no llegó a reservar</th><td><span class="no"></span><span class="sr">No incluido</span></td><td class="is-pro"><svg class="yes" viewBox="0 0 20 20" fill="none" role="img" aria-label="Incluido"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td><svg class="yes" viewBox="0 0 20 20" fill="none" role="img" aria-label="Incluido"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></td></tr>
+          <tr><th scope="row">Pide reseña en Google al salir de la cita</th><td><span class="no"></span><span class="sr">No incluido</span></td><td class="is-pro"><svg class="yes" viewBox="0 0 20 20" fill="none" role="img" aria-label="Incluido"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td><svg class="yes" viewBox="0 0 20 20" fill="none" role="img" aria-label="Incluido"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></td></tr>
+          <tr><th scope="row">% de pacientes que reservan, en el panel</th><td><span class="no"></span><span class="sr">No incluido</span></td><td class="is-pro"><svg class="yes" viewBox="0 0 20 20" fill="none" role="img" aria-label="Incluido"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td><svg class="yes" viewBox="0 0 20 20" fill="none" role="img" aria-label="Incluido"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></td></tr>
+
+          <tr class="grp"><th colspan="2" scope="colgroup">Pacientes nuevos de implantes</th><td class="is-pro"></td><td></td></tr>
+          <tr><th scope="row">Gestionamos tus anuncios en Facebook e Instagram</th><td><span class="no"></span><span class="sr">No incluido</span></td><td class="is-pro"><span class="no"></span><span class="sr">No incluido</span></td><td><svg class="yes" viewBox="0 0 20 20" fill="none" role="img" aria-label="Incluido"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></td></tr>
+          <tr><th scope="row">Inversión en anuncios incluida en la cuota</th><td><span class="no"></span><span class="sr">No incluido</span></td><td class="is-pro"><span class="no"></span><span class="sr">No incluido</span></td><td><svg class="yes" viewBox="0 0 20 20" fill="none" role="img" aria-label="Incluido"><path d="m4.5 10.4 3.6 3.6 7.4-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></td></tr>
+          <tr><th scope="row">Objetivo de citas de implantes confirmadas al mes</th><td><span class="no"></span><span class="sr">No incluido</span></td><td class="is-pro"><span class="no"></span><span class="sr">No incluido</span></td><td class="val">24–33</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <p class="pr-end">¿Dudas sobre qué plan te conviene? <a href="https://wa.me/34663291101?text=Hola%2C%20%C2%BFqu%C3%A9%20plan%20de%20AgendaDental24%2F7%20me%20conviene%3F" data-link="whatsapp">Escríbenos por WhatsApp</a> y te ayudamos a elegir.</p>
+</section>
+</main>
+</body>
+</html>
