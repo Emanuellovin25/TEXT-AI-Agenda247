@@ -21,7 +21,7 @@ function device(ua) {
   ua = String(ua || "");
   if (/iPad/.test(ua)) return "iPad";
   if (/iPhone/.test(ua)) return "iPhone";
-  if (/Android/.test(ua)) return /Mobile/.test(ua) ? "Android" : "tabletă Android";
+  if (/Android/.test(ua)) return /Mobile/.test(ua) ? "Android" : "Android tablet";
   if (/Macintosh/.test(ua)) return "Mac";
   if (/Windows/.test(ua)) return "Windows";
   if (/Linux|CrOS/.test(ua)) return "Linux";

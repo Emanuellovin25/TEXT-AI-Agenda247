@@ -99,7 +99,7 @@ async function fetchPage(url, timeoutMs = 20000) {
     try { html = new TextDecoder(charset).decode(buf); } catch { html = new TextDecoder().decode(buf); }
     return { url: r.url || url, html };
   } catch (e) {
-    return { url, error: e.name === "TimeoutError" ? `nu a răspuns în ${Math.round(timeoutMs / 1000)} s` : e.cause?.code || e.message };
+    return { url, error: e.name === "TimeoutError" ? `no answer in ${Math.round(timeoutMs / 1000)} s` : e.cause?.code || e.message };
   }
 }
 
@@ -142,12 +142,16 @@ function phoneDigits(s) {
   return d.length >= 11 && d.length <= 15 ? d : "";
 }
 const isMobile = (d) => /^34[67]\d{8}$/.test(d);
+/** Where the WhatsApp number came from (whatsapp_fuente). Demos made before these were in English say "dat de tine"
+ *  for given: compare with isGiven(). */
+const SOURCE = { given: "added by you", link: "WhatsApp link on site", says: "site says WhatsApp", mobile: "mobile from site, may not have WhatsApp" };
+const isGiven = (fuente) => fuente === SOURCE.given || fuente === "dat de tine";
 const prettyPhone = (d) => (/^34\d{9}$/.test(d) ? `+34 ${d.slice(2, 5)} ${d.slice(5, 8)} ${d.slice(8)}` : d ? `+${d}` : "");
 
 /** The site as Claude reads it, and the contacts found in its links. */
 async function readSite(url, { timeoutMs = 20000 } = {}) {
   const home = await fetchPage(url, timeoutMs);
-  if (home.error) throw new Error(`nu am putut deschide ${url}: ${home.error}`);
+  if (home.error) throw new Error(`Couldn't open ${url}: ${home.error}`);
   const first = readHtml(home.html, home.url);
   const rest = await Promise.all(pickPages(home.url, first.links).map((u) => fetchPage(u, timeoutMs)));
   const pages = [{ url: home.url, ...first }, ...rest.filter((p) => !p.error).map((p) => ({ url: p.url, ...readHtml(p.html, p.url) }))];
@@ -274,8 +278,8 @@ async function extract(site, { timeoutMs = 180_000, maxRetries = 2 } = {}) {
       content: `Web de la clínica: ${site.url}\n${found ? `${found}\n` : ""}\n<web>\n${site.corpus}\n</web>`,
     }],
   });
-  if (response.stop_reason === "refusal") throw new Error("Claude a refuzat această pagină");
-  if (response.stop_reason === "max_tokens") throw new Error("răspunsul lui Claude a fost tăiat (max_tokens)");
+  if (response.stop_reason === "refusal") throw new Error("Claude refused this site");
+  if (response.stop_reason === "max_tokens") throw new Error("Claude's answer was cut off (max_tokens)");
   const text = response.content.filter((b) => b.type === "text").map((b) => b.text).join("");
   const data = JSON.parse(text);
   const usd = (response.usage.input_tokens * PRICE.input + response.usage.output_tokens * PRICE.output) / 1e6;
@@ -328,14 +332,15 @@ async function createDemo(url, opts = {}) {
   if (!mensaje.includes("{enlace}")) mensaje += `\n\n{enlace}`;
   mensaje = mensaje.replace("{enlace}", enlace).replace(/\{enlace\}/g, "").replace(/\n{3,}/g, "\n\n").trim();
 
-  // the number to write to: the one given, a WhatsApp link of the site, the one the site calls WhatsApp, a mobile
+  // the number to write to: the one given, a WhatsApp link of the site, the one the site calls WhatsApp, a mobile.
+  // whatsapp_fuente says which, as /admin shows it (SOURCE)
   const c = site.contacts;
   const fromModel = phoneDigits(data.whatsapp);
   const mobile = [...c.tel, phoneDigits(data.telefono)].find(isMobile);
-  const [whatsapp, fuente] = phoneDigits(opts.whatsapp) ? [phoneDigits(opts.whatsapp), "dat de tine"]
-    : c.whatsapp[0] ? [c.whatsapp[0], "link de WhatsApp pe site"]
-    : fromModel ? [fromModel, "site-ul spune că e WhatsApp"]
-    : mobile ? [mobile, "mobil de pe site: poate nu are WhatsApp"]
+  const [whatsapp, fuente] = phoneDigits(opts.whatsapp) ? [phoneDigits(opts.whatsapp), SOURCE.given]
+    : c.whatsapp[0] ? [c.whatsapp[0], SOURCE.link]
+    : fromModel ? [fromModel, SOURCE.says]
+    : mobile ? [mobile, SOURCE.mobile]
     : ["", ""];
 
   return {
@@ -352,4 +357,4 @@ async function createDemo(url, opts = {}) {
   };
 }
 
-module.exports = { createDemo, readSite, extract, linkFor, slugify, host, phoneDigits, prettyPhone, isMobile, DAYS, SITE, MODEL };
+module.exports = { createDemo, readSite, extract, linkFor, slugify, host, phoneDigits, prettyPhone, isMobile, SOURCE, isGiven, DAYS, SITE, MODEL };

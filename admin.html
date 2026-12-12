@@ -1,138 +1,267 @@
 <!doctype html>
-<html lang="ro">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>Demo-uri · Admin AgendaDental24/7</title>
+<title>Demos · Admin AgendaDental24/7</title>
 <link rel="icon" href="assets/img/logo.webp">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
 <!--
-  /admin: the demos for clinics, made in the browser (api/admin.js). Only with the password (ADMIN_PASSWORD).
-  Make a demo from a clinic's website, test it, copy its link and its WhatsApp message, and see who opened it,
-  the conversations and the calls booked. Not in sitemap.xml, noindex.
+  /admin: the clinics' personalised demos (api/admin.js), with the password (ADMIN_PASSWORD). Not in sitemap.xml, noindex.
+  Left: every clinic and how far it got (not sent, sent, opened, call booked). Right: one clinic (its link, the WhatsApp
+  message and what was sent to whom, what happened, the data Sofía uses), the recent activity, or a new demo.
+  The routes are in the hash: #/c/<slug>, #/new, #/activity. On a phone the list and the right side are two screens.
+  Anything from the API goes in as text (textContent), never as HTML: the conversations hold what visitors typed.
 -->
 <style>
   :root {
-    --bg: #f4f5f7; --card: #fff; --ink: #16181d; --muted: #646b76; --line: #e2e5ea; --soft: #f7f8fa;
-    --green: #1f9d55; --green-soft: #e7f6ee; --blue: #0a6ee0; --blue-soft: #e8f1fd; --warn: #9a5b00; --warn-soft: #fff4e0;
-    --red: #c62828; --radius: 12px; color-scheme: light;
+    --ink: #0b0d10; --muted: #5d6470; --faint: #959ba4; --line: #e7e9ec; --line-2: #d8dbe0;
+    --bg: #fff; --side: #f7f8f9; --hover: #eceef1; --sel: #e4ecfa;
+    --blue: #0a64cc; --blue-soft: #e8f0fc; --green: #15803d; --green-soft: #e5f4ea; --amber: #b45309; --amber-soft: #fcf0e1;
+    --red: #c62828; --red-soft: #fdecec;
+    --font: "Inter Tight", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color-scheme: light;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  button, input, textarea, select { font: inherit; color: inherit; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--font); -webkit-font-smoothing: antialiased; }
+  button, input, textarea { font: inherit; color: inherit; }
   a { color: var(--blue); }
   [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  svg { flex: none; }
 
-  /* login */
-  .login { min-height: 100svh; display: grid; place-items: center; padding: 24px; }
-  .login form { width: min(360px, 100%); background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 28px; display: grid; gap: 14px; }
-  .login h1 { margin: 0; font-size: 20px; display: flex; gap: 10px; align-items: center; }
-  .login h1 img { width: 32px; height: auto; }
-
-  /* top */
-  header.top { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid var(--line); }
-  .top__in { max-width: 1080px; margin: 0 auto; padding: 12px 20px; display: flex; gap: 12px 18px; align-items: center; flex-wrap: wrap; }
-  .brand { display: flex; gap: 10px; align-items: center; font-weight: 650; margin-right: auto; }
-  .brand img { width: 28px; height: auto; }
-  .brand small { font-weight: 400; color: var(--muted); }
-  @media (max-width: 640px) { header.top { position: static; } #q { max-width: none !important; flex: 1 1 100%; order: 3; } }
-  main { max-width: 1080px; margin: 0 auto; padding: 20px 20px 80px; display: grid; gap: 20px; }
-  h2 { font-size: 17px; margin: 0; }
-
-  .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
-  .banner { padding: 12px 16px; border-radius: 10px; background: var(--warn-soft); color: var(--warn); border: 1px solid #f1d9a8; }
-  .banner b { color: #6b3f00; }
-
-  input[type=text], input[type=url], input[type=password], input[type=search], input[type=tel], textarea {
-    width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: #fff;
-  }
-  input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-  textarea { resize: vertical; line-height: 1.45; }
-  label.f { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
-  label.f > span { font-weight: 550; }
-
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 8px;
-         border: 1px solid var(--line); background: #fff; color: var(--ink); font-size: 14px; text-decoration: none; cursor: pointer; white-space: nowrap; }
-  .btn:hover { background: var(--soft); }
+  /* ---------------------------------------------------------------- controls */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 8px;
+         border: 1px solid var(--line-2); background: #fff; color: var(--ink); font-size: 13.5px; font-weight: 550; text-decoration: none;
+         cursor: pointer; white-space: nowrap; transition: background-color .15s, border-color .15s; }
+  .btn:hover { background: var(--hover); }
+  .btn svg { width: 15px; height: 15px; }
   .btn.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
-  .btn.primary:hover { background: #2b2f37; }
+  .btn.primary:hover { background: #262a31; }
   .btn.wa { background: var(--green); border-color: var(--green); color: #fff; }
-  .btn.wa:hover { background: #198246; }
-  .btn.link { color: var(--blue); }
+  .btn.wa:hover { background: #116a32; }
+  .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+  .btn.ghost:hover { background: var(--hover); color: var(--ink); }
   .btn.danger { color: var(--red); }
-  .btn[disabled], .btn[aria-disabled=true] { opacity: .5; pointer-events: none; }
-  .btn.small { min-height: 30px; padding: 0 10px; font-size: 13px; }
+  .btn.danger:hover { background: var(--red-soft); border-color: #f3c4c4; }
+  .btn.sm { height: 28px; padding: 0 9px; font-size: 12.5px; }
+  .btn.icon { width: 32px; height: 32px; padding: 0; }
+  .btn[disabled], .btn[aria-disabled=true] { opacity: .45; pointer-events: none; }
+  .linkbtn { border: 0; background: none; padding: 0; color: var(--blue); font-weight: 550; cursor: pointer; }
+  .linkbtn:hover { text-decoration: underline; }
 
-  /* new demo */
-  .new form { display: grid; grid-template-columns: 1fr 190px auto; gap: 10px; align-items: end; margin-top: 12px; }
-  .new .status { margin: 10px 0 0; color: var(--muted); }
-  .new .status.err { color: var(--red); }
-  @media (max-width: 720px) { .new form { grid-template-columns: 1fr; } }
-
-  /* activity */
-  .activity ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 2px; max-height: 280px; overflow: auto; }
-  .activity li { display: flex; gap: 10px; align-items: baseline; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
-  .activity li:hover { background: var(--soft); }
-  .activity .when { color: var(--muted); font-size: 13px; min-width: 110px; }
-  .activity .what b { font-weight: 600; }
-  .activity .where { color: var(--muted); font-size: 13px; margin-left: auto; text-align: right; }
-  .activity .test { opacity: .55; }
-  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  .row.between { justify-content: space-between; }
+  .input, textarea { width: 100%; border: 1px solid var(--line-2); border-radius: 8px; background: #fff; transition: border-color .15s, box-shadow .15s; }
+  .input { height: 36px; padding: 0 11px; }
+  textarea { padding: 9px 11px; line-height: 1.5; resize: vertical; }
+  .input:focus, textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); }
+  .mono { font-family: var(--mono); font-size: 12.5px; }
+  label.f { display: grid; gap: 5px; }
+  label.f > span, .lbl { font-size: 12.5px; font-weight: 550; color: var(--muted); }
+  .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); cursor: pointer; user-select: none; }
+  .toggle input { margin: 0; accent-color: var(--ink); }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .muted { color: var(--muted); }
-  .chk { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; color: var(--muted); cursor: pointer; }
-
-  /* filters */
-  .filters { display: flex; gap: 6px; flex-wrap: wrap; }
-  .filters button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 12px; font-size: 13px; cursor: pointer; }
-  .filters button[aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
-
-  /* a demo */
-  .demos { display: grid; gap: 14px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; display: grid; gap: 12px; scroll-margin-top: 80px; }
-  .card.flash { box-shadow: 0 0 0 3px var(--blue-soft); }
-  .card .head { display: flex; gap: 12px; align-items: center; }
-  .card .logo { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line); object-fit: contain; background: #fff; flex: none; }
-  .card .logo.empty { display: grid; place-items: center; font-weight: 650; color: var(--muted); background: var(--soft); }
-  .card h3 { margin: 0; font-size: 17px; line-height: 1.25; }
-  .card .sub { font-size: 13px; color: var(--muted); }
-  .card .sub a { color: var(--muted); }
-  .badge { margin-left: auto; font-size: 12px; padding: 3px 9px; border-radius: 999px; background: var(--soft); color: var(--muted); white-space: nowrap; }
-  .badge.sent { background: var(--green-soft); color: var(--green); }
-  .stats { display: flex; gap: 6px 14px; flex-wrap: wrap; font-size: 14px; padding: 8px 12px; border-radius: 8px; background: var(--soft); }
-  .stats .hot { color: var(--green); font-weight: 600; }
-  .stats .call { color: var(--blue); font-weight: 600; }
-  .linkrow { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; }
-  .linkrow input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; background: var(--soft); }
-  @media (max-width: 640px) { .linkrow { grid-template-columns: 1fr 1fr; } .linkrow input { grid-column: 1 / -1; } }
-  .wa-row { display: grid; grid-template-columns: 200px 1fr; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
-  @media (max-width: 640px) { .wa-row { grid-template-columns: 1fr; } }
-  .card textarea.msg { min-height: 170px; }
-  .warn { color: var(--warn); font-size: 13px; margin: 0; }
-  .saved { font-size: 12px; color: var(--green); opacity: 0; transition: opacity .2s; }
+  .tag { font-size: 11px; font-weight: 550; padding: 1px 7px; border-radius: 999px; background: #eef0f3; color: var(--muted); white-space: nowrap; }
+  .saved { font-size: 12.5px; color: var(--green); opacity: 0; transition: opacity .2s; }
   .saved.on { opacity: 1; }
-  details { border-top: 1px solid var(--line); padding-top: 10px; }
-  summary { cursor: pointer; font-weight: 550; font-size: 14px; }
-  .edit { display: grid; gap: 10px; margin-top: 10px; }
-  .edit .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .hours { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
-  .edit textarea.info { min-height: 260px; font-size: 13px; }
-  @media (max-width: 640px) { .edit .two { grid-template-columns: 1fr; } }
+  .warn { margin: 0; padding: 8px 11px; border-radius: 8px; background: var(--amber-soft); color: #8a4108; font-size: 13px; }
+  .banner { margin: 0; padding: 10px 13px; border-radius: 10px; background: var(--amber-soft); color: #8a4108; font-size: 13.5px; }
+  .banner b { color: #6b3205; }
 
-  /* conversations */
-  .convs { display: grid; gap: 12px; margin-top: 10px; }
-  .conv { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-  .conv > .meta { display: flex; gap: 6px 12px; flex-wrap: wrap; padding: 8px 12px; background: var(--soft); font-size: 13px; color: var(--muted); }
-  .conv > .meta .call { color: var(--blue); font-weight: 600; }
-  .conv .msgs { display: grid; gap: 6px; padding: 12px; background: #efeae2; max-height: 420px; overflow: auto; }
-  .bubble { max-width: 80%; padding: 6px 10px; border-radius: 8px; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; box-shadow: 0 1px 0 rgba(0,0,0,.06); }
-  .bubble.user { justify-self: end; background: #d9fdd3; }
-  .bubble.assistant { justify-self: start; background: #fff; }
-  .bubble .tools { display: block; margin-top: 4px; font-size: 11px; color: var(--muted); }
-  .tag { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: #eceef2; color: var(--muted); }
-  .empty { color: var(--muted); text-align: center; padding: 40px 0; }
-  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 9px 16px; border-radius: 999px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 10; }
-  .toast.on { opacity: 1; }
+  /* status: not sent · sent · opened · call booked */
+  .st { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+  .st::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
+  .st.sent { color: var(--blue); } .st.sent::before { background: var(--blue); }
+  .st.opened { color: var(--green); } .st.opened::before { background: var(--green); }
+  .st.call { color: var(--amber); } .st.call::before { background: var(--amber); }
+  .st.pill { padding: 4px 11px 4px 10px; border-radius: 999px; background: #eef0f3; font-weight: 600; }
+  .st.pill.sent { background: var(--blue-soft); } .st.pill.opened { background: var(--green-soft); } .st.pill.call { background: var(--amber-soft); }
+
+  .av { width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--line); background: #fff; object-fit: contain; flex: none; }
+  .av.letter { display: grid; place-items: center; border: 0; color: #fff; font-weight: 650; font-size: 15px; }
+  .av.lg { width: 52px; height: 52px; border-radius: 12px; font-size: 21px; }
+  .av.sm { width: 26px; height: 26px; border-radius: 7px; font-size: 12px; }
+
+  /* ---------------------------------------------------------------- login */
+  .login { min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: var(--side); }
+  .login form { width: min(340px, 100%); background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 26px; display: grid; gap: 14px; }
+  .login h1 { margin: 0; font-size: 18px; display: flex; gap: 10px; align-items: center; }
+  .login h1 img { width: 28px; height: auto; }
+  .login .err { margin: 0; color: var(--red); font-size: 13px; }
+
+  /* ---------------------------------------------------------------- layout */
+  .app { display: grid; grid-template-columns: 336px minmax(0, 1fr); height: 100dvh; }
+  .side { display: flex; flex-direction: column; min-height: 0; background: var(--side); border-right: 1px solid var(--line); }
+  .side__top { padding: 14px 14px 10px; display: grid; gap: 10px; }
+  .brand { display: flex; align-items: center; gap: 9px; min-height: 34px; }
+  .brand img { width: 24px; height: auto; }
+  .brand b { font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
+  .brand .btn { margin-left: auto; }
+  .search { position: relative; }
+  .search svg { position: absolute; left: 11px; top: 50%; translate: 0 -50%; width: 15px; height: 15px; color: var(--faint); pointer-events: none; }
+  .search .input { padding-left: 33px; }
+  .chips { display: flex; gap: 2px; flex-wrap: wrap; }
+  .chip { border: 1px solid transparent; background: transparent; border-radius: 999px; padding: 3px 10px; font-size: 12.5px; font-weight: 500; color: var(--muted); cursor: pointer; }
+  .chip:hover { background: var(--hover); }
+  .chip[aria-pressed=true] { background: #fff; border-color: var(--line-2); color: var(--ink); font-weight: 600; }
+  .chip span { color: var(--faint); margin-left: 4px; font-variant-numeric: tabular-nums; font-weight: 500; }
+  .list { flex: 1; min-height: 0; overflow: auto; padding: 4px 8px 12px; border-top: 1px solid var(--line); }
+  .item { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 1px 11px; align-items: center; padding: 9px 10px; margin-top: 2px;
+          border-radius: 10px; color: inherit; text-decoration: none; }
+  .item:hover { background: var(--hover); }
+  .item[aria-current=page] { background: var(--sel); }
+  .item > .av, .item > .ic { grid-row: span 2; }
+  .item .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .time { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .item .sub { grid-column: 2 / 4; display: flex; gap: 8px; align-items: center; min-width: 0; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+  .item .sub .city { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .item .sub .st { flex: none; }
+  .item .ic { width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; background: #fff; border: 1px solid var(--line); color: var(--ink); }
+  .item .ic svg { width: 17px; height: 17px; }
+  .list .sep { height: 1px; background: var(--line); margin: 8px 10px 6px; }
+  .list .none { padding: 28px 12px; text-align: center; color: var(--muted); font-size: 13px; }
+  .side__foot { display: flex; align-items: center; gap: 4px; padding: 8px 10px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+  .side__foot .where { margin-right: auto; padding-left: 4px; }
+
+  .pane { min-width: 0; overflow: auto; overscroll-behavior: contain; }
+  .pane__bar { display: none; }
+  .pane__in { max-width: 800px; margin: 0 auto; padding: 28px 36px 96px; display: grid; gap: 30px; }
+
+  /* ---------------------------------------------------------------- a clinic */
+  .head { display: flex; gap: 14px; align-items: center; }
+  .head__txt { min-width: 0; flex: 1; }
+  .head h1 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -.015em; line-height: 1.2; overflow-wrap: anywhere; }
+  .head .meta { display: flex; gap: 4px 10px; flex-wrap: wrap; align-items: center; margin-top: 3px; color: var(--muted); font-size: 13.5px; }
+  .head .meta a { color: var(--muted); text-decoration: none; }
+  .head .meta a:hover { color: var(--ink); text-decoration: underline; }
+  .sec { display: grid; gap: 10px; }
+  .sec__h { display: flex; align-items: center; gap: 10px; min-height: 24px; }
+  .sec__h h2 { margin: 0; font-size: 12px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .sec__h .toggle, .sec__h .saved { margin-left: auto; }
+  .card { border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 14px; background: #fff; }
+  .card hr { border: 0; border-top: 1px solid var(--line); margin: 2px -16px; }
+  .linkrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
+  .linkrow .input { background: var(--side); }
+  .warow { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; }
+  .warow .input { width: 200px; }
+  .warow .src { font-size: 12.5px; color: var(--muted); }
+  .warow .src.none { color: var(--amber); font-weight: 550; }
+  .msg { min-height: 200px; }
+  .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .actions .saved { margin-left: auto; }
+  .record { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 12px; border-radius: 10px; background: var(--side); color: var(--muted); font-size: 13.5px; }
+  .record svg { width: 16px; height: 16px; }
+  .record.on { background: var(--blue-soft); color: #0b3d7a; }
+  .record.on b { color: var(--ink); font-weight: 650; }
+  .record .linkbtn { margin-left: auto; font-size: 13px; }
+
+  /* the timeline */
+  .tl { list-style: none; margin: 0; padding: 0; }
+  .tl > li { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 0 12px; padding: 7px 0; }
+  .tl > li::before { content: ""; position: absolute; left: 13.5px; top: 37px; bottom: -5px; width: 1px; background: var(--line); }
+  .tl > li:last-child::before { display: none; }
+  .tl .ic { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #eef0f3; color: var(--muted); }
+  .tl .ic svg { width: 14px; height: 14px; }
+  .tl .sent .ic { background: var(--blue-soft); color: var(--blue); }
+  .tl .abierta .ic, .tl .conversacion .ic { background: var(--green-soft); color: var(--green); }
+  .tl .llamada .ic { background: var(--amber-soft); color: var(--amber); }
+  .tl .body { min-width: 0; padding-top: 4px; }
+  .tl .what { font-weight: 600; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .tl .what button { border: 0; background: none; padding: 0; font-weight: 600; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
+  .tl .what button:hover { color: var(--blue); }
+  .tl .what button svg { width: 14px; height: 14px; transition: rotate .15s; }
+  .tl .what button[aria-expanded=true] svg { rotate: 180deg; }
+  .tl .sub { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+  .tl .llamada .sub { color: #8a4108; font-weight: 550; }
+  .tl .t { padding-top: 5px; font-size: 12.5px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .tl .test { opacity: .6; }
+  .tl .chat { grid-column: 2 / 4; margin-top: 8px; }
+  .tl .none, .feed .none { color: var(--muted); font-size: 13px; padding: 6px 0; }
+  .hidden-tests { font-size: 12.5px; color: var(--muted); }
+
+  .chat { display: grid; gap: 6px; padding: 12px; border-radius: 12px; background: #efeae2; max-height: 480px; overflow: auto; }
+  .bubble { max-width: 82%; padding: 6px 10px 7px; border-radius: 9px; font-size: 13.5px; white-space: pre-wrap; overflow-wrap: anywhere; box-shadow: 0 1px 0 rgba(11,13,16,.08); }
+  .bubble.user { justify-self: end; background: #d9fdd3; border-top-right-radius: 3px; }
+  .bubble.assistant { justify-self: start; background: #fff; border-top-left-radius: 3px; }
+  .bubble .tools { display: block; margin-top: 4px; font-size: 11px; color: var(--muted); white-space: normal; }
+
+  /* Sofía's data */
+  details.data > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 24px; }
+  details.data > summary::-webkit-details-marker { display: none; }
+  details.data > summary h2 { margin: 0; font-size: 12px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  details.data > summary svg { width: 15px; height: 15px; color: var(--muted); transition: rotate .15s; }
+  details.data[open] > summary svg { rotate: 180deg; }
+  details.data > summary:hover h2 { color: var(--ink); }
+  details.data > .card { margin-top: 10px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .hours { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 12px; }
+  .hours label { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 8px; align-items: center; font-size: 13px; font-weight: 550; color: var(--muted); }
+  .hint { margin: 0; font-size: 12.5px; color: var(--muted); }
+  .info { min-height: 300px; font-size: 13px; }
+  .foot { display: flex; gap: 10px 16px; align-items: center; flex-wrap: wrap; padding-top: 18px; border-top: 1px solid var(--line); }
+  .foot .muted { font-size: 12.5px; margin-right: auto; }
+
+  /* ---------------------------------------------------------------- activity */
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .tile { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: #fff; text-align: left; cursor: pointer; transition: border-color .15s, background-color .15s; }
+  .tile:hover { border-color: var(--line-2); background: var(--side); }
+  .tile b { display: block; font-size: 24px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .tile span { font-size: 12.5px; color: var(--muted); }
+  .tile.sent b { color: var(--blue); } .tile.opened b { color: var(--green); } .tile.call b { color: var(--amber); }
+  .feed { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .feed li + li { border-top: 1px solid var(--line); }
+  .feed a { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 1px 12px; align-items: center; padding: 10px 14px; color: inherit; text-decoration: none; }
+  .feed a:hover { background: var(--side); }
+  .feed .av { grid-row: span 2; }
+  .feed .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .feed .t { font-size: 12.5px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .feed .line { grid-column: 2 / 4; display: flex; gap: 8px; min-width: 0; font-size: 13px; color: var(--muted); }
+  .feed .line .what { flex: none; font-weight: 550; }
+  .feed .line .what.sent { color: var(--blue); } .feed .line .what.abierta, .feed .line .what.conversacion { color: var(--green); } .feed .line .what.llamada { color: var(--amber); }
+  .feed .line .where { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .feed .test { opacity: .6; }
+  .feed .none { padding: 26px 14px; text-align: center; }
+
+  /* ---------------------------------------------------------------- new demo */
+  .new form { display: grid; gap: 14px; }
+  .progress { display: grid; gap: 8px; font-size: 13.5px; }
+  .progress .bar { height: 4px; border-radius: 4px; background: var(--hover); overflow: hidden; }
+  .progress .bar i { display: block; height: 100%; width: 0; background: var(--ink); transition: width 1s linear; }
+  .progress.err { color: var(--red); }
+
+  .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); translate: -50% 8px; background: var(--ink); color: #fff; padding: 9px 16px;
+           border-radius: 999px; font-size: 13.5px; opacity: 0; transition: opacity .2s, translate .2s; pointer-events: none; z-index: 20; max-width: calc(100vw - 32px); }
+  .toast.on { opacity: 1; translate: -50% 0; }
+
+  /* ---------------------------------------------------------------- phone: two screens */
+  @media (max-width: 760px) {
+    .app { grid-template-columns: minmax(0, 1fr); }
+    .app[data-screen=pane] .side, .app[data-screen=list] .pane { display: none; }
+    .side { border-right: 0; background: #fff; }
+    .side__top { padding-top: calc(12px + env(safe-area-inset-top)); }
+    .pane__bar { display: flex; position: sticky; top: 0; z-index: 5; align-items: center; gap: 6px; padding: calc(8px + env(safe-area-inset-top)) 10px 8px;
+                 background: rgba(255,255,255,.94); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+    .pane__bar a { display: inline-flex; align-items: center; gap: 2px; height: 34px; padding: 0 8px 0 2px; border-radius: 8px; color: var(--blue); font-weight: 550; text-decoration: none; }
+    .pane__bar a svg { width: 20px; height: 20px; }
+    .pane__bar span { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .pane__in { padding: 18px 16px 72px; gap: 26px; }
+    .input, textarea, .input.mono, .info { font-size: 16px; } /* smaller, and iOS zooms in on focus */
+    .head h1 { font-size: 19px; }
+    .head .st.pill { display: none; }
+    .linkrow { grid-template-columns: 1fr 1fr; }
+    .linkrow .input { grid-column: 1 / -1; }
+    .warow .input { width: 100%; }
+    .actions .btn { flex: 1 1 auto; }
+    .actions .saved { flex-basis: 100%; text-align: right; margin-top: -4px; }
+    .two { grid-template-columns: 1fr; }
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tl > li { grid-template-columns: 28px minmax(0, 1fr); }
+    .tl .t { grid-column: 2; padding-top: 0; }
+    .tl .chat { grid-column: 1 / -1; }
+  }
 </style>
 </head>
 <body>
@@ -140,53 +269,37 @@
 <div class="login" id="login" hidden>
   <form id="login-form">
     <h1><img src="assets/img/logo.webp" alt="" width="218" height="192">Admin</h1>
-    <label class="f"><span>Parola</span><input type="password" id="password" autocomplete="current-password" required></label>
-    <button class="btn primary" type="submit">Intră</button>
-    <p class="warn" id="login-error" hidden></p>
+    <label class="f"><span>Password</span><input class="input" type="password" id="password" autocomplete="current-password" required></label>
+    <button class="btn primary" type="submit">Log in</button>
+    <p class="err" id="login-error" role="alert" hidden></p>
   </form>
 </div>
 
-<div id="app" hidden>
-  <header class="top"><div class="top__in">
-    <div class="brand"><img src="assets/img/logo.webp" alt="" width="218" height="192">Demo-uri <small>AgendaDental24/7</small></div>
-    <input type="search" id="q" placeholder="Caută clinica" aria-label="Caută clinica" style="max-width:240px">
-    <button class="btn small" type="button" id="refresh">Reîncarcă</button>
-    <button class="btn small" type="button" id="logout">Ieși</button>
-  </div></header>
-
-  <main>
-    <div id="banners"></div>
-
-    <section class="panel new">
-      <h2>Demo nou</h2>
-      <form id="new-form">
-        <label class="f"><span>Site-ul clinicii</span><input type="text" id="new-url" placeholder="https://clinica-ejemplo.es" inputmode="url" autocomplete="off" required></label>
-        <label class="f"><span>WhatsApp (dacă nu e pe site)</span><input type="tel" id="new-wa" placeholder="612 345 678" autocomplete="off"></label>
-        <button class="btn primary" type="submit" id="new-btn">Creează demo-ul</button>
-      </form>
-      <p class="status" id="new-status" hidden></p>
-    </section>
-
-    <section class="panel activity">
-      <div class="row between">
-        <h2>Ce s-a întâmplat</h2>
-        <label class="chk"><input type="checkbox" id="show-tests"> Arată și testele tale</label>
+<div class="app" id="app" data-screen="list" hidden>
+  <aside class="side">
+    <div class="side__top">
+      <div class="brand">
+        <img src="assets/img/logo.webp" alt="" width="218" height="192"><b>Demos</b>
+        <a class="btn primary sm" href="#/new" id="new-link"></a>
       </div>
-      <ul id="activity"></ul>
-    </section>
-
-    <section>
-      <div class="row between" style="margin-bottom:12px">
-        <h2 id="count">Demo-uri</h2>
-        <div class="filters" id="filters">
-          <button type="button" data-f="toate" aria-pressed="true">Toate</button>
-          <button type="button" data-f="netrimise" aria-pressed="false">De trimis</button>
-          <button type="button" data-f="trimise" aria-pressed="false">Trimise</button>
-          <button type="button" data-f="deschise" aria-pressed="false">Deschise de clinică</button>
-        </div>
+      <div class="search"><input class="input" type="search" id="q" placeholder="Search" aria-label="Search clinics" autocomplete="off"></div>
+      <div class="chips" id="chips" role="group" aria-label="Filter">
+        <button class="chip" type="button" data-f="all">All<span></span></button>
+        <button class="chip" type="button" data-f="tosend">To send<span></span></button>
+        <button class="chip" type="button" data-f="sent">Sent<span></span></button>
+        <button class="chip" type="button" data-f="opened">Opened<span></span></button>
       </div>
-      <div class="demos" id="demos"></div>
-    </section>
+    </div>
+    <nav class="list" id="list" aria-label="Clinics"></nav>
+    <div class="side__foot">
+      <span class="where" id="where"></span>
+      <button class="btn ghost icon" type="button" id="refresh" title="Refresh" aria-label="Refresh"></button>
+      <button class="btn ghost sm" type="button" id="logout">Log out</button>
+    </div>
+  </aside>
+  <main class="pane" id="pane">
+    <div class="pane__bar"><a href="#/" id="back"></a><span id="pane-title"></span></div>
+    <div id="pane-body"></div>
   </main>
 </div>
 
@@ -195,23 +308,61 @@
 <script>
 "use strict";
 const DAYS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
-const DAY_RO = { lunes: "Luni", martes: "Marți", "miércoles": "Miercuri", jueves: "Joi", viernes: "Vineri", "sábado": "Sâmbătă", domingo: "Duminică" };
-const S = { demos: [], actividad: [], filter: "toate", q: "", tests: false, store: null, claude: true };
+const DAY_EN = { lunes: "Mon", martes: "Tue", "miércoles": "Wed", jueves: "Thu", viernes: "Fri", "sábado": "Sat", domingo: "Sun" };
+// whatsapp_fuente and the device of demos and openings stored before the admin was in English
+const OLD_WORDS = {
+  "dat de tine": "added by you", "link de WhatsApp pe site": "WhatsApp link on site", "site-ul spune că e WhatsApp": "site says WhatsApp",
+  "mobil de pe site: poate nu are WhatsApp": "mobile from site, may not have WhatsApp", "tabletă Android": "Android tablet",
+};
+const english = (s) => String(s || "").replace(/dat de tine|link de WhatsApp pe site|site-ul spune că e WhatsApp|mobil de pe site: poate nu are WhatsApp|tabletă Android/g, (m) => OLD_WORDS[m]);
+const S = {
+  demos: [], actividad: [], store: null, claude: true, loadedAt: 0,
+  filter: "all", q: "", tests: false, route: { view: "home" },
+  convs: {}, open: new Set() /* "<tipo>:<id>" of the conversations shown */, dataOpen: false, pane: null, paneKey: "",
+};
+const wide = window.matchMedia("(min-width: 761px)");
+
+/* ------------------------------------------------------------ DOM */
 
 const $ = (s, r = document) => r.querySelector(s);
 /** A DOM element; text only ever goes in as text. */
 function el(tag, props = {}, ...kids) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
-    if (v == null || v === false) continue;
+    if (v == null || (v === false && !(k in e))) continue;
     if (k === "class") e.className = v;
     else if (k === "text") e.textContent = v;
     else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
-    else if (k in e) e[k] = v; // value, checked, href, src… (a textarea's text is its value, not an attribute)
+    else if (k.startsWith("aria-") || k.startsWith("data-")) e.setAttribute(k, v);
+    else if (k in e) e[k] = v; // value, checked, href, src, hidden… (a textarea's text is its value)
     else e.setAttribute(k, v === true ? "" : v);
   }
-  e.append(...kids.flat().filter((k) => k != null && k !== false));
+  e.append(...kids.flat().filter((x) => x != null && x !== false));
   return e;
+}
+
+const ICONS = {
+  plus: ["M12 5v14", "M5 12h14"],
+  search: ["M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Z", "m20 20-3.6-3.6"],
+  send: ["M21.5 2.5 10.6 13.4", "M21.5 2.5 14.6 21.5l-4-8.1-8.1-4Z"],
+  eye: ["M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z", "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"],
+  chat: ["M21 11.5a8.4 8.4 0 0 1-12.3 7.5L3 21l1.9-5.4A8.5 8.5 0 1 1 21 11.5Z"],
+  phone: ["M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"],
+  copy: ["M9 9h11v11H9Z", "M5 15H4V4h11v1"],
+  open: ["M14 4h6v6", "M20 4 10 14", "M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"],
+  check: ["m5 12.5 4.5 4.5L19 7.5"],
+  back: ["m15 18-6-6 6-6"],
+  down: ["m6 9 6 6 6-6"],
+  refresh: ["M20 11a8 8 0 1 0-2.3 5.7", "M20 4v7h-7"],
+  pulse: ["M3 12h4l3-8 4 16 3-8h4"],
+  star: ["M12 3v4", "M12 17v4", "M3 12h4", "M17 12h4", "m5.6 5.6 2.8 2.8", "m15.6 15.6 2.8 2.8", "m5.6 18.4 2.8-2.8", "m15.6 8.4 2.8-2.8"],
+};
+function icon(name) {
+  const NS = "http://www.w3.org/2000/svg";
+  const s = document.createElementNS(NS, "svg");
+  for (const [k, v] of Object.entries({ viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })) s.setAttribute(k, v);
+  for (const d of ICONS[name]) { const p = document.createElementNS(NS, "path"); p.setAttribute("d", d); s.append(p); }
+  return s;
 }
 
 function toast(msg) {
@@ -219,15 +370,32 @@ function toast(msg) {
   t.textContent = msg;
   t.classList.add("on");
   clearTimeout(toast.t);
-  toast.t = setTimeout(() => t.classList.remove("on"), 1800);
+  toast.t = setTimeout(() => t.classList.remove("on"), 2000);
+}
+function flash(node, text = "Saved") {
+  node.textContent = text;
+  node.classList.add("on");
+  clearTimeout(node.t);
+  node.t = setTimeout(() => node.classList.remove("on"), 1600);
+}
+async function copy(text, done) {
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const t = el("textarea", { value: text, style: "position:fixed;opacity:0" });
+    document.body.append(t); t.select(); document.execCommand("copy"); t.remove();
+  }
+  toast(done);
 }
 
 async function api(action, data = {}) {
-  const r = await fetch("/api/admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ...data }) });
+  let r;
+  try {
+    r = await fetch("/api/admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ...data }) });
+  } catch { throw new Error("No connection."); }
   let j = {};
   try { j = await r.json(); } catch {}
-  if (r.status === 401 && action !== "login") { showLogin(); throw new Error("Intră din nou."); }
-  if (!r.ok) throw Object.assign(new Error(j.error || `Eroare ${r.status}`), { status: r.status, data: j });
+  if (r.status === 401 && action !== "login") { showLogin(); throw new Error("Log in again."); }
+  if (!r.ok) throw Object.assign(new Error(j.error || `Error ${r.status}`), { status: r.status, data: j });
   return j;
 }
 
@@ -236,37 +404,84 @@ async function api(action, data = {}) {
 const digits = (s) => { let d = String(s || "").replace(/\D/g, "").replace(/^00/, ""); if (d.length === 9) d = "34" + d; return d; };
 const pretty = (s) => { const d = digits(s); return /^34\d{9}$/.test(d) ? `+34 ${d.slice(2, 5)} ${d.slice(5, 8)} ${d.slice(8)}` : d ? "+" + d : ""; };
 const shortWeb = (u) => String(u || "").replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+const dayStart = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+const daysAgo = (t) => Math.round((dayStart(new Date()) - dayStart(new Date(t))) / 86400000);
+const hm = (t) => new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+const dm = (t) => { const d = new Date(t); return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(d.getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}) }); };
+/** "Today, 18:40", "Yesterday, 18:40", "12 Dec, 18:40" */
 function when(t) {
   if (!t) return "";
-  const d = new Date(t), now = new Date();
-  const hm = d.toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" });
-  const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
-  const diff = Math.round((day(now) - day(d)) / 86400000);
-  if (diff === 0) return `azi ${hm}`;
-  if (diff === 1) return `ieri ${hm}`;
-  return `${d.toLocaleDateString("ro-RO", { day: "numeric", month: "short" })} ${hm}`;
+  const n = daysAgo(t);
+  return `${n === 0 ? "Today" : n === 1 ? "Yesterday" : dm(t)}, ${hm(t)}`;
 }
-async function copy(text, what) {
-  try { await navigator.clipboard.writeText(text); }
-  catch {
-    const t = el("textarea", { value: text, style: "position:fixed;opacity:0" });
-    document.body.append(t); t.select(); document.execCommand("copy"); t.remove();
-  }
-  toast(`${what} copiat`);
+/** in a sentence: "today at 18:40", "on 12 Dec at 18:40" */
+function whenIn(t) {
+  const n = daysAgo(t);
+  return `${n === 0 ? "today" : n === 1 ? "yesterday" : `on ${dm(t)}`} at ${hm(t)}`;
 }
-function stats(d) {
-  const ev = d.eventos || [];
-  const real = ev.filter((e) => !e.prueba);
-  return {
-    opens: real.filter((e) => e.tipo === "abierta"),
-    convs: real.filter((e) => e.tipo === "conversacion"),
-    calls: real.filter((e) => e.tipo === "llamada"),
-    tests: ev.filter((e) => e.prueba && e.tipo === "abierta").length,
-  };
+/** the list's: "18:40", "Yesterday", "Mon", "12 Dec" */
+function short(t, dateOnly) {
+  const n = daysAgo(t);
+  if (n === 0) return dateOnly ? "Today" : hm(t);
+  if (n === 1) return "Yesterday";
+  if (n > 1 && n < 7) return new Date(t).toLocaleDateString("en-GB", { weekday: "short" });
+  return dm(t);
 }
-const callText = (c) => [c.nombre, c.fecha && c.hora ? `${new Date(c.fecha + "T12:00").toLocaleDateString("ro-RO", { weekday: "short", day: "numeric", month: "short" })} ${c.hora}` : "fără oră", c.whatsapp && pretty(c.whatsapp)].filter(Boolean).join(" · ");
+const createdT = (d) => (d.creado ? Date.parse(`${d.creado}T12:00:00`) || 0 : 0);
+function callText(c = {}) {
+  const day = c.fecha ? new Date(`${c.fecha}T12:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) : "";
+  return [c.nombre, [day, c.hora].filter(Boolean).join(", "), c.whatsapp && pretty(c.whatsapp)].filter(Boolean).join(" · ");
+}
 
-/* ------------------------------------------------------------ screens */
+/** What was sent and to whom, newest first: [{ t, a }]. Demos sent before envios existed have only enviado. */
+function sends(d) {
+  if (Array.isArray(d.envios)) return d.envios;
+  if (!d.enviado) return [];
+  return [{ t: typeof d.enviado === "number" ? d.enviado : 0, a: d.enviado_a || "" }];
+}
+const real = (d) => (d.eventos || []).filter((e) => !e.prueba);
+/** How far the clinic got: { k: new|sent|opened|call, text } */
+function status(d) {
+  const ev = real(d);
+  if (ev.some((e) => e.tipo === "llamada")) return { k: "call", text: "Call booked" };
+  const opens = ev.filter((e) => e.tipo === "abierta").length;
+  if (opens || ev.length) return { k: "opened", text: opens > 1 ? `Opened ${opens}×` : "Opened" };
+  const s = sends(d)[0];
+  if (s) { const day = s.t ? short(s.t, true) : ""; return { k: "sent", text: `Sent ${/^(Today|Yesterday)$/.test(day) ? day.toLowerCase() : day}`.trim() }; }
+  return { k: "new", text: "Not sent" };
+}
+/** The last thing that happened, for the order of the list: { t, dateOnly } */
+function last(d) {
+  const t = Math.max(0, ...real(d).map((e) => e.t), ...sends(d).map((s) => s.t || 0));
+  return t ? { t, dateOnly: false } : { t: createdT(d), dateOnly: true };
+}
+const BROKEN = new Set(); // logos that did not load: asked once per visit
+const COLORS = ["#2f5fc4", "#15803d", "#b4441b", "#6d3fd0", "#0e6f86", "#b3185a", "#4f7a12", "#9a5a00"];
+function avatar(d, size = "") {
+  const initial = (String(d.nombre || "?").replace(/^((cl[ií]nica|centro|consulta|dental|odontolog[ií]a)\s+)+/i, "").charAt(0) || "?").toUpperCase();
+  let h = 0;
+  for (const ch of String(d.slug || d.nombre)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const letter = () => el("span", { class: `av letter ${size}`, style: `background:${COLORS[h % COLORS.length]}`, text: initial, "aria-hidden": "true" });
+  if (!/^https:\/\//.test(d.avatar || "") || BROKEN.has(d.avatar)) return letter();
+  return el("img", { class: `av ${size}`, src: d.avatar, alt: "", loading: "lazy", referrerPolicy: "no-referrer", onerror: (e) => { BROKEN.add(d.avatar); e.target.replaceWith(letter()); } });
+}
+const find = (slug) => S.demos.find((x) => x.slug === slug);
+function replaceDemo(d) {
+  const i = S.demos.findIndex((x) => x.slug === d.slug);
+  if (i >= 0) S.demos[i] = d; else S.demos.unshift(d);
+}
+
+/** guardar, one at a time (a send right after a change of number must not overwrite it) */
+let saving = Promise.resolve();
+function guardar(slug, cambios) {
+  const p = saving.then(() => api("guardar", { slug, cambios }));
+  saving = p.catch(() => {});
+  return p.then((j) => { replaceDemo(j.demo); renderList(); return j.demo; });
+}
+
+/* ------------------------------------------------------------ boot, login, data */
 
 function showLogin() {
   $("#app").hidden = true;
@@ -284,6 +499,9 @@ async function boot() {
     $("#login").hidden = true;
     $("#app").hidden = false;
     await load();
+    $("#where").textContent = S.store === "file" ? "Local · .data/store.json" : S.store ? "" : "No database";
+    route();
+    S.booted = true;
   } catch (e) {
     document.body.replaceChildren(el("div", { class: "login" }, el("p", { class: "banner", text: e.message })));
   }
@@ -293,241 +511,456 @@ async function load() {
   const j = await api("lista");
   S.demos = j.demos;
   S.actividad = j.actividad;
-  render();
+  S.loadedAt = Date.now();
 }
 
-function render() {
-  renderBanners();
-  renderActivity();
-  renderDemos();
+/** after new data: the list, and the right side without touching what is being typed */
+async function refresh(quiet) {
+  try {
+    await load();
+    renderList();
+    const v = S.route.view;
+    if (v === "clinic") {
+      if (!find(S.route.slug)) renderPane(true); else S.pane?.update(true);
+    } else if (v === "activity" || v === "home") renderPane(true);
+    if (!quiet) toast("Up to date");
+  } catch (e) { if (!quiet) toast(e.message); }
 }
 
-function renderBanners() {
-  const b = [];
-  if (!S.store) b.push(el("p", { class: "banner" }, el("b", { text: "Baza de date nu e conectată. " }), "Demo-urile noi nu se pot salva și nu se vede cine le deschide. În Vercel: proiectul → Storage → Create → Upstash for Redis → Connect, apoi un deploy nou."));
-  if (!S.claude) b.push(el("p", { class: "banner" }, el("b", { text: "Lipsește ANTHROPIC_API_KEY. " }), "Fără ea nu se pot crea demo-uri."));
-  if (S.store === "file") b.push(el("p", { class: "banner" }, el("b", { text: "Local. " }), "Demo-urile create aici stau doar pe Mac-ul tău (.data/store.json): linkul agendadental247.com nu le știe. Pe site le creezi din agendadental247.com/admin."));
-  $("#banners").replaceChildren(...b);
-}
+/* ------------------------------------------------------------ routes: #/c/<slug>, #/new, #/activity */
 
-const VERB = { abierta: "a deschis demo-ul", conversacion: "a scris în demo", llamada: "a rezervat apelul cu tine" };
-function renderActivity() {
-  const list = S.actividad.filter((e) => S.tests || !e.prueba);
-  $("#activity").replaceChildren(...(list.length ? list.map((e) => el("li", { class: e.prueba ? "test" : "", onclick: () => focusDemo(e.slug, e.tipo !== "abierta") },
-    el("span", { class: "when", text: when(e.t) }),
-    el("span", { class: "what" }, el("b", { text: e.nombre }), " " + VERB[e.tipo], e.tipo === "llamada" && e.llamada ? `: ${callText(e.llamada)}` : "", e.prueba ? el("span", { class: "tag", text: "test (tu)" }) : null),
-    el("span", { class: "where", text: e.donde || "" }))) : [el("li", { class: "muted", text: "Încă nimic. Când o clinică deschide un demo, apare aici." })]));
+function parseRoute() {
+  const h = location.hash.replace(/^#\/?/, "");
+  if (h.startsWith("c/")) { try { return { view: "clinic", slug: decodeURIComponent(h.slice(2)) }; } catch { return { view: "home" }; } }
+  if (h === "new") return { view: "new" };
+  if (h === "activity") return { view: "activity" };
+  return { view: "home" };
 }
+function route() {
+  const prev = S.route;
+  S.route = parseRoute();
+  S.backable = S.route.view !== "home" && prev.view === "home" && S.booted;
+  $("#app").dataset.screen = S.route.view === "home" ? "list" : "pane";
+  renderList();
+  renderPane();
+}
+const go = (hash) => { if (location.hash === hash) route(); else location.hash = hash; };
 
-function visible() {
+/* ------------------------------------------------------------ the list */
+
+const FILTERS = {
+  all: () => true,
+  tosend: (d) => !sends(d).length,
+  sent: (d) => sends(d).length > 0,
+  opened: (d) => real(d).length > 0,
+};
+
+function renderList() {
   const q = S.q.trim().toLowerCase();
-  return S.demos.filter((d) => {
-    if (q && !`${d.nombre} ${d.ciudad} ${d.web}`.toLowerCase().includes(q)) return false;
-    if (S.filter === "netrimise") return !d.enviado;
-    if (S.filter === "trimise") return !!d.enviado;
-    if (S.filter === "deschise") return stats(d).opens.length > 0;
-    return true;
-  });
-}
-
-function renderDemos() {
-  const list = visible();
-  const sent = S.demos.filter((d) => d.enviado).length;
-  $("#count").textContent = `Demo-uri (${S.demos.length}${S.demos.length ? ` · ${sent} trimise` : ""})`;
-  $("#demos").replaceChildren(...(list.length ? list.map(card) : [el("p", { class: "empty", text: S.demos.length ? "Nicio clinică aici." : "Încă nu e niciun demo. Scrie mai sus site-ul unei clinici." })]));
-}
-
-function focusDemo(slug, openConvs) {
-  if (S.filter !== "toate" || S.q) { S.filter = "toate"; S.q = ""; $("#q").value = ""; syncFilters(); renderDemos(); }
-  const c = document.getElementById(`d-${slug}`);
-  if (!c) return;
-  c.scrollIntoView({ behavior: "smooth", block: "start" });
-  c.classList.add("flash");
-  setTimeout(() => c.classList.remove("flash"), 1600);
-  if (openConvs) { const det = c.querySelector("details.conv-list"); if (det && !det.open) det.open = true; }
-}
-
-/* ------------------------------------------------------------ a demo */
-
-function replaceDemo(d) {
-  const i = S.demos.findIndex((x) => x.slug === d.slug);
-  if (i >= 0) S.demos[i] = d; else S.demos.unshift(d);
-}
-
-function card(d) {
-  const st = stats(d);
-  const box = el("article", { class: "card", id: `d-${d.slug}` });
-  const saved = el("span", { class: "saved", text: "Salvat ✓" });
-  let timer = null;
-  async function save(cambios, quiet) {
-    try {
-      const j = await api("guardar", { slug: d.slug, cambios });
-      Object.assign(d, j.demo);
-      replaceDemo(d);
-      saved.classList.add("on");
-      setTimeout(() => saved.classList.remove("on"), 1200);
-      return true;
-    } catch (e) {
-      if (!quiet) alert(e.message);
-      return false;
-    }
+  const qd = q.replace(/\D/g, "");
+  const match = (d) => !q || `${d.nombre} ${d.ciudad} ${d.web}`.toLowerCase().includes(q) || (qd.length > 2 && digits(d.whatsapp).includes(qd));
+  for (const b of document.querySelectorAll("#chips .chip")) {
+    b.setAttribute("aria-pressed", String(b.dataset.f === S.filter));
+    b.querySelector("span").textContent = S.demos.filter(FILTERS[b.dataset.f]).length;
   }
+  const rows = S.demos.filter((d) => FILTERS[S.filter](d) && match(d))
+    .map((d) => ({ d, l: last(d) }))
+    .sort((a, b) => b.l.t - a.l.t || String(a.d.nombre).localeCompare(String(b.d.nombre)));
 
-  // head
-  const initial = (d.nombre || "?").replace(/^(cl[ií]nica|centro|dental)\s+/i, "").charAt(0).toUpperCase();
-  const logo = d.avatar
-    ? el("img", { class: "logo", src: d.avatar, alt: "", referrerpolicy: "no-referrer", onerror: (e) => e.target.replaceWith(el("div", { class: "logo empty", text: initial })) })
-    : el("div", { class: "logo empty", text: initial });
-  const badge = el("span", { class: "badge" + (d.enviado ? " sent" : ""), text: d.enviado ? `Trimis ${typeof d.enviado === "number" ? when(d.enviado) : ""}`.trim() : "Netrimis" });
-  box.append(el("div", { class: "head" }, logo,
-    el("div", {}, el("h3", { text: d.nombre }),
-      el("div", { class: "sub" }, d.ciudad ? `${d.ciudad} · ` : "", el("a", { href: d.web, target: "_blank", rel: "noopener noreferrer", text: shortWeb(d.web) }),
-        d.origen === "fichero" ? el("span", { class: "tag", style: "margin-left:6px", text: "din api/_demos.json" }) : null)),
-    badge));
+  const v = S.route.view;
+  const lastEv = S.actividad.find((e) => S.tests || !e.prueba);
+  const activityRow = el("a", { class: "item", href: "#/activity", "aria-current": v === "activity" || (v === "home" && wide.matches) ? "page" : null },
+    el("span", { class: "ic" }, icon("pulse")), el("span", { class: "name", text: "Activity" }),
+    el("span", { class: "time", text: lastEv ? short(lastEv.t) : "" }),
+    el("span", { class: "sub", text: lastEv ? `${VERB[lastEv.tipo] || ""} · ${lastEv.nombre}` : "Nothing yet" }));
 
-  // what happened
-  const last = st.opens[0];
-  box.append(el("div", { class: "stats" },
-    st.opens.length
-      ? el("span", { class: "hot", text: `Deschis de ${st.opens.length} ${st.opens.length === 1 ? "dată" : "ori"}` })
-      : el("span", { class: "muted", text: "Încă nedeschis de clinică" }),
-    last ? el("span", { text: `ultima: ${when(last.t)}${last.donde ? ` (${last.donde})` : ""}` }) : null,
-    st.convs.length ? el("span", { text: `${st.convs.length} ${st.convs.length === 1 ? "conversație" : "conversații"}` }) : null,
-    ...st.calls.map((c) => el("span", { class: "call", text: `📞 Apel rezervat: ${callText(c.llamada || {})}` })),
-    st.tests ? el("span", { class: "muted", text: `testat de tine de ${st.tests} ${st.tests === 1 ? "dată" : "ori"}` }) : null));
+  const items = rows.map(({ d, l }) => {
+    const st = status(d);
+    return el("a", { class: "item", href: `#/c/${encodeURIComponent(d.slug)}`, "aria-current": v === "clinic" && S.route.slug === d.slug ? "page" : null },
+      avatar(d),
+      el("span", { class: "name", text: d.nombre }),
+      el("span", { class: "time", text: l.t ? short(l.t, l.dateOnly) : "" }),
+      el("span", { class: "sub" }, el("span", { class: `st ${st.k}`, text: st.text }), d.ciudad ? el("span", { class: "city", text: d.ciudad }) : null));
+  });
+  const none = !S.demos.length ? "No demos yet." : "No clinics here.";
+  $("#list").replaceChildren(activityRow, el("div", { class: "sep" }), ...(items.length ? items : [el("p", { class: "none", text: none })]));
+}
+
+/* ------------------------------------------------------------ the right side */
+
+/** keep: new data on the same screen (stay where it was); else a new screen, from its top */
+function renderPane(keep) {
+  const r = S.route;
+  const body = $("#pane-body");
+  const top = $("#pane").scrollTop;
+  let title = "";
+  if (r.view === "clinic") {
+    const d = find(r.slug);
+    const key = `c/${r.slug}`;
+    if (!d) {
+      S.pane = null; S.paneKey = "";
+      body.replaceChildren(el("div", { class: "pane__in" }, el("p", { class: "muted", text: "This demo no longer exists." })));
+    } else {
+      if (S.paneKey !== key || !S.pane) { S.pane = clinicPane(d.slug); S.paneKey = key; body.replaceChildren(S.pane.el); }
+      S.pane.update();
+      title = d.nombre;
+    }
+  } else {
+    S.pane = null;
+    S.paneKey = r.view === "new" ? "new" : "activity";
+    if (r.view === "new") { body.replaceChildren(NEW.el); title = "New demo"; if (!keep && wide.matches) NEW.url.focus(); }
+    else { body.replaceChildren(activityView()); title = "Activity"; }
+  }
+  $("#pane-title").textContent = title;
+  $("#pane").scrollTop = keep ? top : 0;
+}
+
+function banners() {
+  const b = [];
+  if (!S.store) b.push(el("p", { class: "banner" }, el("b", { text: "No database connected. " }), "Demos can't be saved. Vercel → Storage → Upstash for Redis → Connect, then redeploy."));
+  if (!S.claude) b.push(el("p", { class: "banner" }, el("b", { text: "ANTHROPIC_API_KEY is missing. " }), "Demos can't be created."));
+  return b;
+}
+
+/* ------------------------------------------------------------ activity, all clinics */
+
+function feedItems() {
+  const out = S.actividad.map((e) => ({ ...e }));
+  for (const d of S.demos) for (const s of sends(d)) if (s.t) out.push({ tipo: "sent", t: s.t, a: s.a, slug: d.slug, nombre: d.nombre });
+  return out.sort((a, b) => b.t - a.t);
+}
+const VERB = { sent: "Sent", abierta: "Opened", conversacion: "Chatted", llamada: "Call booked" };
+
+function activityView() {
+  const n = (f) => S.demos.filter(f).length;
+  const tile = (k, count, label, filter) => el("button", { class: `tile ${k}`, type: "button", onclick: () => { S.filter = filter; renderList(); if (!wide.matches) go("#/"); } },
+    el("b", { text: String(count) }), el("span", { text: label }));
+  const all = feedItems();
+  const tests = all.filter((e) => e.prueba).length;
+  const list = all.filter((e) => S.tests || !e.prueba).slice(0, 80);
+  const rows = list.map((e) => {
+    const d = find(e.slug) || { slug: e.slug, nombre: e.nombre };
+    const detail = e.tipo === "sent" ? (e.a ? `to ${pretty(e.a)}` : "") : e.tipo === "llamada" ? callText(e.llamada) : english(e.donde);
+    return el("li", { class: e.prueba ? "test" : null },
+      el("a", { href: `#/c/${encodeURIComponent(e.slug)}`, onclick: () => { if (e.id) S.open.add(`${e.tipo}:${e.id}`); } },
+        avatar(d, "sm"),
+        el("span", { class: "name", text: d.nombre || e.slug }),
+        el("span", { class: "t", text: when(e.t) }),
+        el("span", { class: "line" }, el("span", { class: `what ${e.tipo}`, text: VERB[e.tipo] || e.tipo }), detail ? el("span", { class: "where", text: detail }) : null,
+          e.prueba ? el("span", { class: "tag", text: "test" }) : null)));
+  });
+  return el("div", { class: "pane__in" },
+    ...banners(),
+    el("div", { class: "tiles" },
+      tile("", S.demos.length, "Demos", "all"),
+      tile("sent", n(FILTERS.sent), "Sent", "sent"),
+      tile("opened", n(FILTERS.opened), "Opened", "opened"),
+      tile("call", n((d) => status(d).k === "call"), "Calls booked", "opened")),
+    el("section", { class: "sec" },
+      el("div", { class: "sec__h" }, el("h2", { text: "Activity" }),
+        tests && !S.tests ? el("span", { class: "hidden-tests", text: `${plural(tests, "test", "tests")} hidden` }) : null,
+        el("label", { class: "toggle" }, el("input", { type: "checkbox", checked: S.tests, onchange: (e) => { S.tests = e.target.checked; renderList(); renderPane(true); } }), "Show my tests")),
+      el("ul", { class: "feed" }, ...(rows.length ? rows : [el("li", { class: "none", text: "Nothing yet. Openings, chats and calls show up here." })]))));
+}
+
+/* ------------------------------------------------------------ a clinic */
+
+function clinicPane(slug) {
+  const cur = () => find(slug);
+  const d = cur();
+  const pill = el("span");
+  const head = el("header", { class: "head" }, avatar(d, "lg"),
+    el("div", { class: "head__txt" }, el("h1", { text: d.nombre }),
+      el("div", { class: "meta" }, d.ciudad ? el("span", { text: d.ciudad }) : null,
+        d.web ? el("a", { href: d.web, target: "_blank", rel: "noopener noreferrer", text: shortWeb(d.web) }) : null,
+        d.origen === "fichero" ? el("span", { class: "tag", title: "api/_demos.json", text: "file" }) : null)),
+    pill);
 
   // the link
-  const link = d.enlace || `${location.origin}/demo?c=${d.slug}`;
-  box.append(el("div", { class: "linkrow" },
-    el("input", { type: "text", value: link, readOnly: true, "aria-label": "Linkul demo-ului", onfocus: (e) => e.target.select() }),
-    el("button", { class: "btn", type: "button", text: "Copiază linkul", onclick: () => copy(link, "Linkul") }),
-    el("a", { class: "btn link", href: `/demo?c=${encodeURIComponent(d.slug)}`, target: "_blank", rel: "noopener", text: "Testează ↗" })));
+  const link = d.enlace || `${location.origin}/demo?c=${slug}`;
+  const linkRow = el("div", { class: "linkrow" },
+    el("input", { class: "input mono", type: "text", value: link, readOnly: true, "aria-label": "Demo link", onfocus: (e) => e.target.select() }),
+    el("button", { class: "btn", type: "button", onclick: () => copy(link, "Link copied") }, icon("copy"), "Copy"),
+    el("a", { class: "btn", href: `/demo?c=${encodeURIComponent(slug)}`, target: "_blank", rel: "noopener" }, icon("open"), "Open"));
 
-  // WhatsApp and the message
-  const wa = el("input", { type: "tel", value: pretty(d.whatsapp), placeholder: "612 345 678", "aria-label": "WhatsApp-ul clinicii" });
-  const msg = el("textarea", { class: "msg", value: d.mensaje || "", "aria-label": `Mesajul pentru ${d.nombre}` });
-  const sendBtn = el("a", { class: "btn wa", target: "_blank", rel: "noopener", text: "Trimite pe WhatsApp" });
-  const sentChk = el("input", { type: "checkbox", checked: !!d.enviado });
+  // WhatsApp: the number, the message, what was sent
+  const wa = el("input", { class: "input", type: "tel", value: pretty(d.whatsapp), placeholder: "612 345 678", "aria-label": "WhatsApp number", autocomplete: "off" });
+  const src = el("span", { class: "src" });
+  const msg = el("textarea", { class: "msg", value: d.mensaje || "", "aria-label": "Message", spellcheck: false });
+  const saved = el("span", { class: "saved", "aria-live": "polite" });
+  const sendBtn = el("a", { class: "btn wa", target: "_blank", rel: "noopener" }, icon("send"), "Send on WhatsApp");
+  const markBtn = el("button", { class: "btn", type: "button" }, icon("check"), "Mark sent");
+  const record = el("div", { class: "record", "aria-live": "polite" });
+
+  const showSrc = () => {
+    const has = digits(wa.value);
+    src.className = has ? "src" : "src none";
+    src.textContent = !has ? "Not on site: add it" : has === digits(cur().whatsapp) ? english(cur().whatsapp_fuente) : "";
+  };
   const updateSend = () => {
     const n = digits(wa.value);
-    sendBtn.href = n ? `https://wa.me/${n}?text=${encodeURIComponent(msg.value)}` : "#";
+    if (n) sendBtn.href = `https://wa.me/${n}?text=${encodeURIComponent(msg.value)}`; else sendBtn.removeAttribute("href");
     sendBtn.setAttribute("aria-disabled", String(!n));
   };
-  updateSend();
-  wa.addEventListener("input", updateSend);
-  wa.addEventListener("change", () => save({ whatsapp: wa.value }));
-  msg.addEventListener("input", () => { updateSend(); clearTimeout(timer); timer = setTimeout(() => save({ mensaje: msg.value }, true), 800); });
-  const markSent = async (v) => {
-    if (await save({ enviado: v })) {
-      badge.className = "badge" + (v ? " sent" : "");
-      badge.textContent = v ? `Trimis ${when(d.enviado)}` : "Netrimis";
-      $("#count").textContent = `Demo-uri (${S.demos.length} · ${S.demos.filter((x) => x.enviado).length} trimise)`;
-    } else sentChk.checked = !v;
-  };
-  sentChk.addEventListener("change", () => markSent(sentChk.checked));
-  sendBtn.addEventListener("click", () => { if (!sentChk.checked) { sentChk.checked = true; markSent(true); } });
-
-  box.append(el("div", { class: "wa-row" }, wa,
-    el("span", { text: d.whatsapp ? (d.whatsapp_fuente ? `(${d.whatsapp_fuente})` : "") : "Nu am găsit WhatsApp pe site: scrie-l tu." })));
-  if (d.poco_texto) box.append(el("p", { class: "warn", text: "Site-ul are foarte puțin text fără JavaScript: demo-ul știe puține lucruri. Verifică datele de mai jos." }));
-  if (d.faltan?.length) box.append(el("p", { class: "warn", text: `Nu apare pe site (Sofía va spune că îl confirmă clinica): ${d.faltan.join(", ")}` }));
-  box.append(msg, el("div", { class: "row" }, sendBtn,
-    el("button", { class: "btn", type: "button", text: "Copiază mesajul", onclick: () => copy(msg.value, "Mesajul") }),
-    el("label", { class: "chk" }, sentChk, "Trimis"), saved));
-
-  // conversations
-  const convBox = el("div", { class: "convs" }, el("p", { class: "muted", text: "Se încarcă…" }));
-  const convDet = el("details", { class: "conv-list" }, el("summary", { text: `Conversații${st.convs.length || st.tests ? ` (${(d.eventos || []).filter((e) => e.tipo === "conversacion").length})` : ""}` }), convBox);
-  convDet.addEventListener("toggle", async () => {
-    if (!convDet.open) return;
-    try {
-      const j = await api("conversaciones", { slug: d.slug });
-      convBox.replaceChildren(...(j.conversaciones.length ? j.conversaciones.map(conversation) : [el("p", { class: "muted", text: "Încă nicio conversație." })]));
-    } catch (e) { convBox.replaceChildren(el("p", { class: "warn", text: e.message })); }
+  let msgTimer = null;
+  const fail = (e) => toast(e.message);
+  wa.addEventListener("input", () => { updateSend(); showSrc(); });
+  wa.addEventListener("change", () => guardar(slug, { whatsapp: wa.value }).then(() => { showSrc(); flash(saved); }, fail));
+  msg.addEventListener("input", () => {
+    updateSend();
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(() => { msgTimer = null; guardar(slug, { mensaje: msg.value }).then(() => flash(saved), fail); }, 800);
   });
-  box.append(convDet);
+  async function markSent() {
+    clearTimeout(msgTimer);
+    const c = { enviado: true, enviado_a: digits(wa.value), mensaje: msg.value };
+    if (digits(wa.value) !== digits(cur().whatsapp)) c.whatsapp = wa.value;
+    try { await guardar(slug, c); update(); toast("Marked as sent"); } catch (e) { toast(e.message); }
+  }
+  sendBtn.addEventListener("click", (e) => { if (digits(wa.value)) markSent(); else e.preventDefault(); }); // the link opens WhatsApp itself
+  markBtn.addEventListener("click", markSent);
+  async function undo() {
+    try { await guardar(slug, { enviado: false }); update(); toast("Undone"); } catch (e) { toast(e.message); }
+  }
+  function renderRecord() {
+    const list = sends(cur());
+    const s = list[0];
+    record.className = "record" + (s ? " on" : "");
+    markBtn.hidden = Boolean(s);
+    if (!s) return record.replaceChildren(el("span", { text: "Not sent yet" }));
+    record.replaceChildren(...[icon("check"),
+      el("span", {}, "Sent", s.a ? " to " : "", s.a ? el("b", { text: pretty(s.a) }) : null, s.t ? ` ${whenIn(s.t)}` : ""),
+      list.length > 1 ? el("span", { text: `· ${plural(list.length, "time", "times")}` }) : null,
+      el("button", { class: "linkbtn", type: "button", text: "Undo", onclick: undo })].filter(Boolean));
+  }
+
+  const sendCard = el("section", { class: "card", "aria-label": "Send" },
+    linkRow, el("hr"),
+    el("div", { class: "warow" }, el("span", { class: "lbl", text: "WhatsApp" }), wa, src),
+    msg,
+    el("div", { class: "actions" }, sendBtn,
+      el("button", { class: "btn", type: "button", onclick: () => copy(msg.value, "Message copied") }, icon("copy"), "Copy message"),
+      markBtn, saved),
+    record);
+
+  // what happened
+  const tl = el("ol", { class: "tl" });
+  const testsInfo = el("span", { class: "hidden-tests" });
+  const testsToggle = el("label", { class: "toggle" }, el("input", { type: "checkbox", checked: S.tests, onchange: (e) => { S.tests = e.target.checked; renderList(); renderTimeline(); } }), "Show my tests");
+  let convsState = "";
+  let asked = new Set(); // the conversations the last load was for
+  async function loadConvs() {
+    convsState = "loading";
+    try {
+      const j = await api("conversaciones", { slug });
+      S.convs[slug] = j.conversaciones;
+      convsState = "done";
+    } catch (e) { convsState = e.message; }
+    renderTimeline();
+  }
+  function chatOf(id) {
+    const c = (S.convs[slug] || []).find((x) => x.id === id);
+    if (!c) return el("p", { class: "none", text: convsState === "loading" || !convsState ? "Loading…" : convsState !== "done" ? convsState : "Not kept any more." });
+    return el("div", { class: "chat" }, ...c.mensajes.filter((m) => m.text || m.note).map((m) => el("div", { class: `bubble ${m.role === "user" ? "user" : "assistant"}` }, m.text || "",
+      m.note ? el("span", { class: "tools", text: `⚙ ${m.note.split("\n").map((l) => l.split("(")[0]).join(", ")}` }) : null)));
+  }
+  function renderTimeline() {
+    const x = cur();
+    if (!x) return;
+    const all = [...sends(x).map((s) => ({ tipo: "sent", t: s.t, a: s.a })), ...(x.eventos || [])].sort((a, b) => (b.t || 0) - (a.t || 0));
+    const tests = all.filter((e) => e.prueba).length;
+    testsInfo.textContent = tests && !S.tests ? `${plural(tests, "test", "tests")} hidden` : "";
+    testsToggle.hidden = !tests;
+    const rows = all.filter((e) => S.tests || !e.prueba).map((e) => {
+      const conv = e.id ? (S.convs[slug] || []).find((c) => c.id === e.id) : null;
+      const said = conv ? conv.mensajes.filter((m) => m.role === "user").length : 0;
+      const expandable = (e.tipo === "conversacion" || e.tipo === "llamada") && e.id;
+      const key = `${e.tipo}:${e.id}`;
+      const isOpen = expandable && S.open.has(key);
+      const label = { sent: e.a ? `Sent to ${pretty(e.a)}` : "Sent", abierta: "Opened", conversacion: "Chatted", llamada: "Call booked" }[e.tipo] || e.tipo;
+      const what = expandable
+        ? el("button", { type: "button", "aria-expanded": String(isOpen), onclick: () => { S.open.has(key) ? S.open.delete(key) : S.open.add(key); renderTimeline(); } },
+            e.tipo === "llamada" ? label : said ? `${label} · ${plural(said, "message", "messages")}` : label, icon("down"))
+        : el("span", { text: label });
+      const sub = e.tipo === "llamada" ? callText(e.llamada) : e.tipo === "sent" ? "" : english(e.donde);
+      const ic = { sent: "send", abierta: "eye", conversacion: "chat", llamada: "phone" }[e.tipo] || "pulse";
+      return el("li", { class: `${e.tipo}${e.prueba ? " test" : ""}` },
+        el("span", { class: "ic" }, icon(ic)),
+        el("div", { class: "body" }, el("div", { class: "what" }, what, e.prueba ? el("span", { class: "tag", text: "test" }) : null), sub ? el("div", { class: "sub", text: sub }) : null),
+        el("span", { class: "t", text: e.t ? when(e.t) : "" }),
+        isOpen ? chatOf(e.id) : null);
+    });
+    if (x.creado) rows.push(el("li", { class: "created" }, el("span", { class: "ic" }, icon("star")),
+      el("div", { class: "body" }, el("div", { class: "what", text: "Demo created" })), el("span", { class: "t", text: short(createdT(x), true) })));
+    tl.replaceChildren(...(rows.length ? rows : [el("li", { class: "none", text: "Nothing yet." })]));
+    const ids = all.filter((e) => e.id && (S.tests || !e.prueba)).map((e) => e.id);
+    if (convsState !== "loading" && ids.some((id) => !asked.has(id))) { asked = new Set(ids); loadConvs(); }
+  }
+  const activity = el("section", { class: "sec" }, el("div", { class: "sec__h" }, el("h2", { text: "Activity" }), testsInfo, testsToggle), tl);
+
+  // the note
+  const nota = el("textarea", { value: d.nota || "", rows: 3, placeholder: "What they said, when to call back…", "aria-label": "Note" });
+  const notaSaved = el("span", { class: "saved", "aria-live": "polite" });
+  let notaTimer = null;
+  const saveNota = () => { clearTimeout(notaTimer); notaTimer = null; if (nota.value !== (cur().nota || "")) guardar(slug, { nota: nota.value }).then(() => flash(notaSaved), fail); };
+  nota.addEventListener("input", () => { clearTimeout(notaTimer); notaTimer = setTimeout(saveNota, 1000); });
+  nota.addEventListener("change", saveNota);
+  const noteSec = el("section", { class: "sec" }, el("div", { class: "sec__h" }, el("h2", { text: "Note" }), notaSaved), nota);
 
   // Sofía's data
   const f = {
-    nombre: el("input", { type: "text", value: d.nombre || "" }),
-    ciudad: el("input", { type: "text", value: d.ciudad || "" }),
-    avatar: el("input", { type: "url", value: d.avatar || "", placeholder: "https://…/logo.png" }),
-    info: el("textarea", { class: "info", value: d.info || "" }),
-    nota: el("textarea", { value: d.nota || "", placeholder: "Ce ți-a zis la telefon, când revii…", style: "min-height:70px" }),
+    nombre: el("input", { class: "input", type: "text", value: d.nombre || "" }),
+    ciudad: el("input", { class: "input", type: "text", value: d.ciudad || "" }),
+    avatar: el("input", { class: "input", type: "url", value: d.avatar || "", placeholder: "https://…/logo.png" }),
+    info: el("textarea", { class: "info mono", value: d.info || "", spellcheck: false }),
   };
-  const hours = Object.fromEntries(DAYS.map((day) => [day, el("input", { type: "text", value: (d.horario?.[day] || []).map((r) => r.join("-")).join(", "), placeholder: "închis" })]));
-  const editStatus = el("span", { class: "muted edit-status", style: "font-size:13px" });
-  const saveEdit = async () => {
-    editStatus.textContent = "Se salvează…";
-    const ok = await save({ nombre: f.nombre.value, ciudad: f.ciudad.value, avatar: f.avatar.value, info: f.info.value, horario: Object.fromEntries(DAYS.map((day) => [day, hours[day].value])) });
-    editStatus.textContent = "";
-    if (ok) {
-      const fresh = card(d);
-      box.replaceWith(fresh);
-      fresh.querySelector("details.edit-det").open = true;
-      fresh.querySelector(".edit-status").textContent = "Salvat. Sofía răspunde de acum cu datele noi.";
-    }
-  };
-  const redo = async (btn) => {
-    if (!confirm(`Refac demo-ul pentru ${d.nombre} de pe site? Datele și mesajul se înlocuiesc (WhatsApp-ul dat de tine și nota rămân).`)) return;
-    btn.disabled = true; btn.textContent = "Se reface… (20–40 s)";
+  const hours = Object.fromEntries(DAYS.map((day) => [day, el("input", { class: "input", type: "text", value: (d.horario?.[day] || []).map((r) => r.join("-")).join(", "), placeholder: "Closed", "aria-label": DAY_EN[day] })]));
+  const dataSaved = el("span", { class: "saved", "aria-live": "polite" });
+  const saveBtn = el("button", { class: "btn primary", type: "button", disabled: true, text: "Save" });
+  const form = el("div", { class: "card" },
+    d.poco_texto ? el("p", { class: "warn", text: "The site has little text: check this data." }) : null,
+    d.faltan?.length ? el("p", { class: "warn", text: `Not on site: ${d.faltan.join(", ")}` }) : null,
+    el("div", { class: "two" }, el("label", { class: "f" }, el("span", { text: "Name" }), f.nombre), el("label", { class: "f" }, el("span", { text: "City" }), f.ciudad)),
+    el("label", { class: "f" }, el("span", { text: "Logo URL" }), f.avatar),
+    el("div", { class: "f", style: "display:grid;gap:8px" }, el("span", { class: "lbl", text: "Hours" }),
+      el("div", { class: "hours" }, ...DAYS.map((day) => el("label", {}, DAY_EN[day], hours[day]))),
+      el("p", { class: "hint", text: d.horario ? "e.g. 09:00-14:00, 16:00-20:00. Keep the Horario line in Info the same." : "Not on site: the demo's diary uses Mon–Fri 09:00-14:00, 16:00-20:00." })),
+    el("label", { class: "f" }, el("span", { text: "Info" }), f.info),
+    el("div", { class: "row" }, saveBtn, dataSaved));
+  form.addEventListener("input", () => { saveBtn.disabled = false; });
+  saveBtn.addEventListener("click", async () => {
+    saveBtn.disabled = true;
     try {
-      const j = await api("crear", { url: d.web, rehacer: true });
-      Object.assign(j.demo, { eventos: d.eventos });
-      replaceDemo(j.demo);
-      renderDemos();
-      focusDemo(j.demo.slug);
-      toast("Demo refăcut");
-    } catch (e) { alert(e.message); btn.disabled = false; btn.textContent = "Refă de pe site"; }
-  };
-  const del = async () => {
-    if (!confirm(`Ștergi demo-ul ${d.nombre}? Linkul nu va mai merge.`)) return;
+      await guardar(slug, { nombre: f.nombre.value, ciudad: f.ciudad.value, avatar: f.avatar.value, info: f.info.value, horario: Object.fromEntries(DAYS.map((day) => [day, hours[day].value])) });
+      rebuild("Saved");
+    } catch (e) { saveBtn.disabled = false; toast(e.message); }
+  });
+  const data = el("details", { class: "data", open: S.dataOpen, ontoggle: (e) => { S.dataOpen = e.target.open; } },
+    el("summary", {}, el("h2", { text: "Sofía's data" }), icon("down")), form);
+
+  // remake, delete
+  async function remake(btn) {
+    const x = cur();
+    if (!confirm(`Remake ${x.nombre} from its website?\n\nData and message are replaced. Number, note and sends stay.`)) return;
+    const t0 = Date.now();
+    btn.disabled = true;
+    const label = btn.lastChild;
+    const tick = () => { label.textContent = `Remaking… ${Math.round((Date.now() - t0) / 1000)} s`; };
+    tick();
+    const iv = setInterval(tick, 1000);
     try {
-      await api("borrar", { slug: d.slug });
-      S.demos = S.demos.filter((x) => x.slug !== d.slug);
-      render();
-      toast("Demo șters");
-    } catch (e) { alert(e.message); }
-  };
-  const nota = el("label", { class: "f" }, el("span", { text: "Notă (doar pentru tine)" }), f.nota);
-  f.nota.addEventListener("change", () => save({ nota: f.nota.value }));
-  box.append(el("details", { class: "edit-det" }, el("summary", { text: "Datele pentru Sofía, nota, ștergere" }),
-    el("div", { class: "edit" },
-      nota,
-      el("div", { class: "two" },
-        el("label", { class: "f" }, el("span", { text: "Numele clinicii (în chat)" }), f.nombre),
-        el("label", { class: "f" }, el("span", { text: "Orașul" }), f.ciudad)),
-      el("label", { class: "f" }, el("span", { text: "Logo (link https către o imagine pătrată)" }), f.avatar),
-      el("div", { class: "f" }, el("span", { style: "font-size:13px;color:var(--muted);font-weight:550", text: "Programul agendei din demo (ex. 09:00-14:00, 16:00-20:00; gol = închis)" }),
-        el("div", { class: "hours" }, ...DAYS.map((day) => el("label", { class: "f" }, el("span", { text: DAY_RO[day] }), hours[day])))),
-      el("p", { class: "muted", style: "font-size:12px;margin:0", text: d.horario
-        ? "Agenda oferă ore doar în programul ăsta. Dacă îl schimbi, schimbă și rândul „Horario” de mai jos, ca Sofía să spună același lucru."
-        : "Site-ul nu spune programul: agenda demo-ului folosește luni–vineri 9:00–14:00 și 16:00–20:00." }),
-      el("label", { class: "f" }, el("span", { text: "Ce știe Sofía despre clinică (un rând pe temă, doar ce e adevărat)" }), f.info),
-      el("div", { class: "row" },
-        el("button", { class: "btn primary", type: "button", text: "Salvează", onclick: saveEdit }), editStatus,
-        el("span", { style: "margin-left:auto" }),
-        el("button", { class: "btn", type: "button", text: "Refă de pe site", onclick: (e) => redo(e.currentTarget) }),
-        el("button", { class: "btn danger", type: "button", text: "Șterge demo-ul", onclick: del })),
-      d.paginas?.length ? el("p", { class: "muted", style: "font-size:12px;margin:0", text: `Pagini citite: ${d.paginas.map(shortWeb).join(" · ")}${d.coste_usd != null ? ` · ${Number(d.coste_usd).toFixed(3)} $` : ""}${d.creado ? ` · ${d.creado}` : ""}` }) : null)));
-  return box;
+      const j = await api("crear", { url: x.web, rehacer: true });
+      replaceDemo({ ...j.demo, eventos: cur()?.eventos || [] });
+      renderList();
+      rebuild();
+      toast("Demo remade");
+    } catch (e) { toast(e.message); btn.disabled = false; label.textContent = "Remake from site"; }
+    finally { clearInterval(iv); }
+  }
+  async function del() {
+    const x = cur();
+    if (!confirm(`Delete the demo for ${x.nombre}? Its link stops working.`)) return;
+    try {
+      await api("borrar", { slug });
+      S.demos = S.demos.filter((y) => y.slug !== slug);
+      toast("Demo deleted");
+      go("#/");
+    } catch (e) { toast(e.message); }
+  }
+  const meta = [d.creado && `Created ${dm(createdT(d))}`, d.paginas?.length && plural(d.paginas.length, "page read", "pages read"), d.coste_usd != null && `$${Number(d.coste_usd).toFixed(3)}`].filter(Boolean).join(" · ");
+  const foot = el("footer", { class: "foot" },
+    el("span", { class: "muted", title: (d.paginas || []).map(shortWeb).join("\n"), text: meta }),
+    el("button", { class: "btn", type: "button", onclick: (e) => remake(e.currentTarget) }, icon("refresh"), el("span", { text: "Remake from site" })),
+    el("button", { class: "btn danger", type: "button", text: "Delete", onclick: del }));
+
+  const root = el("div", { class: "pane__in" }, ...banners(), head,
+    el("section", { class: "sec" }, el("div", { class: "sec__h" }, el("h2", { text: "Send" })), sendCard),
+    activity, noteSec, data, foot);
+
+  /** the parts that change with new data: the status, what was sent, what happened (fresh conversations too) */
+  function update(fresh) {
+    const x = cur();
+    if (!x) return;
+    if (fresh && asked.size && convsState !== "loading") loadConvs();
+    const st = status(x);
+    pill.className = `st pill ${st.k}`;
+    pill.textContent = st.text;
+    renderRecord();
+    renderTimeline();
+    // the source of the number, unless it is being typed
+    if (document.activeElement !== wa) showSrc();
+  }
+  /** the whole clinic again (after its data changed), where it was */
+  function rebuild(savedText) {
+    S.paneKey = "";
+    renderPane(true);
+    if (savedText && S.pane) S.pane.flashData(savedText);
+  }
+  updateSend();
+  showSrc();
+  return { el: root, update, flashData: (t) => flash(dataSaved, t) };
 }
 
-function conversation(c) {
-  const users = c.mensajes.filter((m) => m.role === "user").length;
-  return el("div", { class: "conv" },
-    el("div", { class: "meta" },
-      el("span", { text: when(c.inicio) }),
-      c.donde ? el("span", { text: c.donde }) : null,
-      el("span", { text: `${users} ${users === 1 ? "mesaj" : "mesaje"} de la vizitator` }),
-      c.prueba ? el("span", { class: "tag", text: "test (tu)" }) : null,
-      c.llamada ? el("span", { class: "call", text: `📞 Apel rezervat: ${callText(c.llamada)}` }) : null),
-    el("div", { class: "msgs" }, ...c.mensajes.filter((m) => m.text || m.note).map((m) => el("div", { class: `bubble ${m.role}` }, m.text || "",
-      m.note ? el("span", { class: "tools", text: `⚙ ${m.note.split("\n").map((l) => l.split("(")[0]).join(", ")}` }) : null))));
-}
+/* ------------------------------------------------------------ a new demo */
+
+const NEW = (() => {
+  const url = el("input", { class: "input", type: "text", inputMode: "url", placeholder: "clinica-ejemplo.es", autocomplete: "off", required: true, spellcheck: false });
+  const wa = el("input", { class: "input", type: "tel", placeholder: "612 345 678", autocomplete: "off" });
+  const btn = el("button", { class: "btn primary", type: "submit", text: "Create demo" });
+  const msg = el("span");
+  const bar = el("i");
+  const progress = el("div", { class: "progress", "aria-live": "polite", hidden: true }, msg, el("div", { class: "bar" }, bar));
+  const form = el("form", { class: "card" },
+    el("label", { class: "f" }, el("span", { text: "Website" }), url),
+    el("label", { class: "f" }, el("span", { text: "WhatsApp (if not on the site)" }), wa),
+    el("div", { class: "row" }, btn),
+    progress);
+  const root = el("div", { class: "pane__in new" }, el("header", { class: "head" }, el("div", { class: "head__txt" }, el("h1", { text: "New demo" }))), form);
+
+  async function make(rehacer) {
+    const started = Date.now();
+    btn.disabled = true;
+    progress.hidden = false;
+    progress.className = "progress";
+    const tick = () => {
+      const s = Math.round((Date.now() - started) / 1000);
+      msg.textContent = `Reading the site… ${s} s (usually 20–40 s)`;
+      bar.style.width = `${Math.min(95, (s / 40) * 100)}%`;
+    };
+    tick();
+    const iv = setInterval(tick, 1000);
+    try {
+      const j = await api("crear", { url: url.value.trim(), whatsapp: wa.value.trim(), rehacer });
+      replaceDemo({ ...j.demo, eventos: find(j.demo.slug)?.eventos || [] });
+      url.value = ""; wa.value = "";
+      progress.hidden = true;
+      renderList();
+      if (S.route.view === "new") { S.paneKey = ""; go(`#/c/${encodeURIComponent(j.demo.slug)}`); toast("Demo ready"); }
+      else toast(`Demo ready: ${j.demo.nombre}`);
+    } catch (x) {
+      progress.className = "progress err";
+      bar.style.width = "0";
+      if (x.status === 409 && x.data?.slug) {
+        msg.replaceChildren(x.message + " ",
+          el("a", { class: "linkbtn", href: `#/c/${encodeURIComponent(x.data.slug)}`, text: "Open it" }), " · ",
+          el("button", { class: "linkbtn", type: "button", text: "Remake from site", onclick: () => make(true) }));
+      } else msg.textContent = x.message;
+    } finally {
+      clearInterval(iv);
+      btn.disabled = false;
+    }
+  }
+  form.addEventListener("submit", (e) => { e.preventDefault(); if (!btn.disabled) make(false); });
+  return { el: root, url };
+})();
 
 /* ------------------------------------------------------------ the page */
 
+$("#new-link").append(icon("plus"), "New demo");
+$(".search").prepend(icon("search"));
+$("#refresh").append(icon("refresh"));
+$("#back").append(icon("back"), "Demos");
+$("#back").addEventListener("click", (e) => { if (S.backable) { e.preventDefault(); history.back(); } });
 $("#login-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const err = $("#login-error");
@@ -537,49 +970,22 @@ $("#login-form").addEventListener("submit", async (e) => {
     await boot();
   } catch (x) { err.textContent = x.message; err.hidden = false; }
 });
-
 $("#logout").addEventListener("click", async () => { await api("logout").catch(() => {}); showLogin(); });
-$("#refresh").addEventListener("click", () => load().then(() => toast("Actualizat")).catch((e) => alert(e.message)));
-$("#show-tests").addEventListener("change", (e) => { S.tests = e.target.checked; renderActivity(); });
-$("#q").addEventListener("input", (e) => { S.q = e.target.value; renderDemos(); });
-function syncFilters() { for (const b of document.querySelectorAll("#filters button")) b.setAttribute("aria-pressed", String(b.dataset.f === S.filter)); }
-$("#filters").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; S.filter = b.dataset.f; syncFilters(); renderDemos(); });
-
-$("#new-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const btn = $("#new-btn"), status = $("#new-status");
-  const url = $("#new-url").value.trim(), whatsapp = $("#new-wa").value.trim();
-  const started = Date.now();
-  btn.disabled = true;
-  status.hidden = false;
-  status.className = "status";
-  const tick = () => { status.textContent = `Citesc site-ul și pregătesc demo-ul… ${Math.round((Date.now() - started) / 1000)} s (de obicei 20–40 s)`; };
-  tick();
-  const iv = setInterval(tick, 1000);
-  const make = async (rehacer) => {
-    const j = await api("crear", { url, whatsapp, rehacer });
-    replaceDemo({ ...j.demo, eventos: S.demos.find((x) => x.slug === j.demo.slug)?.eventos || [] });
-    renderDemos();
-    focusDemo(j.demo.slug);
-    $("#new-url").value = ""; $("#new-wa").value = "";
-    status.textContent = `Gata: ${j.demo.nombre}. Verifică datele, testează-l, apoi copiază linkul sau trimite mesajul.`;
-  };
-  try {
-    await make(false);
-  } catch (x) {
-    if (x.status === 409 && x.data?.slug) {
-      status.replaceChildren(x.message + " ",
-        el("button", { class: "btn small", type: "button", text: "Arată-l", onclick: () => focusDemo(x.data.slug) }), " ",
-        el("button", { class: "btn small", type: "button", text: "Refă-l de pe site", onclick: async (ev) => { ev.currentTarget.disabled = true; status.textContent = "Se reface… (20–40 s)"; try { await make(true); } catch (y) { status.className = "status err"; status.textContent = y.message; } } }));
-    } else {
-      status.className = "status err";
-      status.textContent = x.message;
-    }
-  } finally {
-    clearInterval(iv);
-    btn.disabled = false;
+$("#refresh").addEventListener("click", () => refresh(false));
+$("#q").addEventListener("input", (e) => { S.q = e.target.value; renderList(); });
+$("#chips").addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (!b) return; S.filter = b.dataset.f; renderList(); });
+window.addEventListener("hashchange", route);
+wide.addEventListener("change", () => renderList());
+document.addEventListener("keydown", (e) => {
+  if (e.key === "/" && !e.metaKey && !e.ctrlKey && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName) && !$("#app").hidden) {
+    e.preventDefault();
+    if (!wide.matches) go("#/");
+    $("#q").focus();
   }
 });
+// openings come in while the page is open: every minute, and on coming back to it
+setInterval(() => { if (!document.hidden && !$("#app").hidden) refresh(true); }, 60_000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("#app").hidden && Date.now() - S.loadedAt > 20_000) refresh(true); });
 
 boot();
 </script>
