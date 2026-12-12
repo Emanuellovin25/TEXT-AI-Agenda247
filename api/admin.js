@@ -6,6 +6,8 @@
 //   estado → { admin, store, claude }                                       lista → { demos, actividad }
 //   crear { url, whatsapp?, slug?, rehacer? } → { demo }   (15–40 s: reads the site, then Claude)
 //   guardar { slug, cambios: { nombre, ciudad, avatar, info, horario, whatsapp, mensaje, enviado, enviado_a, nota } } → { demo }
+//     mensaje: the demo's message is the short one made from its data (messageFor in _create-demo.js), made again
+//     when they change. A text of your own is kept instead (mensaje_propio); "" goes back to the short one.
 //     enviado: true records a send now, to enviado_a (the number, else the demo's whatsapp); false takes the last one
 //     back. The demo keeps envios [{ t, a }] (newest first), and enviado (ms) and enviado_a (digits) of the last.
 //   borrar { slug }                                                         conversaciones { slug } → { conversaciones }
@@ -18,7 +20,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const store = require("./_store");
 const session = require("./_session");
-const { createDemo, host, linkFor, phoneDigits, SOURCE, isGiven } = require("./_create-demo");
+const { createDemo, messageFor, host, linkFor, phoneDigits, SOURCE, isGiven } = require("./_create-demo");
 const { SLUG, FILE_DEMOS } = require("./_demos");
 
 const DAYS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
@@ -81,6 +83,12 @@ async function getDemo(slug) {
   return { ...(localList()[slug] || {}), ...FILE_DEMOS[slug], slug, enlace: linkFor(slug), origen: "fichero" };
 }
 
+/** A demo as the page gets it: its message is yours if you wrote one, else the short one from its data. */
+function withMessage(d) {
+  const own = Boolean(d.mensaje_propio && d.mensaje);
+  return { ...d, mensaje: own ? d.mensaje : messageFor(d), mensaje_propio: own };
+}
+
 async function putDemo(d) {
   const { origen, slug, ...rest } = d;
   await store.one("HSET", "demos", slug, JSON.stringify({ ...rest, actualizado: Date.now() }));
@@ -127,7 +135,7 @@ async function lista(res) {
     const ev = (events[i] || []).map(store.json).filter(Boolean);
     for (const e of ev) actividad.push({ ...e, slug, nombre: demos[slug].nombre });
     const { info, horario, ...d } = demos[slug];
-    return { ...d, info, horario, eventos: ev };
+    return withMessage({ ...d, info, horario, eventos: ev });
   });
   rows.sort((a, b) => String(b.creado || "").localeCompare(String(a.creado || "")) || String(a.nombre).localeCompare(String(b.nombre)));
   actividad.sort((a, b) => b.t - a.t);
@@ -167,9 +175,10 @@ async function crear(res, body) {
     Object.assign(d, { enviado: sameSite.enviado || null, enviado_a: sameSite.enviado_a || "", nota: sameSite.nota || "" });
     if (Array.isArray(sameSite.envios)) d.envios = sameSite.envios;
   }
+  Object.assign(d, { mensaje: "", mensaje_propio: false }); // the short one, from the new data
   await putDemo(d);
   console.log("[admin] demo", JSON.stringify({ slug: d.slug, nombre: d.nombre, paginas: d.paginas.length, usd: d.coste_usd }));
-  return send(res, 200, { ok: true, demo: { ...d, eventos: [] } });
+  return send(res, 200, { ok: true, demo: withMessage({ ...d, eventos: [] }) });
 }
 
 async function guardar(res, body) {
@@ -186,7 +195,12 @@ async function guardar(res, body) {
     d.horario = Object.values(h).some((v) => v.length) ? h : null;
   }
   if ("whatsapp" in c) { d.whatsapp = text(c.whatsapp, 30).replace(/[^\d+ ]/g, ""); d.whatsapp_fuente = d.whatsapp ? SOURCE.given : ""; }
-  if ("mensaje" in c) d.mensaje = text(c.mensaje, 3000);
+  if ("mensaje" in c) {
+    // the short one as it is (or nothing) stays the short one, made again when the data changes
+    const v = text(c.mensaje, 3000);
+    const own = Boolean(v) && v !== messageFor(d);
+    Object.assign(d, { mensaje: own ? v : "", mensaje_propio: own });
+  }
   if ("enviado" in c) {
     // demos sent before envios existed have only enviado
     let envios = Array.isArray(d.envios) ? d.envios : d.enviado ? [{ t: d.enviado, a: d.enviado_a || "" }] : [];
@@ -201,7 +215,7 @@ async function guardar(res, body) {
   if ("nota" in c) d.nota = text(c.nota, 2000);
   await putDemo(d);
   const ev = store.ready ? (await store.one("LRANGE", `ev:${slug}`, 0, EVENTS_PER_DEMO - 1)).map(store.json).filter(Boolean) : [];
-  return send(res, 200, { ok: true, demo: { ...d, origen: undefined, eventos: ev } });
+  return send(res, 200, { ok: true, demo: withMessage({ ...d, origen: undefined, eventos: ev }) });
 }
 
 async function borrar(res, body) {

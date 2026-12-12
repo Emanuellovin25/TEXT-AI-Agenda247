@@ -149,7 +149,7 @@
   .warow .input { width: 200px; }
   .warow .src { font-size: 12.5px; color: var(--muted); }
   .warow .src.none { color: var(--amber); font-weight: 550; }
-  .msg { min-height: 200px; }
+  .msg { min-height: 200px; field-sizing: content; } /* as tall as the message, where the browser can */
   .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .actions .saved { margin-left: auto; }
   .record { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 12px; border-radius: 10px; background: var(--side); color: var(--muted); font-size: 13.5px; }
@@ -687,6 +687,7 @@ function clinicPane(slug) {
   const wa = el("input", { class: "input", type: "tel", value: pretty(d.whatsapp), placeholder: "612 345 678", "aria-label": "WhatsApp number", autocomplete: "off" });
   const src = el("span", { class: "src" });
   const msg = el("textarea", { class: "msg", value: d.mensaje || "", "aria-label": "Message", spellcheck: false });
+  const msgFrom = el("p", { class: "hint" }); // the short message made from the clinic's data, or your own text
   const saved = el("span", { class: "saved", "aria-live": "polite" });
   const sendBtn = el("a", { class: "btn wa", target: "_blank", rel: "noopener" }, icon("send"), "Send on WhatsApp");
   const markBtn = el("button", { class: "btn", type: "button" }, icon("check"), "Mark sent");
@@ -709,8 +710,25 @@ function clinicPane(slug) {
   msg.addEventListener("input", () => {
     updateSend();
     clearTimeout(msgTimer);
-    msgTimer = setTimeout(() => { msgTimer = null; guardar(slug, { mensaje: msg.value }).then(() => flash(saved), fail); }, 800);
+    msgTimer = setTimeout(() => { msgTimer = null; guardar(slug, { mensaje: msg.value }).then(() => { showFrom(); flash(saved); }, fail); }, 800);
   });
+  msg.addEventListener("blur", () => { if (!msg.value.trim()) rewrite(); }); // emptied: the short one again
+  function showFrom() {
+    const own = Boolean(cur()?.mensaje_propio);
+    msgFrom.replaceChildren(...[own ? "Your text · " : "Made from the clinic's data",
+      own ? el("button", { class: "linkbtn", type: "button", text: "Rewrite from their data", onclick: rewrite }) : null].filter(Boolean));
+  }
+  async function rewrite() {
+    clearTimeout(msgTimer);
+    msgTimer = null;
+    try {
+      const x = await guardar(slug, { mensaje: "" });
+      msg.value = x.mensaje;
+      updateSend();
+      showFrom();
+      flash(saved);
+    } catch (e) { toast(e.message); }
+  }
   async function markSent() {
     clearTimeout(msgTimer);
     const c = { enviado: true, enviado_a: digits(wa.value), mensaje: msg.value };
@@ -737,7 +755,7 @@ function clinicPane(slug) {
   const sendCard = el("section", { class: "card", "aria-label": "Send" },
     linkRow, el("hr"),
     el("div", { class: "warow" }, el("span", { class: "lbl", text: "WhatsApp" }), wa, src),
-    msg,
+    msg, msgFrom,
     el("div", { class: "actions" }, sendBtn,
       el("button", { class: "btn", type: "button", onclick: () => copy(msg.value, "Message copied") }, icon("copy"), "Copy message"),
       markBtn, saved),
@@ -898,6 +916,7 @@ function clinicPane(slug) {
   }
   updateSend();
   showSrc();
+  showFrom();
   return { el: root, update, flashData: (t) => flash(dataSaved, t) };
 }
 
