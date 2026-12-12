@@ -509,7 +509,12 @@
   .mx-text__more { display: grid; justify-items: start; gap: var(--s-4); margin-top: var(--s-5); }
   .mx-text__more .t-lead { color: var(--ink); }
   .mx-vs { display: grid; gap: 8px; align-self: stretch; margin: auto 0 0; padding: var(--s-5) 0 0; list-style: none; }
-  .mx-vs li { padding: 12px 14px; border-radius: 12px; font-size: 15px; line-height: 1.45; }
+  .mx-vs li { display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: 10px; align-items: start; padding: 12px 14px; border-radius: 12px; font-size: 15px; line-height: 1.45; }
+  /* the mark in front of each line, in the line's own colour: a cross for the patient lost, a tick for the one kept */
+  .mx-vs li::before { content: ""; width: 20px; height: 20px; margin-top: 1.5px; background: currentColor;
+    -webkit-mask: var(--mx-mark) center / 20px no-repeat; mask: var(--mx-mark) center / 20px no-repeat; }
+  .mx-vs .is-lost { --mx-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cmask id='m'%3E%3Crect width='20' height='20' fill='white'/%3E%3Cpath d='M7 7l6 6M13 7l-6 6' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/mask%3E%3Ccircle cx='10' cy='10' r='10' mask='url(%23m)'/%3E%3C/svg%3E"); }
+  .mx-vs .is-won { --mx-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cmask id='m'%3E%3Crect width='20' height='20' fill='white'/%3E%3Cpath d='M6 10.2l2.6 2.6L14 7.4' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/mask%3E%3Ccircle cx='10' cy='10' r='10' mask='url(%23m)'/%3E%3C/svg%3E"); }
   .mx-vs p { margin: 0; color: inherit; font: inherit; }
   .mx-vs b { font-weight: 600; }
   .mx-vs .is-lost { background: #fbeeec; color: #8f2f22; }
