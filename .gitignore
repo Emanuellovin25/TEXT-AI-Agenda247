@@ -13,3 +13,8 @@ video/out/
 # Keys (local preview reads .env.local)
 .env*
 !.env.example
+
+# /admin on this Mac: its store when there is no Redis (api/_store.js)
+.data/
+# The list of personalised demos to send (npm run demo): contacts and messages, never on GitHub
+demos/

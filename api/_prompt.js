@@ -188,14 +188,16 @@ Esta demo está preparada para ${d.nombre}: la "Información de la clínica" sal
 - En el "Final de la demo" ya sabes el nombre de su clínica: no le preguntes "¿Cómo se llama su clínica?" y usa "${d.nombre}" en reservar_llamada. Si te dice que es de otra clínica, usa la que diga.`;
 
 const cache = new Map();
-/** Sofía's prompt for a clinic of api/_demos.json ({ slug, nombre, ciudad, info }), or for Dental Sonrisa. */
+/** Sofía's prompt for a personalised demo ({ slug, nombre, ciudad, info }, api/_demos.js), or for Dental Sonrisa.
+ *  Cached by its data too: a demo changed in /admin gets its new prompt at once. */
 function promptFor(demo) {
   if (!demo) return PROMPT;
-  if (!cache.has(demo.slug)) {
+  const key = JSON.stringify([demo.slug, demo.nombre, demo.ciudad, demo.info]);
+  if (!cache.has(key)) {
     if (cache.size > 500) cache.clear();
-    cache.set(demo.slug, render({ nombre: demo.nombre, ciudad: demo.ciudad, info: demo.info, demo: demoNote(demo) }));
+    cache.set(key, render({ nombre: demo.nombre, ciudad: demo.ciudad, info: demo.info, demo: demoNote(demo) }));
   }
-  return cache.get(demo.slug);
+  return cache.get(key);
 }
 
 module.exports = { PROMPT, promptFor };

@@ -17,12 +17,16 @@
 //
 // A personalised demo (/demo?c=<slug>, the clinics of _demos.json): the page asks GET /api/chat?c=<slug> → { ok, nombre,
 // avatar } for the chat's header, then sends `c` with every message, and Sofía answers as that clinic, with its data
-// and its opening hours. Each opening and each conversation is in the function's log with the clinic ("[demo]").
+// and its opening hours. Each opening and each conversation is in the function's log with the clinic ("[demo]"),
+// and in /admin (api/_activity.js): when it was opened, the conversation, the call booked. Opened by the admin
+// (logged in to /admin), it is marked as a test.
 
 const crypto = require("node:crypto");
 const { Anthropic } = require("@anthropic-ai/sdk");
 const { promptFor } = require("./_prompt");
 const { demoFor } = require("./_demos");
+const activity = require("./_activity");
+const { isAdmin } = require("./_session");
 const { TOOLS, runTool, madridContext } = require("./_tools");
 
 const MODEL = "claude-haiku-5-5";
@@ -190,9 +194,11 @@ module.exports = async function handler(req, res) {
   if (req.method === "GET") {
     // a personalised demo opening: the clinic's name and picture for the chat's header
     const slug = new URL(req.url || "", "http://x").searchParams.get("c");
-    const demo = demoFor(slug);
+    const demo = await demoFor(slug);
     if (!demo) return send(res, 404, { error: "demo" });
-    console.log("[demo] abierta", JSON.stringify({ demo: demo.slug, clinica: demo.nombre }));
+    const prueba = isAdmin(req);
+    console.log("[demo] abierta", JSON.stringify({ demo: demo.slug, clinica: demo.nombre, ...(prueba ? { prueba } : {}) }));
+    await activity.opened(req, demo.slug, prueba);
     return send(res, 200, { ok: true, nombre: demo.nombre, avatar: demo.avatar });
   }
   if (req.method !== "POST") return send(res, 405, { error: "POST" });
@@ -216,7 +222,7 @@ module.exports = async function handler(req, res) {
   }
   const msgs = asSeen(c.msgs);
   const opened = opensWithIntro(msgs);
-  const demo = body.c ? demoFor(body.c) : null; // a personalised demo: Sofía is that clinic's receptionist
+  const demo = body.c ? await demoFor(body.c) : null; // a personalised demo: Sofía is that clinic's receptionist
 
   const started = Date.now();
   const messages = [
@@ -296,5 +302,6 @@ module.exports = async function handler(req, res) {
   const note = notes.join("\n").slice(0, MAX_NOTE_CHARS);
   const history = [...msgs, note ? { role: "assistant", text, note } : { role: "assistant", text }];
   console.log("[chat]", JSON.stringify({ id: id.slice(0, 8), ...(demo ? { demo: demo.slug } : {}), turn: history.filter((m) => m.role === "user").length, ms: Date.now() - started, effort: EFFORT, ...usage, tools: notes.map((n) => n.split("(")[0]), refused }));
+  if (demo) await activity.saveConversation(req, { id, slug: demo.slug, history, prueba: isAdmin(req) });
   return send(res, 200, { ok: true, text, ...(note ? { note } : {}), sig: sign(id, history), cta, hist: history });
 };

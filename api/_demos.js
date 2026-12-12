@@ -1,5 +1,10 @@
 // The personalised demos: /demo?c=<slug> opens the WhatsApp demo with a real clinic's name, and Sofía answers with
-// that clinic's data, taken from its own website. scripts/demo-clinica.cjs writes each clinic into _demos.json:
+// that clinic's data, taken from its own website. A demo lives in one of two places:
+// - the store (api/_store.js), where /admin writes the demos made in the browser, and the changes made there to any demo;
+// - _demos.json, where npm run demo (scripts/demo-clinica.cjs) writes them, published with the site.
+// The store comes first; a demo deleted in /admin is kept there as { borrado: true }, so the file can't bring it back.
+//
+// Each clinic, in both places:
 //
 //   "<slug>": {
 //     nombre, ciudad, web, avatar,          the name and city Sofía uses, its site, the picture in the chat's header ("" = ours)
@@ -11,6 +16,7 @@
 // The diary of the demo (consultar_agenda) opens at the clinic's hours, so Sofía never offers a slot when it is closed.
 
 const DEMOS = require("./_demos.json");
+const store = require("./_store");
 
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,58}[a-z0-9])?$/;
 const DAYS = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"];
@@ -38,24 +44,39 @@ function hoursOf(horario) {
   return hours.some(Boolean) ? hours : USUAL;
 }
 
+/** A demo as Sofía uses it, or null: { slug, nombre, ciudad, avatar, info, hours }. */
+function shape(slug, d) {
+  if (!d || d.borrado || !d.nombre || !d.info) return null;
+  return {
+    slug,
+    nombre: String(d.nombre),
+    ciudad: String(d.ciudad || ""),
+    avatar: /^https:\/\//.test(d.avatar || "") ? d.avatar : "",
+    info: String(d.info),
+    hours: hoursOf(d.horario),
+  };
+}
+
 const cache = new Map();
-/** The clinic of a personalised demo, or null: { slug, nombre, ciudad, avatar, info, hours }. */
-function demoFor(slug) {
-  slug = String(slug || "").trim().toLowerCase();
-  if (!SLUG.test(slug) || !Object.prototype.hasOwnProperty.call(DEMOS, slug)) return null;
-  if (!cache.has(slug)) {
-    const d = DEMOS[slug];
-    if (!d || !d.nombre || !d.info) return null;
-    cache.set(slug, {
-      slug,
-      nombre: String(d.nombre),
-      ciudad: String(d.ciudad || ""),
-      avatar: /^https:\/\//.test(d.avatar || "") ? d.avatar : "",
-      info: String(d.info),
-      hours: hoursOf(d.horario),
-    });
-  }
+function fromFile(slug) {
+  if (!Object.prototype.hasOwnProperty.call(DEMOS, slug)) return null;
+  if (!cache.has(slug)) cache.set(slug, shape(slug, DEMOS[slug]));
   return cache.get(slug);
 }
 
-module.exports = { demoFor, hoursOf };
+/** The clinic of a personalised demo, or null. Asks the store first (a short wait at most), then _demos.json. */
+async function demoFor(slug) {
+  slug = String(slug || "").trim().toLowerCase();
+  if (!SLUG.test(slug)) return null;
+  if (store.ready) {
+    try {
+      const d = store.json(await store.one("HGET", "demos", slug));
+      if (d) return shape(slug, d);
+    } catch (e) {
+      console.error("[demo] store:", e.message);
+    }
+  }
+  return fromFile(slug);
+}
+
+module.exports = { demoFor, hoursOf, SLUG, FILE_DEMOS: DEMOS };

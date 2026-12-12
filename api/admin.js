@@ -1,0 +1,247 @@
+// /api/admin · the admin's demos (admin.html): make a clinic's demo from its website, correct it, copy its link
+// and its WhatsApp message, and see who opened it, the conversations and the calls booked.
+//
+// POST { action, … } (JSON, from the page itself):
+//   login { password } → sets the session cookie (api/_session.js)          logout
+//   estado → { admin, store, claude }                                       lista → { demos, actividad }
+//   crear { url, whatsapp?, slug?, rehacer? } → { demo }   (15–40 s: reads the site, then Claude)
+//   guardar { slug, cambios: { nombre, ciudad, avatar, info, horario, whatsapp, mensaje, enviado, nota } } → { demo }
+//   borrar { slug }                                                         conversaciones { slug } → { conversaciones }
+//
+// Everything but login and estado needs the session. Needs ADMIN_PASSWORD; the demos are kept in the store
+// (api/_store.js: Upstash Redis on Vercel, a file on this Mac). The demos of api/_demos.json (npm run demo) are
+// listed too; changed here, they are copied to the store, which comes first from then on.
+
+const fs = require("node:fs");
+const path = require("node:path");
+const store = require("./_store");
+const session = require("./_session");
+const { createDemo, host, linkFor } = require("./_create-demo");
+const { SLUG, FILE_DEMOS } = require("./_demos");
+
+const DAYS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
+const MAX_LOGIN_FAILS = 10; // per IP, in 15 minutes
+const EVENTS_PER_DEMO = 60;
+
+function send(res, status, obj, cookie) {
+  res.statusCode = status;
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("X-Robots-Tag", "noindex");
+  if (cookie) res.setHeader("Set-Cookie", cookie);
+  res.end(JSON.stringify(obj));
+}
+
+async function readBody(req) {
+  if (req.body && typeof req.body === "object") return req.body;
+  if (typeof req.body === "string") return JSON.parse(req.body || "{}");
+  let raw = "";
+  for await (const chunk of req) {
+    raw += chunk;
+    if (raw.length > 200_000) throw new Error("too large");
+  }
+  return JSON.parse(raw || "{}");
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const ipOf = (req) => String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].trim();
+const text = (v, max) => String(v ?? "").replace(/\r/g, "").trim().slice(0, max);
+
+/* ------------------------------------------------------------ the demos */
+
+// demos/clinicas.json (npm run demo): the message and the contacts of the file's demos, on this Mac only
+function localList() {
+  try { return JSON.parse(fs.readFileSync(path.join(__dirname, "..", "demos", "clinicas.json"), "utf8")); } catch { return {}; }
+}
+
+/** Every demo: the store's, then the file's not in the store. { slug: demo } */
+async function allDemos() {
+  const saved = store.ready ? store.pairs(await store.one("HGETALL", "demos")) : {};
+  const out = {};
+  for (const [slug, raw] of Object.entries(saved)) {
+    const d = store.json(raw);
+    if (d && !d.borrado) out[slug] = { ...d, slug };
+  }
+  const list = localList();
+  for (const [slug, d] of Object.entries(FILE_DEMOS)) {
+    if (slug in saved) continue; // changed or deleted in /admin
+    out[slug] = { ...(list[slug] || {}), ...d, slug, enlace: linkFor(slug), origen: "fichero" };
+  }
+  return out;
+}
+
+async function getDemo(slug) {
+  const saved = store.ready ? store.json(await store.one("HGET", "demos", slug)) : null;
+  if (saved) return saved.borrado ? null : { ...saved, slug };
+  if (!Object.prototype.hasOwnProperty.call(FILE_DEMOS, slug)) return null;
+  return { ...(localList()[slug] || {}), ...FILE_DEMOS[slug], slug, enlace: linkFor(slug), origen: "fichero" };
+}
+
+async function putDemo(d) {
+  const { origen, slug, ...rest } = d;
+  await store.one("HSET", "demos", slug, JSON.stringify({ ...rest, actualizado: Date.now() }));
+}
+
+/** "10:00-14:00, 16:00-20:00" → [["10:00", "14:00"], ["16:00", "20:00"]] (a day as the page writes it) */
+function rangesOf(s) {
+  const out = [];
+  for (const m of String(s || "").matchAll(/(\d{1,2})[:.h](\d{2})\s*[-–a]\s*(\d{1,2})[:.h](\d{2})/g)) {
+    const a = `${m[1].padStart(2, "0")}:${m[2]}`, b = `${m[3].padStart(2, "0")}:${m[4]}`;
+    if (+m[1] <= 24 && +m[3] <= 24 && +m[2] < 60 && +m[4] < 60 && a < b) out.push([a, b]);
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------ the actions */
+
+async function login(req, res, body) {
+  const ip = ipOf(req);
+  let fails = 0;
+  if (store.ready) {
+    try { fails = Number(await store.one("GET", `login:${ip}`)) || 0; } catch {}
+  }
+  if (fails >= MAX_LOGIN_FAILS) return send(res, 429, { error: "Prea multe încercări. Mai încearcă peste 15 minute." });
+  if (!session.passwordOk(String(body.password || ""))) {
+    if (store.ready) {
+      try { await store.run([["INCR", `login:${ip}`], ["EXPIRE", `login:${ip}`, 900]]); } catch {}
+    }
+    await sleep(800);
+    return send(res, 401, { error: "Parola nu e bună." });
+  }
+  if (store.ready) { try { await store.one("DEL", `login:${ip}`); } catch {} }
+  return send(res, 200, { ok: true }, session.loginCookie(req));
+}
+
+async function lista(res) {
+  const demos = await allDemos();
+  const slugs = Object.keys(demos);
+  const events = store.ready && slugs.length
+    ? await store.run(slugs.map((s) => ["LRANGE", `ev:${s}`, 0, EVENTS_PER_DEMO - 1]))
+    : slugs.map(() => []);
+  const actividad = [];
+  const rows = slugs.map((slug, i) => {
+    const ev = (events[i] || []).map(store.json).filter(Boolean);
+    for (const e of ev) actividad.push({ ...e, slug, nombre: demos[slug].nombre });
+    const { info, horario, ...d } = demos[slug];
+    return { ...d, info, horario, eventos: ev };
+  });
+  rows.sort((a, b) => String(b.creado || "").localeCompare(String(a.creado || "")) || String(a.nombre).localeCompare(String(b.nombre)));
+  actividad.sort((a, b) => b.t - a.t);
+  return send(res, 200, { ok: true, demos: rows, actividad: actividad.slice(0, 60) });
+}
+
+async function crear(res, body) {
+  if (!process.env.ANTHROPIC_API_KEY) return send(res, 503, { error: "Lipsește ANTHROPIC_API_KEY." });
+  let url = text(body.url, 500);
+  if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
+  try { url = new URL(url).href; } catch { return send(res, 400, { error: "Linkul nu e bun: scrie adresa site-ului clinicii." }); }
+  if (!host(url).includes(".")) return send(res, 400, { error: "Linkul nu e bun: scrie adresa site-ului clinicii." });
+
+  const demos = await allDemos();
+  const sameSite = Object.values(demos).find((d) => host(d.web) === host(url));
+  if (sameSite && !body.rehacer) return send(res, 409, { error: `${sameSite.nombre} are deja un demo.`, slug: sameSite.slug });
+
+  let d;
+  try {
+    d = await createDemo(url, {
+      slug: text(body.slug, 60),
+      whatsapp: text(body.whatsapp, 30),
+      webOf: (s) => demos[s]?.web || null,
+      slugOfHost: () => sameSite?.slug,
+      pageTimeoutMs: 10_000,
+      claudeTimeoutMs: 38_000,
+      claudeRetries: 0,
+    });
+  } catch (e) {
+    console.error("[admin] crear:", url, e.status || "", e.message);
+    const msg = e.status ? `Claude nu a răspuns (${e.status}). Încearcă din nou.` : /timed? ?out|timeout/i.test(e.message) ? "A durat prea mult. Încearcă din nou." : e.message;
+    return send(res, 502, { error: msg });
+  }
+  // made again: what you set by hand stays (the number you gave, sent or not, your note)
+  if (sameSite) {
+    if (sameSite.whatsapp_fuente === "dat de tine" && !text(body.whatsapp, 30)) Object.assign(d, { whatsapp: sameSite.whatsapp, whatsapp_fuente: sameSite.whatsapp_fuente });
+    Object.assign(d, { enviado: sameSite.enviado || null, nota: sameSite.nota || "" });
+  }
+  await putDemo(d);
+  console.log("[admin] demo", JSON.stringify({ slug: d.slug, nombre: d.nombre, paginas: d.paginas.length, usd: d.coste_usd }));
+  return send(res, 200, { ok: true, demo: { ...d, eventos: [] } });
+}
+
+async function guardar(res, body) {
+  const slug = text(body.slug, 60).toLowerCase();
+  const d = SLUG.test(slug) ? await getDemo(slug) : null;
+  if (!d) return send(res, 404, { error: "Demo-ul nu mai există." });
+  const c = body.cambios && typeof body.cambios === "object" ? body.cambios : {};
+  if ("nombre" in c) { const v = text(c.nombre, 120); if (!v) return send(res, 400, { error: "Numele clinicii nu poate fi gol." }); d.nombre = v; }
+  if ("ciudad" in c) d.ciudad = text(c.ciudad, 80);
+  if ("avatar" in c) { const v = text(c.avatar, 500); if (v && !/^https:\/\//.test(v)) return send(res, 400, { error: "Logo-ul trebuie să fie un link https://" }); d.avatar = v; }
+  if ("info" in c) { const v = text(c.info, 12000); if (!v) return send(res, 400, { error: "Informațiile pentru Sofía nu pot fi goale." }); d.info = v; }
+  if ("horario" in c && c.horario && typeof c.horario === "object") {
+    const h = Object.fromEntries(DAYS.map((day) => [day, rangesOf(c.horario[day])]));
+    d.horario = Object.values(h).some((v) => v.length) ? h : null;
+  }
+  if ("whatsapp" in c) { d.whatsapp = text(c.whatsapp, 30).replace(/[^\d+ ]/g, ""); d.whatsapp_fuente = d.whatsapp ? "dat de tine" : ""; }
+  if ("mensaje" in c) d.mensaje = text(c.mensaje, 3000);
+  if ("enviado" in c) d.enviado = c.enviado ? d.enviado || Date.now() : null;
+  if ("nota" in c) d.nota = text(c.nota, 2000);
+  await putDemo(d);
+  const ev = store.ready ? (await store.one("LRANGE", `ev:${slug}`, 0, EVENTS_PER_DEMO - 1)).map(store.json).filter(Boolean) : [];
+  return send(res, 200, { ok: true, demo: { ...d, origen: undefined, eventos: ev } });
+}
+
+async function borrar(res, body) {
+  const slug = text(body.slug, 60).toLowerCase();
+  if (!SLUG.test(slug)) return send(res, 404, { error: "Demo-ul nu mai există." });
+  // a demo of the file stays deleted: the store keeps a mark, and the store comes first
+  const cmds = Object.prototype.hasOwnProperty.call(FILE_DEMOS, slug)
+    ? [["HSET", "demos", slug, JSON.stringify({ borrado: true, t: Date.now() })]]
+    : [["HDEL", "demos", slug]];
+  await store.run(cmds);
+  console.log("[admin] borrado", slug);
+  return send(res, 200, { ok: true });
+}
+
+async function conversaciones(res, body) {
+  const slug = text(body.slug, 60).toLowerCase();
+  if (!SLUG.test(slug)) return send(res, 404, { error: "Demo-ul nu mai există." });
+  const ids = await store.one("LRANGE", `convs:${slug}`, 0, 49);
+  const convs = ids.length ? (await store.run([["MGET", ...ids.map((id) => `conv:${id}`)]]))[0].map(store.json).filter(Boolean) : [];
+  return send(res, 200, { ok: true, conversaciones: convs });
+}
+
+/* ------------------------------------------------------------ the handler */
+
+module.exports = async function handler(req, res) {
+  if (!session.enabled()) return send(res, 503, { error: "Adminul e oprit: lipsește ADMIN_PASSWORD." });
+  if (req.method !== "POST") return send(res, 405, { error: "POST" });
+  // only the page itself: same origin, JSON
+  const origin = req.headers.origin;
+  if (origin) {
+    let ok = false;
+    try { ok = new URL(origin).host === req.headers.host; } catch {}
+    if (!ok) return send(res, 403, { error: "origin" });
+  }
+  if (!/^application\/json\b/i.test(String(req.headers["content-type"] || ""))) return send(res, 415, { error: "JSON" });
+
+  let body;
+  try { body = await readBody(req); } catch { return send(res, 400, { error: "JSON" }); }
+  const action = String(body.action || "");
+  const admin = session.isAdmin(req);
+
+  try {
+    if (action === "login") return await login(req, res, body);
+    if (action === "logout") return send(res, 200, { ok: true }, session.logoutCookie(req));
+    if (action === "estado") return send(res, 200, { ok: true, admin, store: store.kind || null, claude: Boolean(process.env.ANTHROPIC_API_KEY) });
+    if (!admin) return send(res, 401, { error: "login" });
+    if (action === "lista") return await lista(res);
+    if (!store.ready) return send(res, 503, { error: "Baza de date nu e conectată (Vercel → Storage → Upstash Redis)." });
+    if (action === "crear") return await crear(res, body);
+    if (action === "guardar") return await guardar(res, body);
+    if (action === "borrar") return await borrar(res, body);
+    if (action === "conversaciones") return await conversaciones(res, body);
+    return send(res, 400, { error: "action" });
+  } catch (e) {
+    console.error("[admin]", action, e);
+    return send(res, 500, { error: "Nu a mers. Încearcă din nou." });
+  }
+};

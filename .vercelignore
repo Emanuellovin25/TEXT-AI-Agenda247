@@ -14,3 +14,5 @@ scripts/
 shots/
 mockup-*.html
 .github/
+# /admin on this Mac: its store (api/_store.js)
+.data/
