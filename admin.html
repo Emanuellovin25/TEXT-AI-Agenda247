@@ -11,7 +11,7 @@
   /admin: the clinics' personalised demos (api/admin.js), with the password (ADMIN_PASSWORD). Not in sitemap.xml, noindex.
   Left: every clinic and how far it got (not sent, sent, opened, call booked). Right: one clinic (its link, the WhatsApp
   message and what was sent to whom, what happened, the data Sofía uses), the recent activity, or a new demo.
-  The routes are in the hash: #/c/<slug>, #/new, #/activity. On a phone the list and the right side are two screens.
+  The routes are in the hash: #/c/<slug>, #/c/<slug>/chat/<id> (one conversation), #/new, #/activity. On a phone the list and the right side are two screens.
   Anything from the API goes in as text (textContent), never as HTML: the conversations hold what visitors typed.
   Live: every 5 s the page asks for one number (admin:rev, api/_store.js) and loads again only when it moved, so an
   opening, a chat (message by message), a call or a send from another device shows up within seconds.
@@ -192,6 +192,20 @@
   .bubble.user { justify-self: end; background: #d9fdd3; border-top-right-radius: 3px; }
   .bubble.assistant { justify-self: start; background: #fff; border-top-left-radius: 3px; }
   .bubble .tools { display: block; margin-top: 4px; font-size: 11px; color: var(--muted); white-space: normal; }
+  /* the conversations of a clinic, and one on its own screen (#/c/<slug>/chat/<id>) */
+  .convs .ci { grid-row: span 2; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--green-soft); color: var(--green); }
+  .convs .ci svg { width: 14px; height: 14px; }
+  .convs .name { font-weight: 550; }
+  .tl .what a { color: inherit; text-decoration: none; display: inline-flex; gap: 2px; align-items: center; }
+  .tl .what a:hover { color: var(--blue); } .tl .what a svg { width: 14px; height: 14px; }
+  .backlink { display: inline-flex; align-items: center; gap: 2px; margin: 0 0 10px -4px; color: var(--blue); font-weight: 550; text-decoration: none; }
+  .backlink svg { width: 18px; height: 18px; }
+  .chathead { display: grid; gap: 4px; margin-bottom: 14px; }
+  .chathead h1 { margin: 0; font-size: 20px; line-height: 1.25; }
+  .chathead .meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; color: var(--muted); font-size: 13px; }
+  .chathead .call { color: #8a4108; font-weight: 550; font-size: 13.5px; }
+  .chat.full { max-height: none; padding: 14px; gap: 8px; }
+  @media (max-width: 760px) { .backlink { display: none; } }
 
   /* Sofía's data */
   details.data > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 24px; }
@@ -350,7 +364,7 @@ function showTests(on) {
 const S = {
   demos: [], actividad: [], store: null, claude: true, loadedAt: 0,
   filter: "all", q: "", tests: testsShown(), route: { view: "home" },
-  convs: {}, open: new Set() /* "<tipo>:<id>" of the conversations shown */, dataOpen: false, pane: null, paneKey: "",
+  convs: {} /* slug → its conversations, as api "conversaciones" gives them */, dataOpen: false, pane: null, paneKey: "",
   rev: null /* admin:rev of the data shown */, vivo: [] /* the chats of the last minutes: { id, slug, t, n, prueba, donde } */,
   fresh: new Set() /* keyOf() of what just came in, lit for a moment */, unseen: 0 /* came in while the tab was hidden */,
 };
@@ -388,6 +402,7 @@ const ICONS = {
   x: ["M6 6l12 12", "M18 6 6 18"],
   alert: ["M12 8v5", "M12 16.5v.01", "M10.3 3.9 2.4 17.6A2 2 0 0 0 4.1 20.6h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"],
   back: ["m15 18-6-6 6-6"],
+  next: ["m9 18 6-6-6-6"],
   down: ["m6 9 6 6 6-6"],
   refresh: ["M20 11a8 8 0 1 0-2.3 5.7", "M20 4v7h-7"],
   pulse: ["M3 12h4l3-8 4 16 3-8h4"],
@@ -577,7 +592,8 @@ async function refresh(quiet) {
     const v = S.route.view;
     if (v === "clinic") {
       if (!find(S.route.slug)) renderPane(true); else S.pane?.update(true);
-    } else if (v === "activity" || v === "home") renderPane(true);
+    } else if (v === "chat") await loadConvsOf(S.route.slug); // the new messages
+    else if (v === "activity" || v === "home") renderPane(true);
     if (!quiet) toast("Up to date");
   } catch (e) { if (!quiet) toast(e.message); }
 }
@@ -632,7 +648,12 @@ function schedule(ms) {
 
 function parseRoute() {
   const h = location.hash.replace(/^#\/?/, "");
-  if (h.startsWith("c/")) { try { return { view: "clinic", slug: decodeURIComponent(h.slice(2)) }; } catch { return { view: "home" }; } }
+  if (h.startsWith("c/")) {
+    try {
+      const [slug, kind, id] = h.slice(2).split("/").map(decodeURIComponent);
+      return kind === "chat" && id ? { view: "chat", slug, id } : { view: "clinic", slug };
+    } catch { return { view: "home" }; }
+  }
   if (h === "new") return { view: "new" };
   if (h === "activity") return { view: "activity" };
   return { view: "home" };
@@ -640,12 +661,15 @@ function parseRoute() {
 function route() {
   const prev = S.route;
   S.route = parseRoute();
-  S.backable = S.route.view !== "home" && prev.view === "home" && S.booted;
+  // back goes where you came from when that is one step up: the list, or the clinic of a conversation
+  const up = S.route.view === "chat" ? "clinic" : "home";
+  S.backable = S.booted && S.route.view !== "home" && prev.view === up && (up === "home" || prev.slug === S.route.slug);
   $("#app").dataset.screen = S.route.view === "home" ? "list" : "pane";
   renderList();
   renderPane();
 }
 const go = (hash) => { if (location.hash === hash) route(); else location.hash = hash; };
+const chatHref = (slug, id) => `#/c/${encodeURIComponent(slug)}/chat/${encodeURIComponent(id)}`;
 
 /* ------------------------------------------------------------ the list */
 
@@ -678,7 +702,7 @@ function renderList() {
   nowKey = liveNow().map((c) => c.id).join();
   const items = rows.map(({ d, l }) => {
     const st = liveNow(d.slug).length ? LIVE_ST : status(d);
-    return el("a", { class: "item", href: `#/c/${encodeURIComponent(d.slug)}`, "aria-current": v === "clinic" && S.route.slug === d.slug ? "page" : null },
+    return el("a", { class: "item", href: `#/c/${encodeURIComponent(d.slug)}`, "aria-current": (v === "clinic" || v === "chat") && S.route.slug === d.slug ? "page" : null },
       avatar(d),
       el("span", { class: "name", text: d.nombre }),
       el("span", { class: "time", text: l.t ? short(l.t, l.dateOnly) : "" }),
@@ -694,9 +718,19 @@ function renderList() {
 function renderPane(keep) {
   const r = S.route;
   const body = $("#pane-body");
-  const top = $("#pane").scrollTop;
+  const pane = $("#pane");
+  const top = pane.scrollTop;
+  const atBottom = pane.scrollHeight - top - pane.clientHeight < 80;
   let title = "";
-  if (r.view === "clinic") {
+  let toBottom = false;
+  if (r.view === "chat") {
+    S.pane = null;
+    S.paneKey = `chat/${r.slug}/${r.id}`;
+    body.replaceChildren(chatView(r.slug, r.id));
+    title = "Conversation";
+    // a chat going on now opens at its last message, and stays there while messages come in
+    toBottom = keep ? atBottom : liveNow(r.slug).some((c) => c.id === r.id);
+  } else if (r.view === "clinic") {
     const d = find(r.slug);
     const key = `c/${r.slug}`;
     if (!d) {
@@ -714,7 +748,48 @@ function renderPane(keep) {
     else { body.replaceChildren(activityView()); title = "Activity"; }
   }
   $("#pane-title").textContent = title;
-  $("#pane").scrollTop = keep ? top : 0;
+  const back = $("#back"); // on a phone, the bar's back: to the list, or from a conversation to its clinic
+  back.href = r.view === "chat" ? `#/c/${encodeURIComponent(r.slug)}` : "#/";
+  back.lastChild.textContent = r.view === "chat" ? find(r.slug)?.nombre || "Back" : "Demos";
+  pane.scrollTop = toBottom ? pane.scrollHeight : keep ? top : 0;
+}
+
+/* ------------------------------------------------------------ one conversation */
+
+const convLoading = {}, convErr = {}, convLoadedAt = {};
+/** A clinic's conversations, into S.convs; the conversation on screen is drawn again. */
+async function loadConvsOf(slug) {
+  if (convLoading[slug]) return;
+  convLoading[slug] = true;
+  try { S.convs[slug] = (await api("conversaciones", { slug })).conversaciones; delete convErr[slug]; }
+  catch (e) { convErr[slug] = e.message; }
+  finally { convLoading[slug] = false; convLoadedAt[slug] = Date.now(); }
+  if (S.route.view === "chat" && S.route.slug === slug) renderPane(true);
+}
+/** A conversation as WhatsApp bubbles: the visitor on the right, Sofía on the left, the tools she used under hers. */
+const bubbles = (c) => c.mensajes.filter((m) => m.text || m.note).map((m) => el("div", { class: `bubble ${m.role === "user" ? "user" : "assistant"}` }, m.text || "",
+  m.note ? el("span", { class: "tools", text: `⚙ ${m.note.split("\n").map((l) => l.split("(")[0]).join(", ")}` }) : null));
+
+function chatView(slug, id) {
+  const d = find(slug) || { slug, nombre: slug };
+  const back = el("a", { class: "backlink", href: `#/c/${encodeURIComponent(slug)}` }, icon("back"), d.nombre);
+  const c = (S.convs[slug] || []).find((x) => x.id === id);
+  // not there: loaded before this chat began, or not loaded yet (again at most every 5 s, if it really is gone)
+  if (!c && !convErr[slug] && !convLoading[slug] && Date.now() - (convLoadedAt[slug] || 0) > 5000) loadConvsOf(slug);
+  if (!c) {
+    const why = convErr[slug] || (convLoading[slug] ? "Loading…" : "This conversation is not kept any more.");
+    return el("div", { class: "pane__in" }, back, el("p", { class: "muted", text: why }),
+      convErr[slug] ? el("button", { class: "btn", type: "button", text: "Try again", onclick: () => { delete convErr[slug]; renderPane(true); } }) : null);
+  }
+  const said = c.mensajes.filter((m) => m.role === "user").length;
+  return el("div", { class: "pane__in" }, back,
+    el("header", { class: "chathead" },
+      el("h1", { text: d.nombre }),
+      el("div", { class: "meta" }, el("span", { text: [plural(said, "message", "messages"), english(c.donde), when(c.inicio)].filter(Boolean).join(" · ") }),
+        liveNow(slug).some((x) => x.id === id) ? el("span", { class: "tag live", text: "now" }) : null,
+        c.prueba ? el("span", { class: "tag", text: "test" }) : null),
+      c.llamada ? el("div", { class: "call", text: `Call booked: ${callText(c.llamada)}` }) : null),
+    el("div", { class: "chat full" }, ...bubbles(c)));
 }
 
 function banners() {
@@ -744,7 +819,7 @@ function activityView() {
     const d = find(e.slug) || { slug: e.slug, nombre: e.nombre };
     const detail = e.tipo === "sent" ? (e.a ? `to ${pretty(e.a)}` : "") : e.tipo === "llamada" ? callText(e.llamada) : english(e.donde);
     return el("li", { class: [e.prueba && "test", S.fresh.has(keyOf(e)) && "new"].filter(Boolean).join(" ") || null },
-      el("a", { href: `#/c/${encodeURIComponent(e.slug)}`, onclick: () => { if (e.id) S.open.add(`${e.tipo}:${e.id}`); } },
+      el("a", { href: e.id && (e.tipo === "conversacion" || e.tipo === "llamada") ? chatHref(e.slug, e.id) : `#/c/${encodeURIComponent(e.slug)}` },
         avatar(d, "sm"),
         el("span", { class: "name", text: d.nombre || e.slug }),
         el("span", { class: "t", text: when(e.t) }),
@@ -754,7 +829,7 @@ function activityView() {
   const now = liveNow().map((c) => {
     const d = find(c.slug) || { slug: c.slug, nombre: c.slug };
     return el("li", {},
-      el("a", { href: `#/c/${encodeURIComponent(c.slug)}`, onclick: () => S.open.add(`conversacion:${c.id}`) },
+      el("a", { href: chatHref(c.slug, c.id) },
         avatar(d, "sm"),
         el("span", { class: "name", text: d.nombre }),
         el("span", { class: "t", text: hm(c.t) }),
@@ -896,11 +971,28 @@ function clinicPane(slug) {
     } catch (e) { convsState = e.message; }
     renderTimeline();
   }
-  function chatOf(id) {
-    const c = (S.convs[slug] || []).find((x) => x.id === id);
-    if (!c) return el("p", { class: "none", text: convsState === "loading" || !convsState ? "Loading…" : convsState !== "done" ? convsState : "Not kept any more." });
-    return el("div", { class: "chat" }, ...c.mensajes.filter((m) => m.text || m.note).map((m) => el("div", { class: `bubble ${m.role === "user" ? "user" : "assistant"}` }, m.text || "",
-      m.note ? el("span", { class: "tools", text: `⚙ ${m.note.split("\n").map((l) => l.split("(")[0]).join(", ")}` }) : null)));
+  // its conversations: click one to read it all
+  const convList = el("ul", { class: "feed convs" });
+  const convSec = el("section", { class: "sec" }, el("div", { class: "sec__h" }, el("h2", { text: "Conversations" })), convList);
+  function renderConvs() {
+    const list = (S.convs[slug] || []).filter((c) => S.tests || !c.prueba);
+    const any = (cur()?.eventos || []).some((e) => e.tipo === "conversacion" && (S.tests || !e.prueba));
+    convSec.hidden = !any && !list.length;
+    if (convSec.hidden) return;
+    if (!list.length) return convList.replaceChildren(el("li", { class: "none", text: convsState === "done" ? "Not kept any more." : convsState && convsState !== "loading" ? convsState : "Loading…" }));
+    const now = liveNow(slug);
+    convList.replaceChildren(...list.map((c) => {
+      const said = c.mensajes.filter((m) => m.role === "user");
+      return el("li", {}, el("a", { href: chatHref(slug, c.id) },
+        el("span", { class: "ci" }, icon("chat")),
+        el("span", { class: "name", text: said.length ? `“${said[said.length - 1].text}”` : "Conversation" }),
+        el("span", { class: "t", text: when(c.actualizada || c.inicio) }),
+        el("span", { class: "line" }, el("span", { class: "what conversacion", text: plural(said.length, "message", "messages") }),
+          c.llamada ? el("span", { class: "what llamada", text: "call booked" }) : null,
+          c.donde ? el("span", { class: "where", text: english(c.donde) }) : null,
+          now.some((x) => x.id === c.id) ? el("span", { class: "tag live", text: "now" }) : null,
+          c.prueba ? el("span", { class: "tag", text: "test" }) : null)));
+    }));
   }
   function renderTimeline() {
     const x = cur();
@@ -913,13 +1005,9 @@ function clinicPane(slug) {
       const conv = e.id ? (S.convs[slug] || []).find((c) => c.id === e.id) : null;
       const lv = e.tipo === "conversacion" && e.id ? liveNow(slug).find((c) => c.id === e.id) : null;
       const said = Math.max(conv ? conv.mensajes.filter((m) => m.role === "user").length : 0, lv?.n || 0);
-      const expandable = (e.tipo === "conversacion" || e.tipo === "llamada") && e.id;
-      const key = `${e.tipo}:${e.id}`;
-      const isOpen = expandable && S.open.has(key);
       const label = { sent: e.a ? `Sent to ${pretty(e.a)}` : "Sent", abierta: "Opened", conversacion: "Chatted", llamada: "Call booked" }[e.tipo] || e.tipo;
-      const what = expandable
-        ? el("button", { type: "button", "aria-expanded": String(isOpen), onclick: () => { S.open.has(key) ? S.open.delete(key) : S.open.add(key); renderTimeline(); } },
-            e.tipo === "llamada" ? label : said ? `${label} · ${plural(said, "message", "messages")}` : label, icon("down"))
+      const what = (e.tipo === "conversacion" || e.tipo === "llamada") && e.id
+        ? el("a", { href: chatHref(slug, e.id) }, e.tipo === "llamada" ? label : said ? `${label} · ${plural(said, "message", "messages")}` : label, icon("next"))
         : el("span", { text: label });
       const sub = e.tipo === "llamada" ? callText(e.llamada) : e.tipo === "sent" ? "" : english(e.donde);
       const ic = { sent: "send", abierta: "eye", conversacion: "chat", llamada: "phone" }[e.tipo] || "pulse";
@@ -927,14 +1015,14 @@ function clinicPane(slug) {
         el("span", { class: "ic" }, icon(ic)),
         el("div", { class: "body" }, el("div", { class: "what" }, what, lv ? el("span", { class: "tag live", text: "now" }) : null,
           e.prueba ? el("span", { class: "tag", text: "test" }) : null), sub ? el("div", { class: "sub", text: sub }) : null),
-        el("span", { class: "t", text: e.t ? when(e.t) : "" }),
-        isOpen ? chatOf(e.id) : null);
+        el("span", { class: "t", text: e.t ? when(e.t) : "" }));
     });
     if (x.creado) rows.push(el("li", { class: "created" }, el("span", { class: "ic" }, icon("star")),
       el("div", { class: "body" }, el("div", { class: "what", text: "Demo created" })), el("span", { class: "t", text: short(createdT(x), true) })));
     tl.replaceChildren(...(rows.length ? rows : [el("li", { class: "none", text: "Nothing yet." })]));
     const ids = all.filter((e) => e.id && (S.tests || !e.prueba)).map((e) => e.id);
     if (convsState !== "loading" && ids.some((id) => !asked.has(id))) { asked = new Set(ids); loadConvs(); }
+    renderConvs();
   }
   const activity = el("section", { class: "sec" }, el("div", { class: "sec__h" }, el("h2", { text: "Activity" }), testsInfo, testsToggle), tl);
 
@@ -1015,7 +1103,7 @@ function clinicPane(slug) {
 
   const root = el("div", { class: "pane__in" }, ...banners(), head,
     el("section", { class: "sec" }, el("div", { class: "sec__h" }, el("h2", { text: "Send" })), sendCard),
-    activity, noteSec, data, foot);
+    convSec, activity, noteSec, data, foot);
 
   /** the parts that change with new data: the status, what was sent, what happened (fresh conversations too) */
   function update(fresh) {

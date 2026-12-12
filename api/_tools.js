@@ -352,9 +352,10 @@ async function horariosLlamada(now) {
 
 async function reservarLlamada(input, now, ctx) {
   const nombre = String(input.nombre || "").trim();
-  const clinica = String(input.clinica || "").trim();
+  // Sofía never asks the clinic's name: the one he said, or the personalised demo's, or none
+  const clinica = String(input.clinica || "").trim() || ctx?.demo?.nombre || "";
   const whatsapp = String(input.whatsapp || "").replace(/[^\d+]/g, "");
-  if (!nombre || !clinica) return { ok: false, motivo: "faltan el nombre y la clínica" };
+  if (!nombre) return { ok: false, motivo: "falta su nombre" };
   if (whatsapp.replace(/\D/g, "").length < 9) return { ok: false, motivo: "el número de WhatsApp no parece completo: pídeselo otra vez" };
 
   let slot = null;
@@ -372,10 +373,10 @@ async function reservarLlamada(input, now, ctx) {
   const loss = perDay ? lossEstimate(perDay, value) : null;
   const said = (v) => (String(v ?? "").trim() || "No lo dijo");
   const waDigits = whatsapp.replace(/\D/g, "").replace(/^00/, "");
-  const titulo = `Llamada 15 min – ${nombre} – ${clinica} (España)`;
+  const titulo = `Llamada 15 min – ${[nombre, clinica].filter(Boolean).join(" – ")} (España)`;
   const descripcion = [
     `Dueño: ${nombre}`,
-    `Clínica: ${clinica}`,
+    `Clínica: ${clinica || "No se le preguntó"}`,
     `WhatsApp: ${whatsapp} · https://wa.me/${waDigits.length === 9 ? `34${waDigits}` : waDigits}`,
     `Horario: ${slot ? `${slot.dia} a las ${slot.hora} (hora de España)` : "Ninguno le venía bien: escribirle para buscar otro"}`,
     `Mensajes de WhatsApp al día: ${perDay ?? "No lo mencionó"}`,
@@ -495,7 +496,7 @@ const TOOLS = [
       type: "object",
       properties: {
         nombre: { type: "string", description: "Nombre del dueño o doctor para la llamada: el de la cita de la demo si dijo que se usa el mismo, o el que dio después." },
-        clinica: { type: "string", description: "Nombre de su clínica." },
+        clinica: { type: "string", description: "Nombre de su clínica, solo si lo sabes (el de esta demo, o el que él haya dicho). Nunca se lo preguntes." },
         whatsapp: { type: "string", description: "Su número de WhatsApp, solo cifras (con prefijo si lo dio)." },
         fecha: { type: "string", description: "Día elegido, AAAA-MM-DD, de horarios_llamada_creador." },
         hora: { type: "string", description: "Hora elegida, HH:MM, de horarios_llamada_creador." },
@@ -504,7 +505,7 @@ const TOOLS = [
         no_contestan_a_todos: { type: "string", description: "¿Le pasa que no llegan a contestar a todos a tiempo? Sí, No o vacío si no lo dijo." },
         quiere_recuperarlos: { type: "string", description: "Sí, No o vacío si no lo dijo." },
       },
-      required: ["nombre", "clinica", "whatsapp"],
+      required: ["nombre", "whatsapp"],
       additionalProperties: false,
     },
   },

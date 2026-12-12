@@ -159,9 +159,12 @@ function dropThanks(text) {
   return text;
 }
 
+// "Pregunta del paso 3: ¿Le pasa…?": the label goes, the question stays
+const STEP_LABEL = /^\s*[([]?(?:pregunta (?:del )?)?paso \d+[)\]]?\s*[:.)–—-]\s*/i;
 const dropMeta = (text) =>
   text
     .split("\n")
+    .map((line) => line.replace(STEP_LABEL, ""))
     .map((line) => (META.test(line) ? line.split(/(?<=[.!?…])\s+/).filter((s) => !META.test(s)).join(" ") : line))
     .join("\n")
     .replace(/\n{3,}/g, "\n\n");
