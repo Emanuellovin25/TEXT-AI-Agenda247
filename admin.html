@@ -158,6 +158,9 @@
   .record svg { width: 16px; height: 16px; }
   .record.on { background: var(--blue-soft); color: #0b3d7a; }
   .record.on b { color: var(--ink); font-weight: 650; }
+  .record .btn.mark { margin-left: auto; }
+  .record .do { margin-left: auto; display: inline-flex; gap: 16px; } .record .do .linkbtn { margin-left: 0; }
+  .wahint { margin: -4px 0 0; }
   .record .linkbtn { margin-left: auto; font-size: 13px; }
 
   /* the timeline */
@@ -411,13 +414,13 @@ function flash(node, text = "Saved") {
   clearTimeout(node.t);
   node.t = setTimeout(() => node.classList.remove("on"), 1600);
 }
-async function copy(text, done) {
+async function copy(text, done, ms) {
   try { await navigator.clipboard.writeText(text); }
   catch {
     const t = el("textarea", { value: text, style: "position:fixed;opacity:0" });
     document.body.append(t); t.select(); document.execCommand("copy"); t.remove();
   }
-  toast(done);
+  toast(done, ms);
 }
 
 async function api(action, data = {}, { keepalive = false } = {}) {
@@ -436,6 +439,13 @@ async function api(action, data = {}, { keepalive = false } = {}) {
 
 const digits = (s) => { let d = String(s || "").replace(/\D/g, "").replace(/^00/, ""); if (d.length === 9) d = "34" + d; return d; };
 const pretty = (s) => { const d = digits(s); return /^34\d{9}$/.test(d) ? `+34 ${d.slice(2, 5)} ${d.slice(5, 8)} ${d.slice(8)}` : d ? "+" + d : ""; };
+const IPHONE = /iPhone|iPad/.test(navigator.userAgent);
+/** The chat with n in WhatsApp Business, the message written: on Android by its package, else wa.me. */
+function waLink(n, text) {
+  const web = `https://wa.me/${n}?text=${encodeURIComponent(text)}`;
+  if (!/Android/i.test(navigator.userAgent)) return web;
+  return `intent://send/?phone=${n}&text=${encodeURIComponent(text)}#Intent;scheme=whatsapp;package=com.whatsapp.w4b;S.browser_fallback_url=${encodeURIComponent(web)};end`;
+}
 const shortWeb = (u) => String(u || "").replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
@@ -784,7 +794,7 @@ function clinicPane(slug) {
   const link = d.enlace || `${location.origin}/demo?c=${slug}`;
   const linkRow = el("div", { class: "linkrow" },
     el("input", { class: "input mono", type: "text", value: link, readOnly: true, "aria-label": "Demo link", onfocus: (e) => e.target.select() }),
-    el("button", { class: "btn", type: "button", onclick: () => copy(link, "Link copied") }, icon("copy"), "Copy"),
+    el("button", { class: "btn", type: "button", onclick: () => copy(link, "Link copied · tick “Mark as sent” once you've sent it", 4000) }, icon("copy"), "Copy"),
     el("a", { class: "btn", href: `/demo?c=${encodeURIComponent(slug)}`, target: "_blank", rel: "noopener" }, icon("open"), "Open"));
 
   // WhatsApp: the number, the message, what was sent
@@ -793,8 +803,12 @@ function clinicPane(slug) {
   const msg = el("textarea", { class: "msg", value: d.mensaje || "", "aria-label": "Message", spellcheck: false });
   const msgFrom = el("p", { class: "hint" }); // the short message made from the clinic's data, or your own text
   const saved = el("span", { class: "saved", "aria-live": "polite" });
-  const sendBtn = el("a", { class: "btn wa", target: "_blank", rel: "noopener" }, icon("send"), "Send on WhatsApp");
-  const markBtn = el("button", { class: "btn", type: "button" }, icon("check"), "Mark sent");
+  // you send from WhatsApp Business: Android opens it by name (com.whatsapp.w4b), else wa.me (it opens WhatsApp
+  // Business when it's the only WhatsApp on the phone, and WhatsApp Desktop or Web with its account on a computer)
+  const sendBtn = el("a", { class: "btn wa", target: "_blank", rel: "noopener" }, icon("send"), "Open in WhatsApp Business");
+  const waHint = IPHONE ? el("p", { class: "hint wahint", text: "iPhone opens plain WhatsApp if you have both: then copy the message and paste it in WhatsApp Business." }) : null;
+  // sent is only what you tick yourself: opening WhatsApp or copying doesn't mean it went
+  const markBtn = el("button", { class: "btn primary sm mark", type: "button" }, icon("check"), "Mark as sent");
   const record = el("div", { class: "record", "aria-live": "polite" });
 
   const showSrc = () => {
@@ -804,7 +818,7 @@ function clinicPane(slug) {
   };
   const updateSend = () => {
     const n = digits(wa.value);
-    if (n) sendBtn.href = `https://wa.me/${n}?text=${encodeURIComponent(msg.value)}`; else sendBtn.removeAttribute("href");
+    if (n) sendBtn.href = waLink(n, msg.value); else sendBtn.removeAttribute("href");
     sendBtn.setAttribute("aria-disabled", String(!n));
   };
   let msgTimer = null;
@@ -839,7 +853,7 @@ function clinicPane(slug) {
     if (digits(wa.value) !== digits(cur().whatsapp)) c.whatsapp = wa.value;
     try { await guardar(slug, c, { keepalive: true }); update(); toast(done); } catch (e) { toast(e.message); }
   }
-  sendBtn.addEventListener("click", (e) => { if (digits(wa.value)) markSent(); else e.preventDefault(); }); // the link opens WhatsApp itself
+  sendBtn.addEventListener("click", (e) => { if (digits(wa.value)) toast("Sent it? Tick “Mark as sent”", 4000); else e.preventDefault(); }); // the link opens WhatsApp itself
   markBtn.addEventListener("click", () => markSent());
   async function undo() {
     try { await guardar(slug, { enviado: false }); update(); toast("Undone"); } catch (e) { toast(e.message); }
@@ -848,12 +862,13 @@ function clinicPane(slug) {
     const list = sends(cur());
     const s = list[0];
     record.className = "record" + (s ? " on" : "");
-    markBtn.hidden = Boolean(s);
-    if (!s) return record.replaceChildren(el("span", { text: "Not sent yet" }));
+    if (!s) return record.replaceChildren(el("span", { text: "Not sent yet" }), markBtn);
     record.replaceChildren(...[icon("check"),
       el("span", {}, "Sent", s.a ? " to " : "", s.a ? el("b", { text: pretty(s.a) }) : null, s.t ? ` ${whenIn(s.t)}` : ""),
       list.length > 1 ? el("span", { text: `· ${plural(list.length, "time", "times")}` }) : null,
-      el("button", { class: "linkbtn", type: "button", text: "Undo", onclick: undo })].filter(Boolean));
+      el("span", { class: "do" },
+        el("button", { class: "linkbtn", type: "button", text: "Undo", onclick: undo }),
+        el("button", { class: "linkbtn", type: "button", text: "Sent again", onclick: () => markSent() }))].filter(Boolean));
   }
 
   const sendCard = el("section", { class: "card", "aria-label": "Send" },
@@ -861,8 +876,9 @@ function clinicPane(slug) {
     el("div", { class: "warow" }, el("span", { class: "lbl", text: "WhatsApp" }), wa, src),
     msg, msgFrom,
     el("div", { class: "actions" }, sendBtn,
-      el("button", { class: "btn", type: "button", onclick: async () => { await copy(msg.value, "Message copied"); markSent("Message copied · marked as sent"); } }, icon("copy"), "Copy message"),
-      markBtn, saved),
+      el("button", { class: "btn", type: "button", onclick: () => copy(msg.value, "Message copied · tick “Mark as sent” once you've sent it", 4000) }, icon("copy"), "Copy message"),
+      saved),
+    waHint,
     record);
 
   // what happened
