@@ -234,6 +234,13 @@
   .nav .nav__link:hover, .nav .nav__link:focus-visible { color: var(--ink); }
   .nav__logo { gap: 10px; font-weight: 600; letter-spacing: -0.03em; }
   .nav__logo img.brand-logo { height: 36px; width: auto; flex: none; }
+  /* 1024-1199: six words, the name and the button do not fit a centred bar (the name ran under "Cómo funciona"),
+     so the words sit between the two, a little smaller; centred again from 1200 */
+  @media (min-width: 1024px) and (max-width: 1199px) {
+    .nav--centre .nav__bar { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 20px; }
+    .nav--centre .nav__links { justify-self: center; }
+    .nav--centre .nav__link { padding-inline: 5px; font-size: 14px; }
+  }
   @media (max-width: 639px) { .nav__logo img.brand-logo { height: 30px; } .nav__logo { gap: 8px; } }
   @media (max-width: 339px) { .nav__logo img.brand-logo { display: none; } }
 
@@ -421,8 +428,14 @@
      (subgrid), so prices, buttons and the lists start on one line; under 1024 one column, in plan order ---------- */
   #precios .section-head { max-width: none; }
   #precios .section-head p { max-width: none; color: var(--muted); }
-  /* one screen at 1440x900; on a shorter laptop screen (1366x768) the cards would run into #faq, so the band grows */
-  @media (min-width: 1024px) { #precios { height: auto; min-height: 100vh; min-height: 100svh; } }
+  /* two screens at 1440x900, each group on its own; on a shorter laptop screen (1366x768) a group would run into
+     the next, so each row is at least one screen's content and grows past it. Under 1024 one column, as tall as it holds */
+  @media (min-width: 1024px) {
+    #precios { height: auto; min-height: 200vh; min-height: 200svh; }
+    #precios > .wrap { height: auto; grid-template-rows: repeat(2, minmax(calc(100svh - var(--padt) - var(--padb) - var(--bar)), auto)); }
+    #precios .plans { align-content: start; }
+  }
+  @media (max-width: 1023px) { #precios > .wrap { display: flex; flex-direction: column; gap: var(--s-9); } }
   #precios h2 .muted { color: var(--muted); }
   .card--plan { padding: 28px; }
   .card--plan .plan__who { color: var(--muted); }
@@ -439,6 +452,37 @@
     .plans > .card--plan { display: grid; grid-row: span 7; grid-template-rows: subgrid; row-gap: var(--s-4); align-content: start; }
   }
   @media (max-width: 639px) { .card--plan { padding: var(--s-5); } }
+  /* the comparison: a real table on the wrap's lines, rows closed by a rule, the plans' columns as wide as each other
+     (--vc), Pro's tinted top to bottom (its group rows by a stripe at the same place) */
+  .cmp { --vc: 18%; --pro: color-mix(in oklab, var(--action) 12%, transparent); }
+  .cmp table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+  .cmp col.cmp__plan { width: var(--vc); }
+  .cmp thead th { padding: var(--s-3) var(--s-2); vertical-align: bottom; text-align: center; font-weight: 600; font-size: var(--t-body); line-height: 1.25; border-bottom: 1px solid var(--line-strong); }
+  .cmp thead th span { display: block; margin-top: var(--s-1); color: var(--muted); font-weight: 400; font-size: var(--t-small); font-variant-numeric: tabular-nums; }
+  .cmp thead th.cmp__title { padding-left: 0; text-align: left; font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--t-h3); letter-spacing: var(--display-tracking); }
+  .cmp tbody th { padding: 9px var(--s-4) 9px 0; text-align: left; font-weight: 400; font-size: var(--t-body); line-height: 1.4; }
+  .cmp tbody td { padding: 9px var(--s-2); text-align: center; line-height: 1; }
+  .cmp tbody tr:not(.cmp__grp) > * { border-bottom: 1px solid var(--line); }
+  .cmp tr.cmp__grp th { padding: var(--s-4) 0 var(--s-2); color: var(--muted); font-size: var(--t-label); font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase;
+    background: linear-gradient(to left, transparent var(--vc), var(--pro) var(--vc), var(--pro) calc(2 * var(--vc)), transparent calc(2 * var(--vc))); }
+  .cmp .is-pro { background: var(--pro); }
+  .cmp thead th.is-pro { border-radius: var(--r-md) var(--r-md) 0 0; }
+  .cmp tbody:last-child tr:last-child td.is-pro { border-radius: 0 0 var(--r-md) var(--r-md); }
+  .cmp .yes { display: inline-block; width: 20px; height: 20px; vertical-align: middle; background: var(--action);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cmask id='m'%3E%3Crect width='20' height='20' fill='white'/%3E%3Cpath d='M6 10.2l2.6 2.6L14 7.4' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/mask%3E%3Ccircle cx='10' cy='10' r='10' mask='url(%23m)'/%3E%3C/svg%3E") center / 20px no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cmask id='m'%3E%3Crect width='20' height='20' fill='white'/%3E%3Cpath d='M6 10.2l2.6 2.6L14 7.4' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/mask%3E%3Ccircle cx='10' cy='10' r='10' mask='url(%23m)'/%3E%3C/svg%3E") center / 20px no-repeat; }
+  .cmp .no { display: inline-block; width: 14px; height: 2px; border-radius: 2px; vertical-align: middle; background: var(--line-strong); }
+  .cmp .cmp__val { font-weight: 600; font-variant-numeric: tabular-nums; }
+  /* a phone: the plans' columns narrow and fixed, the feature takes the rest (a word too long for it breaks, under 380) */
+  @media (max-width: 639px) {
+    .cmp { --vc: 60px; }
+    .cmp thead th { padding-inline: 2px; font-size: var(--t-label); }
+    .cmp thead th span { font-size: var(--t-label); }
+    .cmp thead th.cmp__title { font-size: 20px; }
+    .cmp tbody th { font-size: 15px; overflow-wrap: break-word; }
+    .cmp tbody td { padding-inline: 2px; }
+  }
+  @media (max-width: 379px) { .cmp { --vc: 56px; } .cmp thead th { font-size: 12px; } .cmp tbody th { font-size: 14px; hyphens: auto; } }
 
   /* ---------- why: the photograph left, the words right, and under them the same patient without Sofía and with her ---------- */
   .mx { align-items: stretch; }
@@ -674,11 +718,13 @@
     </div>
   </section>
 
-  <!-- PRICES: the black band, three plans as the kit's plan cards (pricing-three), Pro recommended; what every
-       plan shares (no permanence, the activation fee, the Meta messages) in the line beside the heading.
+  <!-- PRICES: the black band, two screens (.g2). The first: three plans as the kit's plan cards (pricing-three),
+       Pro recommended; what every plan shares (no permanence, the activation fee, the Meta messages) in the line
+       under the heading. The second: the whole comparison, plan by plan (comparison-table), Pro's column tinted.
        Prices + IVA: the clinic sees the IVA it cannot deduct under each price -->
-  <section class="section ground-inverse pricing" id="precios" style="--hm: 3" aria-labelledby="precios-h">
+  <section class="section ground-inverse pricing g2" id="precios" style="--hm: 3" aria-labelledby="precios-h">
     <div class="wrap">
+      <div class="group">
       <div class="section-head">
         <h2 id="precios-h">Precios por clínica. <span class="muted">Sin permanencia.</span></h2>
         <p>Alta gratis si pagas tres meses por adelantado; si no, 500&nbsp;€&nbsp;+&nbsp;IVA el primer mes. Los mensajes de WhatsApp los pagamos nosotros.</p>
@@ -728,6 +774,42 @@
           </ul>
         </article>
       </div>
+      </div>
+    <div class="group cmp">
+      <table>
+        <caption class="sr-only">Todo, plan por plan: lo que incluye cada plan</caption>
+        <colgroup><col><col class="cmp__plan"><col class="cmp__plan"><col class="cmp__plan"></colgroup>
+        <thead>
+          <tr>
+            <th scope="col" class="cmp__title">Todo, plan por plan</th>
+            <th scope="col">Esencial<span>299&nbsp;€</span></th>
+            <th scope="col" class="is-pro">Pro<span>575&nbsp;€</span></th>
+            <th scope="col">Maestro<span>5.000&nbsp;€</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="cmp__grp"><th colspan="4" scope="rowgroup">Atiende y da citas</th></tr>
+          <tr><th scope="row">Contesta tu WhatsApp las 24 horas y da citas en tu agenda</th><td><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td><td class="is-pro"><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td><td><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td></tr>
+          <tr><th scope="row">Instagram y Messenger</th><td><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td><td class="is-pro"><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td><td><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td></tr>
+          <tr><th scope="row">Recordatorios 24&nbsp;h y 2&nbsp;h antes de la cita</th><td><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td><td class="is-pro"><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td><td><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td></tr>
+          <tr><th scope="row">Panel con tus conversaciones y citas</th><td><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td><td class="is-pro"><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td><td><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td></tr>
+        </tbody>
+        <tbody>
+          <tr class="cmp__grp"><th colspan="4" scope="rowgroup">Saca citas de los contactos que ya tienes</th></tr>
+          <tr><th scope="row">Escribe en segundos a los contactos de tus anuncios y de tu web</th><td><span class="no" aria-hidden="true"></span><span class="sr-only">No incluido</span></td><td class="is-pro"><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td><td><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td></tr>
+          <tr><th scope="row">Recupera a los pacientes que llevan meses sin venir</th><td><span class="no" aria-hidden="true"></span><span class="sr-only">No incluido</span></td><td class="is-pro"><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td><td><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td></tr>
+          <tr><th scope="row">Vuelve a escribir a quien no llegó a reservar</th><td><span class="no" aria-hidden="true"></span><span class="sr-only">No incluido</span></td><td class="is-pro"><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td><td><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td></tr>
+          <tr><th scope="row">Pide reseña en Google al salir de la cita</th><td><span class="no" aria-hidden="true"></span><span class="sr-only">No incluido</span></td><td class="is-pro"><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td><td><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td></tr>
+          <tr><th scope="row">Panel con el % de pacientes que reservan</th><td><span class="no" aria-hidden="true"></span><span class="sr-only">No incluido</span></td><td class="is-pro"><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td><td><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td></tr>
+        </tbody>
+        <tbody>
+          <tr class="cmp__grp"><th colspan="4" scope="rowgroup">Pacientes nuevos de implantes</th></tr>
+          <tr><th scope="row">Gestionamos tus anuncios en Facebook e Instagram</th><td><span class="no" aria-hidden="true"></span><span class="sr-only">No incluido</span></td><td class="is-pro"><span class="no" aria-hidden="true"></span><span class="sr-only">No incluido</span></td><td><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td></tr>
+          <tr><th scope="row">La inversión en anuncios va incluida en la cuota</th><td><span class="no" aria-hidden="true"></span><span class="sr-only">No incluido</span></td><td class="is-pro"><span class="no" aria-hidden="true"></span><span class="sr-only">No incluido</span></td><td><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td></tr>
+          <tr><th scope="row">Objetivo de citas de implantes al mes, según tu ciudad</th><td><span class="no" aria-hidden="true"></span><span class="sr-only">No incluido</span></td><td class="is-pro"><span class="no" aria-hidden="true"></span><span class="sr-only">No incluido</span></td><td class="cmp__val">24–33</td></tr>
+        </tbody>
+      </table>
+    </div>
     </div>
   </section>
 

@@ -49,10 +49,12 @@ p { margin: 0; }
 .g-brand { display: inline-flex; align-items: center; gap: 10px; flex: none; font: 600 21px/1 var(--font); letter-spacing: -0.03em; text-decoration: none; }
 .g-brand img { height: 36px; width: auto; }
 .g-top__links { display: flex; gap: 28px; margin-left: auto; font-size: 15px; }
-.g-top__links a { color: rgb(245 246 248 / .72); text-decoration: none; transition: color .18s var(--ease); }
+.g-top__links a { color: rgb(245 246 248 / .72); text-decoration: none; white-space: nowrap; transition: color .18s var(--ease); }
+/* six links: from 1024 to 1199 the bar is tight ("Cómo funciona" broke in two), so the words close up */
+@media (min-width: 1024px) and (max-width: 1199px) { .g-top__bar { gap: 24px; } .g-top__links { gap: 18px; font-size: 14px; } }
 .g-top__links a:hover { color: var(--inv-ink); }
 .g-top .g-btn { margin-left: 0; }
-/* five links fit from 1024px, as on the home page; under that they go in the menu */
+/* the links fit from 1024px, as on the home page; under that they go in the menu */
 @media (max-width: 1023px) { .g-top__links { display: none; } .g-top .g-btn { margin-left: auto; } }
 .g-top__links a[aria-current="page"] { color: var(--inv-ink); }
 /* the menu on a phone: the same four links in a panel under a button (a <details>, so it works without JavaScript) */
