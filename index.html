@@ -176,6 +176,14 @@
     },
     {
       "@type": "Question",
+      "name": "¿Quién paga los mensajes de WhatsApp?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Nosotros. Los mensajes que Sofía envía y recibe por WhatsApp van incluidos en la cuota, en los tres planes."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "¿Cuánto cuesta AgendaDental24/7?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -209,7 +217,7 @@
   --display-weight: 600;
   --display-tracking: -0.032em;
   --display-tracking-xl: -0.042em;
-  --t-h2: clamp(32px, 2.29vw + 23.1px, 56px);
+  --t-h2: clamp(28px, 2vw + 23.1px, 52px);
 }
 </style>
 <link rel="stylesheet" href="assets/diagrams/diagram.css">
@@ -262,7 +270,7 @@
   .rv-copy .btn-row { justify-content: center; margin-top: var(--s-6); }
   /* where Sofía answers, under the button: the three real icons with their names, quiet (the Instagram glyph is ink
      black, so .ic-ink turns it white on this black ground, icon.css) */
-  .rv-channels { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 18px; margin-top: var(--s-5); }
+  .rv-channels { display: grid; justify-items: center; gap: 10px; margin-top: var(--s-5); }
   .rv-channels__label { font-size: 15px; color: var(--muted); }
   .rv-channels ul { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 0; padding: 0; list-style: none; }
   .rv-channels li { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; color: var(--ink); white-space: nowrap; }
@@ -285,11 +293,11 @@
     main > .hero.hero--stage.rv-split { height: 100svh; min-height: 760px; max-height: 1080px; padding: calc(var(--nav) + 32px) 0 40px; }
     .rv-split { --rv-phone: min(660px, calc(100svh - var(--nav) - 136px)); }
     .rv-split > .wrap, .rv-split > .wrap > .hero-text { height: 100%; }
-    .rv-split > .wrap > .hero-text { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); column-gap: 24px; align-items: center; }
-    .rv-split .rv-copy { grid-column: 1 / span 6; grid-row: 1; justify-items: start; text-align: left; margin: 0; max-width: 600px; }
-    .rv-split .rv-copy h1 { font-size: clamp(44px, 2.2vw + 18px, 64px); max-width: 11em; }
+    .rv-split > .wrap > .hero-text { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); column-gap: 24px; align-items: start; }
+    .rv-split .rv-copy { grid-column: 1 / span 6; grid-row: 1; justify-items: start; text-align: left; margin: 0; max-width: none; }
+    .rv-split .rv-copy h1 { font-size: clamp(46px, 2.2vw + 28px, 62px); max-width: 11em; }
     .rv-split .rv-copy .btn-row { justify-content: flex-start; }
-    .rv-split .rv-channels { justify-content: flex-start; }
+    .rv-split .rv-channels { justify-items: start; }
     .rv-split .rv-stage { grid-column: 7 / span 6; grid-row: 1; margin: 0; }
     .rv-split .rv-stage::after { display: none; }
     .rv-split .rv-stage::before { top: 4%; }
@@ -298,7 +306,6 @@
 
   /* a small laptop: the half is 420px wide, so the row is a size smaller and stays on one line */
   @media (min-width: 1024px) and (max-width: 1279px) {
-    .rv-channels { column-gap: 14px; }
     .rv-channels ul { gap: 8px 14px; }
     .rv-channels__label, .rv-channels li { font-size: 14px; }
     .rv-channels li { gap: 6px; }
@@ -312,16 +319,17 @@
   /* a phone: the demo is the hero. The title, the line and the chat straight under them, with no phone drawn
      round it (the visitor already holds one), filling the rest of the first screen down to 12px above its foot, so
      the whole chat and the field to write in show without a scroll. --rv-top is where the chat starts down the page,
-     measured by the script under the hero (400px without it). No button: the chat is the button, a tap on it opens it
-     full screen (wa-demo.js); the phone bar takes "Prueba la demo" once the hero has gone (system.js) */
+     measured by the script under the hero (400px without it). The button stays, full width, over the chat (a tap on the
+     chat also opens it full screen, wa-demo.js); the phone bar takes "Prueba la demo" once it has scrolled away (system.js) */
   @media (max-width: 639px) {
     main > .hero.hero--stage { padding: calc(var(--nav) + 20px) 0 40px; }
     .hero--stage { --rv-phone: clamp(250px, calc(100svh - var(--rv-top, 400px) - 12px), 620px); --rv-cut: 0.62; }
     .rv-copy { text-align: left; justify-items: start; }
     .rv-copy h1 { font-size: clamp(30px, 6.4vw + 9px, 36px); line-height: 1.04; text-wrap: balance; }
     .rv-copy .hero__lead { margin-top: var(--s-3); }
-    .hero--stage .btn-row { display: none; }
-    .rv-channels { justify-content: flex-start; margin-top: var(--s-4); }
+    .hero--stage .btn-row { margin-top: var(--s-4); width: 100%; }
+    .hero--stage .btn-row .btn { width: 100%; }
+    .rv-channels { justify-items: start; margin-top: var(--s-4); }
     .rv-channels__label { display: none; }
     .rv-channels ul { gap: 8px 14px; }
     .rv-channels li { gap: 6px; font-size: 14px; }
@@ -352,9 +360,11 @@
   #como .frame--split { --ratio: 82%; background: var(--surface); border-color: rgb(255 255 255 / 0.07); border-radius: 24px; }
   #como .frame .dg { position: absolute; inset: 0; }
 
-  /* phone and tablet: a section is as tall as its content (not a whole screen), so no white gaps */
+  /* phone and tablet: a section is as tall as its content (not a whole number of screens, so no white gaps), and never
+     shorter than one screen, so the next section's ground never shows under it */
   @media (max-width: 1023px) {
-    main > :is(section, .section):not(.hero), footer.closing { height: auto; min-height: 0; padding: 72px 0 56px; }
+    main > :is(section, .section):not(.hero), footer.closing { height: auto; min-height: 100vh; min-height: 100lvh; padding: 72px 0 56px; }
+    footer.closing { min-height: 0; }   /* the last thing on the page: as tall as what it holds */
     footer.closing { padding-bottom: calc(40px + var(--bar)); }
     main > :is(section, .section) > .wrap > .fill { flex: 0 0 auto; }
     #como .frame { min-height: 420px; }
@@ -390,6 +400,9 @@
   .qa__item[open] .qa__icon::after { rotate: 0deg; }
   .qa__a { padding: 0 calc(40px + var(--s-7)) var(--s-5) 0; margin-top: calc(-1 * var(--s-2)); }
   .qa__a p { color: var(--muted); max-width: 60ch; }
+  /* seven questions and one answer open hold a screen at 1440x900; on a shorter screen, or with a long answer open, the
+     section grows rather than run into the footer */
+  @media (min-width: 1280px) { #faq { height: auto; min-height: 100vh; min-height: 100svh; } }
   /* the answer slides open where the browser can animate to its height; elsewhere it opens at once */
   .qa__item::details-content { block-size: 0; overflow: clip; transition: block-size .35s cubic-bezier(.2, .8, .2, 1), content-visibility .35s allow-discrete; }
   .qa__item[open]::details-content { block-size: auto; }
@@ -401,16 +414,21 @@
   /* ---------- the close: black, a blue light over the question, the two buttons, then one line: the logo and the
      company, the contact and the legal pages ---------- */
   footer.closing { background-image: radial-gradient(60% 46% at 50% 0%, rgb(10 110 224 / 0.26), transparent 70%); }
-  .closing__cta { justify-content: center; }
-  .close__head { display: grid; justify-items: center; gap: var(--s-5); text-align: center; }
+  .close__head { display: grid; justify-items: start; gap: var(--s-5); text-align: left; }
   .close__head h2 { max-width: 620px; }
   .close__head .t-lead { max-width: 600px; }
-  .close__head .btn-row { justify-content: center; margin-top: var(--s-2); }
+  .close__head .btn-row { justify-content: flex-start; margin-top: var(--s-2); }
+  @media (min-width: 1024px) {
+    .close__head { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; align-items: start; }
+    .close__head h2 { grid-column: 1 / span 6; grid-row: 1 / span 2; max-width: none; }
+    .close__head .t-lead { grid-column: 7 / span 6; grid-row: 1; margin-top: 6px; }
+    .close__head .btn-row { grid-column: 7 / span 6; grid-row: 2; margin-top: 0; }
+  }
   html[data-buttons] :is(.close__head, .card--plan) .btn--secondary { background: rgb(255 255 255 / 0.06); border: 1px solid rgb(255 255 255 / 0.16); color: var(--ink); text-decoration: none; padding-inline: var(--s-5); }
   html[data-buttons] :is(.close__head, .card--plan) .btn--secondary:hover { background: rgb(255 255 255 / 0.12); }
   html[data-buttons] :is(.close__head, .card--plan) .btn--secondary::after { display: none; }
   :is(.close__head, .card--plan) .btn img { width: 20px; height: 20px; }
-  @media (max-width: 639px) { .close__head { text-align: left; justify-items: start; } .close__head .btn-row { flex-direction: column; align-self: stretch; } .close__head .btn { width: 100%; } }
+  @media (max-width: 639px) { .close__head .btn-row { flex-direction: column; align-self: stretch; } .close__head .btn { width: 100%; } }
   .footer__legal { align-items: center; }
   .footer__id { display: inline-flex; align-items: center; gap: var(--s-3); }
   .footer__brand { display: inline-flex; align-items: center; min-height: 44px; }
@@ -418,7 +436,7 @@
   .footer__policies { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); }
   .footer__policies a:hover { color: var(--ink); }
   /* the content pages (scripts/build-pages.cjs writes the links between the guides markers in the footer) */
-  .footer__guides { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2) var(--s-5); font-size: 15px; }
+  .footer__guides { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: var(--s-2) var(--s-5); font-size: 15px; }
   .footer__guides a { color: var(--muted); text-decoration: none; }
   .footer__guides a:hover { color: var(--ink); }
   @media (max-width: 639px) { .footer__guides { flex-direction: column; justify-content: flex-start; } .footer__guides a { display: inline-flex; align-items: center; min-height: 40px; } }
@@ -484,7 +502,7 @@
   }
   @media (max-width: 379px) { .cmp { --vc: 56px; } .cmp thead th { font-size: 12px; } .cmp tbody th { font-size: 14px; hyphens: auto; } }
 
-  /* ---------- why: the photograph left, the words right, and under them the same patient without Sofía and with her ---------- */
+  /* ---------- why: the words left, the photograph right, and under the words the same patient without Sofía and with her ---------- */
   .mx { align-items: stretch; }
   .mx-text { display: flex; flex-direction: column; align-items: flex-start; min-height: 0; }
   .mx-text h2 .muted { color: var(--muted); }
@@ -492,16 +510,18 @@
   .mx-text__more .t-lead { color: var(--ink); }
   .mx-vs { display: grid; gap: 8px; align-self: stretch; margin: auto 0 0; padding: var(--s-5) 0 0; list-style: none; }
   .mx-vs li { padding: 12px 14px; border-radius: 12px; font-size: 15px; line-height: 1.45; }
+  .mx-vs p { margin: 0; color: inherit; font: inherit; }
   .mx-vs b { font-weight: 600; }
   .mx-vs .is-lost { background: #fbeeec; color: #8f2f22; }
   .mx-vs .is-won { background: #e9f6ef; color: #0b5532; }
   .mx-photo { position: relative; min-height: 0; border-radius: 24px; background: var(--surface); }
   .mx-photo > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 42% 42%; border-radius: inherit; }
 
-  /* desktop: the photograph on the left seven columns, the words on the right four */
+  /* desktop: the hero's split, the words on the left five columns and the photograph on the right six */
   @media (min-width: 1280px) {
-    .mx > .mx-photo { grid-column: 1 / span 7; grid-row: 1; }
-    .mx > .mx-text { grid-column: 9 / span 4; grid-row: 1; }
+    .mx > .mx-text { grid-column: 1 / span 5; grid-row: 1; }
+    .mx > .mx-photo { grid-column: 7 / span 6; grid-row: 1; }
+    .mx-photo > img { object-position: 20% 42%; }   /* the narrower frame keeps the clinic's sign in it */
   }
   /* 1024 to 1279: the words on top (heading left, the rest right), the photograph the whole width under them */
   @media (max-width: 1279px) {
@@ -525,7 +545,8 @@
     .mx-photo > img { position: static; height: auto; aspect-ratio: 3 / 2; border-radius: 20px; }
   }
 
-  /* ---------- more: when Sofía writes, the title, the client's photograph and her WhatsApp laid on its foot ---------- */
+  /* ---------- more: when Sofía writes, the title, the client's photograph and her WhatsApp under it. The photographs are
+     cut from the client's mockup at 540x306: a frame no taller than 5:4 shows them at their size or under, never blown up ---------- */
   .xc-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gutter); margin-top: var(--head-gap); }
   .xc { display: flex; flex-direction: column; min-height: 0; padding: 20px; border-radius: 22px; background: #fff;
     box-shadow: 0 0 0 1px rgb(11 13 16 / 0.05), 0 24px 48px -32px rgb(11 13 16 / 0.3); }
@@ -534,25 +555,24 @@
     border-radius: 999px; background: var(--surface); font: 500 13px/16px var(--font-text); color: var(--muted); }
   .xc__when svg { width: 14px; height: 14px; flex: none; fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   .xc h3 { margin-top: 12px; font: 600 clamp(22px, 0.9vw + 13px, 28px)/1.12 var(--font-display); letter-spacing: -0.025em; }
-  .xc__photo { position: relative; flex: 1 1 0; min-height: 150px; margin-top: 18px; border-radius: 16px; overflow: hidden; background: var(--surface); }
+  .xc__photo { position: relative; flex: none; aspect-ratio: 5 / 4; margin-top: 18px; border-radius: 16px; overflow: hidden; background: var(--surface); }
   .xc__photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  /* the WhatsApp she sends, laid over the photograph's foot: the sent green, the tail's corner, read ticks (the hero phone's colours) */
+  /* the WhatsApp she sends, under the photograph: the sent green, the tail's corner, read ticks (the hero phone's colours) */
   .xc__msg { position: relative; z-index: 1; display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: start; gap: 10px;
-    margin: -30px 14px 0; padding: 11px 12px 10px 11px; border-radius: 14px 14px 4px 14px; background: #d9fdd3; color: #111b21;
-    font: 400 16px/1.35 var(--font-text); box-shadow: 0 12px 24px -12px rgb(11 13 16 / 0.4), 0 1px 1px rgb(11 13 16 / 0.08); }
+    margin: 14px 0 0; padding: 11px 12px 10px 11px; border-radius: 14px 14px 4px 14px; background: #d9fdd3; color: #111b21;
+    font: 400 16px/1.35 var(--font-text); box-shadow: 0 1px 1px rgb(11 13 16 / 0.08); }
   .xc__msg > img { width: 26px; height: 26px; }
   .xc__ticks { float: right; width: 16px; height: 11px; margin: 8px 0 0 10px; color: #53bdeb; }
   /* desktop: the three cards share rows (subgrid), so pills, titles, photographs and messages line up */
   @media (min-width: 1024px) {
-    .xc-row { grid-template-rows: auto auto minmax(0, 1fr) auto; row-gap: 0; }
+    .xc-row { grid-template-rows: auto auto auto auto; row-gap: 0; align-content: start; }
     .xc { display: grid; grid-row: span 4; grid-template-rows: subgrid; }
   }
   @media (max-width: 1279px) { main > .section > .wrap > .xc-row.fill { flex: 1 0 auto; } }
-  /* 1024 to 1279: narrow cards, so the message sits under the photograph instead of on it */
+  /* 1024 to 1279: narrow cards, a size smaller */
   @media (min-width: 1024px) and (max-width: 1279px) {
     .xc { padding: 18px; }
-    .xc__photo { min-height: 180px; }
-    .xc__msg { margin: 12px 0 0; font-size: 15px; box-shadow: none; }
+    .xc__msg { margin-top: 12px; font-size: 15px; }
   }
   /* tablet: one card a row, the photograph left, the pill, title and message right */
   @media (max-width: 1023px) {
@@ -561,15 +581,15 @@
     .xc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 24px; }
     .xc__when { grid-column: 2; grid-row: 1; margin-top: 4px; }
     .xc h3 { grid-column: 2; grid-row: 2; }
-    .xc__photo { grid-column: 1; grid-row: 1 / span 3; margin-top: 0; aspect-ratio: 16 / 10; min-height: 0; }
+    .xc__photo { grid-column: 1; grid-row: 1 / span 3; margin-top: 0; aspect-ratio: 16 / 10; }
     .xc__msg { grid-column: 2; grid-row: 3; align-self: end; margin: 16px 0 0; }
   }
-  /* phone: the card as on a desktop, the photograph at 16:10, the message on its foot */
+  /* phone: the card as on a desktop, the photograph at 16:10, the message under it */
   @media (max-width: 639px) {
     .xc-row { gap: 16px; }
     .xc { display: flex; padding: 16px; }
     .xc__photo { flex: none; aspect-ratio: 16 / 10; margin-top: 16px; }
-    .xc__msg { margin: -26px 10px 0; font-size: 15px; }
+    .xc__msg { margin-top: 12px; font-size: 15px; }
   }
 </style>
 </head>
@@ -645,8 +665,8 @@
     })();
   </script>
 
-  <!-- WHY: on a desktop the photograph of the dentist at work on the left seven columns, the words on the right and,
-       under them, the same patient without Sofía and with her. Under 1280 the words go on top and the photograph runs
+  <!-- WHY: on a desktop the words on the left five columns and, under them, the same patient without Sofía and with
+       her; the photograph of the dentist at work on the right six (the hero's split). Under 1280 the words go on top and the photograph runs
        the whole width under them. The photograph is a stand-in for the client's own -->
   <section class="section" id="minuto" aria-labelledby="minuto-h">
     <div class="wrap">
@@ -658,12 +678,12 @@
             <a class="link" href="#demo">Prueba la demo</a>
           </div>
           <ul class="mx-vs" aria-label="El mismo paciente, sin Sofía y con Sofía">
-            <li class="is-lost"><b>Sin Sofía:</b> le llamas al acabar la consulta y ya tiene cita en otra clínica.</li>
-            <li class="is-won"><b>Con Sofía:</b> le contesta al momento y la cita es contigo.</li>
+            <li class="is-lost"><p><b>Sin Sofía:</b> le llamas al acabar la consulta y ya tiene cita en otra clínica.</p></li>
+            <li class="is-won"><p><b>Con Sofía:</b> le contesta al momento y la cita es contigo.</p></li>
           </ul>
         </div>
         <div class="mx-photo">
-          <img src="assets/img/photo-es-clinica.jpg" srcset="assets/img/photo-es-clinica-500.jpg 500w, assets/img/photo-es-clinica-960.jpg 960w, assets/img/photo-es-clinica.jpg 1280w" sizes="(max-width: 1279px) 100vw, 760px" width="1280" height="854" alt="Un dentista con mascarilla y lupas atiende a una paciente en una clínica dental con vistas a una calle de Madrid" loading="lazy" decoding="async">
+          <img src="assets/img/photo-es-clinica.jpg" srcset="assets/img/photo-es-clinica-500.jpg 500w, assets/img/photo-es-clinica-960.jpg 960w, assets/img/photo-es-clinica.jpg 1280w" sizes="(max-width: 1279px) 100vw, 1280px" width="1280" height="854" alt="Un dentista con mascarilla y lupas atiende a una paciente en una clínica dental con vistas a una calle de Madrid" loading="lazy" decoding="async">
         </div>
       </div>
     </div>
@@ -845,6 +865,10 @@
             <summary><span class="qa__q">¿Qué hace con una urgencia?</span><span class="qa__icon" aria-hidden="true"></span></summary>
             <div class="qa__a"><p>Con dolor fuerte, un flemón o un diente roto, le da prioridad y busca el primer hueco libre. No da diagnósticos ni recomienda medicamentos.</p></div>
           </details>
+          <details class="qa__item" name="faq">
+            <summary><span class="qa__q">¿Quién paga los mensajes de WhatsApp?</span><span class="qa__icon" aria-hidden="true"></span></summary>
+            <div class="qa__a"><p>Nosotros. Los mensajes que Sofía envía y recibe por WhatsApp van incluidos en la cuota, en los tres planes.</p></div>
+          </details>
           <!-- the price: the plans are in #precios (site-config.js price, if set, replaces this answer as plain text) -->
           <details class="qa__item" name="faq">
             <summary><span class="qa__q">¿Cuánto cuesta AgendaDental24/7?</span><span class="qa__icon" aria-hidden="true"></span></summary>
@@ -887,7 +911,7 @@
       </nav>
       <!-- guides:end -->
       <div class="footer__legal">
-        <span class="footer__id"><a class="footer__brand" href="#top" aria-label="AgendaDental24/7, volver arriba"><img class="brand-logo" src="assets/img/logo.webp" alt="" width="218" height="192" loading="lazy" decoding="async"></a>&copy; 2026 AgendaDental24/7 · REFLUXE LOIAL SRL</span>
+        <span class="footer__id"><a class="footer__brand" href="#top" aria-label="AgendaDental24/7, volver arriba"><img class="brand-logo" src="assets/img/logo.webp" alt="" width="218" height="192" loading="lazy" decoding="async"></a><span>&copy; 2026 AgendaDental24/7 · REFLUXE LOIAL SRL</span></span>
         <nav class="footer__policies" aria-label="Contacto e información legal"><a href="/sobre-nosotros">Sobre nosotros</a><a href="/contacto">Contacto</a><a href="https://wa.me/34663291101?text=Hola%2C%20quiero%20informaci%C3%B3n%20de%20AgendaDental24%2F7%20para%20mi%20cl%C3%ADnica." data-link="whatsapp">WhatsApp</a><a href="mailto:hola@agendadental247.com" data-link="email">Correo</a><a href="/aviso-legal">Aviso legal</a><a href="/privacidad">Privacidad</a><a href="/cookies">Cookies</a></nav>
       </div>
     </div>
