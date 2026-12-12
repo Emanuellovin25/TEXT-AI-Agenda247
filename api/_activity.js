@@ -67,7 +67,8 @@ function callOf(mensajes) {
 }
 
 /** After each reply of Sofía's: the conversation so far (history = all its messages, the reply included). */
-async function saveConversation(req, { id, slug, history, prueba }) {
+/** fin: Sofía said goodbye in this reply; the conversation stays ended (fin: when) even if the visitor writes again. */
+async function saveConversation(req, { id, slug, history, prueba, fin }) {
   if (!store.ready) return;
   try {
     const before = store.json(await store.one("GET", `conv:${id}`));
@@ -79,6 +80,7 @@ async function saveConversation(req, { id, slug, history, prueba }) {
       inicio: before?.inicio || now, actualizada: now,
       donde: before?.donde || where(req),
       mensajes, ...(llamada ? { llamada } : {}),
+      ...(before?.fin || fin ? { fin: before?.fin || now } : {}),
     };
     const cmds = [["SET", `conv:${id}`, JSON.stringify(conv), "EX", TTL]];
     if (!before) {
@@ -86,8 +88,10 @@ async function saveConversation(req, { id, slug, history, prueba }) {
       cmds.push(...eventCmds(slug, { t: now, tipo: "conversacion", id, donde: conv.donde, prueba: conv.prueba }));
     }
     if (llamada && !before?.llamada) cmds.push(...eventCmds(slug, { t: now, tipo: "llamada", id, llamada, donde: conv.donde, prueba: conv.prueba }));
+    // the demo just ended: a step of its own, after the call (+1 ms: the newest first)
+    if (conv.fin && !before?.fin) cmds.push(...eventCmds(slug, { t: now + 1, tipo: "fin", id, donde: conv.donde, prueba: conv.prueba }));
     const n = mensajes.filter((m) => m.role === "user").length;
-    cmds.push(["HSET", "admin:vivo", id, JSON.stringify({ slug, t: now, n, prueba: conv.prueba, donde: conv.donde })], ["EXPIRE", "admin:vivo", 86400], store.BUMP);
+    cmds.push(["HSET", "admin:vivo", id, JSON.stringify({ slug, t: now, n, prueba: conv.prueba, donde: conv.donde, ...(conv.fin ? { fin: true } : {}) })], ["EXPIRE", "admin:vivo", 86400], store.BUMP);
     await store.run(cmds, WAIT);
   } catch (e) {
     console.error("[demo] store:", e.message);

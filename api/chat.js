@@ -309,6 +309,8 @@ module.exports = async function handler(req, res) {
   const note = notes.join("\n").slice(0, MAX_NOTE_CHARS);
   const history = [...msgs, note ? { role: "assistant", text, note } : { role: "assistant", text }];
   console.log("[chat]", JSON.stringify({ id: id.slice(0, 8), ...(demo ? { demo: demo.slug } : {}), turn: history.filter((m) => m.role === "user").length, ms: Date.now() - started, effort: EFFORT, ...usage, tools: notes.map((n) => n.split("(")[0]), refused }));
-  if (demo) await activity.saveConversation(req, { id, slug: demo.slug, history, prueba: isAdmin(req) });
+  // the demo is over once Sofía says goodbye (with the call booked, the page shows the WhatsApp button)
+  const fin = cta || /que tenga un buen d[ií]a/i.test(text);
+  if (demo) await activity.saveConversation(req, { id, slug: demo.slug, history, prueba: isAdmin(req), fin });
   return send(res, 200, { ok: true, text, ...(note ? { note } : {}), sig: sign(id, history), cta, hist: history });
 };

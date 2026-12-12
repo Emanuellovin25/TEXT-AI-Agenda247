@@ -173,6 +173,7 @@
   .tl .sent .ic { background: var(--blue-soft); color: var(--blue); }
   .tl .abierta .ic, .tl .conversacion .ic { background: var(--green-soft); color: var(--green); }
   .tl .llamada .ic { background: var(--amber-soft); color: var(--amber); }
+  .tl .fin .ic { background: #eef0f3; color: var(--ink); }
   .tl .body { min-width: 0; padding-top: 4px; }
   .tl .what { font-weight: 600; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .tl .what button { border: 0; background: none; padding: 0; font-weight: 600; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
@@ -239,13 +240,15 @@
   .feed .t { font-size: 12.5px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .feed .line { grid-column: 2 / 4; display: flex; gap: 8px; min-width: 0; font-size: 13px; color: var(--muted); }
   .feed .line .what { flex: none; font-weight: 550; }
-  .feed .line .what.sent { color: var(--blue); } .feed .line .what.abierta, .feed .line .what.conversacion { color: var(--green); } .feed .line .what.llamada { color: var(--amber); }
+  .feed .line .what.sent { color: var(--blue); } .feed .line .what.abierta, .feed .line .what.conversacion { color: var(--green); } .feed .line .what.llamada { color: var(--amber); } .feed .line .what.fin { color: var(--ink); }
   .feed .line .where { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* live: chats going on now, what just came in */
   .st.live { color: var(--green); font-weight: 600; } .st.live::before { background: var(--green); animation: pulse 1.6s ease-out infinite; }
   .st.pill.live { background: var(--green-soft); }
+  .st.ended { color: var(--ink); font-weight: 600; } .st.ended::before { background: var(--muted); }
   .tag.live { background: var(--green-soft); color: var(--green); }
   .feed .line .what.live { color: var(--green); }
+  .feed .line .what.ended { color: var(--ink); }
   .feed li.new, .tl > li.new { animation: fresh 8s ease-out; }
   .side__foot .live { display: inline-flex; align-items: center; gap: 6px; padding-left: 4px; color: var(--green); font-weight: 550; }
   .side__foot .live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: pulse 2s ease-out infinite; }
@@ -499,19 +502,28 @@ function sends(d) {
   if (!d.enviado) return [];
   return [{ t: typeof d.enviado === "number" ? d.enviado : 0, a: d.enviado_a || "" }];
 }
-const real = (d) => (d.eventos || []).filter((e) => !e.prueba);
+/** What happened as you see it: your own tests too while "Show my tests" is on */
+const seen = (d) => (d.eventos || []).filter((e) => S.tests || !e.prueba);
 const NOW_MS = 2 * 60_000; // a chat with a message in the last 2 minutes is going on now
-/** The chats going on now (yours too while your tests are shown), newest first; of one clinic, or of all. */
-const liveNow = (slug) => S.vivo.filter((c) => (!slug || c.slug === slug) && (S.tests || !c.prueba) && Date.now() - c.t < NOW_MS).sort((a, b) => b.t - a.t);
+/** The chats with a message in the last 2 minutes (yours too while your tests are shown), newest first; of one clinic, or of all. */
+const recentChats = (slug) => S.vivo.filter((c) => (!slug || c.slug === slug) && (S.tests || !c.prueba) && Date.now() - c.t < NOW_MS).sort((a, b) => b.t - a.t);
+/** Of those, the ones going on now: not the ones where Sofía already said goodbye (fin) */
+const liveNow = (slug) => recentChats(slug).filter((c) => !c.fin);
 const LIVE_ST = { k: "live", text: "Chatting now" };
+/** A clinic's status: chatting now, or the furthest step (status) */
+const chatSt = (d) => (liveNow(d.slug).length ? LIVE_ST : status(d));
+const nowKeyOf = () => recentChats().map((c) => `${c.id}${c.fin ? ":fin" : ""}`).join();
 /** One event, the same in the activity of all clinics and in a clinic's: "abierta:clinica-x:1765560000000" */
 const keyOf = (e, slug = e.slug) => `${e.tipo}:${slug}:${e.t}`;
 /** How far the clinic got: { k: new|sent|opened|call, text } */
 function status(d) {
-  const ev = real(d);
-  if (ev.some((e) => e.tipo === "llamada")) return { k: "call", text: "Call booked" };
-  const opens = ev.filter((e) => e.tipo === "abierta").length;
-  if (opens || ev.length) return { k: "opened", text: opens > 1 ? `Opened ${opens}×` : "Opened" };
+  const ev = seen(d);
+  const of = (tipo) => ev.filter((e) => e.tipo === tipo);
+  const test = (list) => list.length > 0 && list.every((e) => e.prueba); // only your own tests got it there
+  if (of("llamada").length) return { k: "call", text: "Call booked", test: test(of("llamada")) };
+  if (of("fin").length) return { k: "ended", text: "Chat ended", test: test(of("fin")) };
+  const opens = of("abierta").length;
+  if (opens || ev.length) return { k: "opened", text: opens > 1 ? `Opened ${opens}×` : "Opened", test: test(ev) };
   const s = sends(d)[0];
   if (s) { const day = s.t ? short(s.t, true) : ""; return { k: "sent", text: `Sent ${/^(Today|Yesterday)$/.test(day) ? day.toLowerCase() : day}`.trim() }; }
   return { k: "new", text: "Not sent" };
@@ -519,7 +531,7 @@ function status(d) {
 /** The last thing that happened, for the order of the list: { t, dateOnly } */
 function last(d) {
   const chats = S.vivo.filter((c) => c.slug === d.slug && (S.tests || !c.prueba)).map((c) => c.t);
-  const t = Math.max(0, ...real(d).map((e) => e.t), ...sends(d).map((s) => s.t || 0), ...chats);
+  const t = Math.max(0, ...seen(d).map((e) => e.t), ...sends(d).map((s) => s.t || 0), ...chats);
   return t ? { t, dateOnly: false } : { t: createdT(d), dateOnly: true };
 }
 const BROKEN = new Set(); // logos that did not load: asked once per visit
@@ -601,7 +613,7 @@ async function refresh(quiet) {
 /* ------------------------------------------------------------ live */
 
 const TITLE = document.title;
-const NEWS = { abierta: "opened the demo", conversacion: "is chatting with Sofía", llamada: "booked a call" };
+const NEWS = { abierta: "opened the demo", conversacion: "is chatting with Sofía", llamada: "booked a call", fin: "finished the demo" };
 /** What came in since the last load: lit for a moment, said in a toast, and counted in the tab's title if hidden. */
 function announce(news) {
   if (!news.length) return;
@@ -631,8 +643,8 @@ async function poll() {
     const j = await api("rev");
     setLive(true);
     if ((j.rev != null && j.rev !== S.rev) || Date.now() - S.loadedAt > 5 * 60_000) await refresh(true);
-    else if (liveNow().map((c) => c.id).join() !== nowKey) {
-      // a chat stopped being "now", with nothing new
+    else if (nowKeyOf() !== nowKey) {
+      // a chat stopped being "now" (or "ended"), with nothing new
       renderList();
       if (S.route.view === "clinic") S.pane?.update(); else if (S.route.view !== "new") renderPane(true);
     }
@@ -677,7 +689,7 @@ const FILTERS = {
   all: () => true,
   tosend: (d) => !sends(d).length,
   sent: (d) => sends(d).length > 0,
-  opened: (d) => real(d).length > 0,
+  opened: (d) => seen(d).length > 0,
 };
 
 function renderList() {
@@ -699,14 +711,15 @@ function renderList() {
     el("span", { class: "time", text: lastEv ? short(lastEv.t) : "" }),
     el("span", { class: "sub", text: lastEv ? `${VERB[lastEv.tipo] || ""} · ${lastEv.nombre}` : "Nothing yet" }));
 
-  nowKey = liveNow().map((c) => c.id).join();
+  nowKey = nowKeyOf();
   const items = rows.map(({ d, l }) => {
-    const st = liveNow(d.slug).length ? LIVE_ST : status(d);
+    const st = chatSt(d);
     return el("a", { class: "item", href: `#/c/${encodeURIComponent(d.slug)}`, "aria-current": (v === "clinic" || v === "chat") && S.route.slug === d.slug ? "page" : null },
       avatar(d),
       el("span", { class: "name", text: d.nombre }),
       el("span", { class: "time", text: l.t ? short(l.t, l.dateOnly) : "" }),
-      el("span", { class: "sub" }, el("span", { class: `st ${st.k}`, text: st.text }), d.ciudad ? el("span", { class: "city", text: d.ciudad }) : null));
+      el("span", { class: "sub" }, el("span", { class: `st ${st.k}`, text: st.text }), st.test ? el("span", { class: "tag", text: "test" }) : null,
+        d.ciudad ? el("span", { class: "city", text: d.ciudad }) : null));
   });
   const none = !S.demos.length ? "No demos yet." : "No clinics here.";
   $("#list").replaceChildren(activityRow, el("div", { class: "sep" }), ...(items.length ? items : [el("p", { class: "none", text: none })]));
@@ -786,7 +799,7 @@ function chatView(slug, id) {
     el("header", { class: "chathead" },
       el("h1", { text: d.nombre }),
       el("div", { class: "meta" }, el("span", { text: [plural(said, "message", "messages"), english(c.donde), when(c.inicio)].filter(Boolean).join(" · ") }),
-        liveNow(slug).some((x) => x.id === id) ? el("span", { class: "tag live", text: "now" }) : null,
+        liveNow(slug).some((x) => x.id === id) ? el("span", { class: "tag live", text: "now" }) : c.fin ? el("span", { class: "tag", text: "ended" }) : null,
         c.prueba ? el("span", { class: "tag", text: "test" }) : null),
       c.llamada ? el("div", { class: "call", text: `Call booked: ${callText(c.llamada)}` }) : null),
     el("div", { class: "chat full" }, ...bubbles(c)));
@@ -806,7 +819,8 @@ function feedItems() {
   for (const d of S.demos) for (const s of sends(d)) if (s.t) out.push({ tipo: "sent", t: s.t, a: s.a, slug: d.slug, nombre: d.nombre });
   return out.sort((a, b) => b.t - a.t);
 }
-const VERB = { sent: "Sent", abierta: "Opened", conversacion: "Chatted", llamada: "Call booked" };
+const VERB = { sent: "Sent", abierta: "Opened", conversacion: "Chatted", llamada: "Call booked", fin: "Chat ended" };
+const CHAT_EV = new Set(["conversacion", "llamada", "fin"]); // these open their conversation
 
 function activityView() {
   const n = (f) => S.demos.filter(f).length;
@@ -819,21 +833,21 @@ function activityView() {
     const d = find(e.slug) || { slug: e.slug, nombre: e.nombre };
     const detail = e.tipo === "sent" ? (e.a ? `to ${pretty(e.a)}` : "") : e.tipo === "llamada" ? callText(e.llamada) : english(e.donde);
     return el("li", { class: [e.prueba && "test", S.fresh.has(keyOf(e)) && "new"].filter(Boolean).join(" ") || null },
-      el("a", { href: e.id && (e.tipo === "conversacion" || e.tipo === "llamada") ? chatHref(e.slug, e.id) : `#/c/${encodeURIComponent(e.slug)}` },
+      el("a", { href: e.id && CHAT_EV.has(e.tipo) ? chatHref(e.slug, e.id) : `#/c/${encodeURIComponent(e.slug)}` },
         avatar(d, "sm"),
         el("span", { class: "name", text: d.nombre || e.slug }),
         el("span", { class: "t", text: when(e.t) }),
         el("span", { class: "line" }, el("span", { class: `what ${e.tipo}`, text: VERB[e.tipo] || e.tipo }), detail ? el("span", { class: "where", text: detail }) : null,
           e.prueba ? el("span", { class: "tag", text: "test" }) : null)));
   });
-  const now = liveNow().map((c) => {
+  const now = recentChats().map((c) => {
     const d = find(c.slug) || { slug: c.slug, nombre: c.slug };
     return el("li", {},
       el("a", { href: chatHref(c.slug, c.id) },
         avatar(d, "sm"),
         el("span", { class: "name", text: d.nombre }),
         el("span", { class: "t", text: hm(c.t) }),
-        el("span", { class: "line" }, el("span", { class: "what live", text: "Chatting now" }),
+        el("span", { class: "line" }, el("span", { class: c.fin ? "what ended" : "what live", text: c.fin ? "Chat ended" : "Chatting now" }),
           el("span", { class: "where", text: [plural(c.n, "message", "messages"), english(c.donde)].filter(Boolean).join(" · ") }),
           c.prueba ? el("span", { class: "tag", text: "test" }) : null)));
   });
@@ -990,7 +1004,7 @@ function clinicPane(slug) {
         el("span", { class: "line" }, el("span", { class: "what conversacion", text: plural(said.length, "message", "messages") }),
           c.llamada ? el("span", { class: "what llamada", text: "call booked" }) : null,
           c.donde ? el("span", { class: "where", text: english(c.donde) }) : null,
-          now.some((x) => x.id === c.id) ? el("span", { class: "tag live", text: "now" }) : null,
+          now.some((x) => x.id === c.id) ? el("span", { class: "tag live", text: "now" }) : c.fin ? el("span", { class: "tag", text: "ended" }) : null,
           c.prueba ? el("span", { class: "tag", text: "test" }) : null)));
     }));
   }
@@ -1005,12 +1019,12 @@ function clinicPane(slug) {
       const conv = e.id ? (S.convs[slug] || []).find((c) => c.id === e.id) : null;
       const lv = e.tipo === "conversacion" && e.id ? liveNow(slug).find((c) => c.id === e.id) : null;
       const said = Math.max(conv ? conv.mensajes.filter((m) => m.role === "user").length : 0, lv?.n || 0);
-      const label = { sent: e.a ? `Sent to ${pretty(e.a)}` : "Sent", abierta: "Opened", conversacion: "Chatted", llamada: "Call booked" }[e.tipo] || e.tipo;
-      const what = (e.tipo === "conversacion" || e.tipo === "llamada") && e.id
-        ? el("a", { href: chatHref(slug, e.id) }, e.tipo === "llamada" ? label : said ? `${label} · ${plural(said, "message", "messages")}` : label, icon("next"))
+      const label = e.tipo === "sent" ? (e.a ? `Sent to ${pretty(e.a)}` : "Sent") : VERB[e.tipo] || e.tipo;
+      const what = CHAT_EV.has(e.tipo) && e.id
+        ? el("a", { href: chatHref(slug, e.id) }, e.tipo === "conversacion" && said ? `${label} · ${plural(said, "message", "messages")}` : label, icon("next"))
         : el("span", { text: label });
       const sub = e.tipo === "llamada" ? callText(e.llamada) : e.tipo === "sent" ? "" : english(e.donde);
-      const ic = { sent: "send", abierta: "eye", conversacion: "chat", llamada: "phone" }[e.tipo] || "pulse";
+      const ic = { sent: "send", abierta: "eye", conversacion: "chat", llamada: "phone", fin: "check" }[e.tipo] || "pulse";
       return el("li", { class: `${e.tipo}${e.prueba ? " test" : ""}${S.fresh.has(keyOf(e, slug)) ? " new" : ""}` },
         el("span", { class: "ic" }, icon(ic)),
         el("div", { class: "body" }, el("div", { class: "what" }, what, lv ? el("span", { class: "tag live", text: "now" }) : null,
@@ -1110,7 +1124,7 @@ function clinicPane(slug) {
     const x = cur();
     if (!x) return;
     if (fresh && asked.size && convsState !== "loading") loadConvs();
-    const st = liveNow(slug).length ? LIVE_ST : status(x);
+    const st = chatSt(x);
     pill.className = `st pill ${st.k}`;
     pill.textContent = st.text;
     renderRecord();
