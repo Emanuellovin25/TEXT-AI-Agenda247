@@ -71,8 +71,8 @@ Domeniul e `https://agendadental247.com` (`www` trimite aici). Adresa e scrisă 
 | `consultar_agenda` | Orele libere ale clinicii demo: luni–vineri 9–21, sâmbătă 10–14, duminică închis. Programările durează 30 de minute. Agenda e simulată (unele ore sunt mereu ocupate, ca să pară reală). Dă două ore de oferit și, dacă ziua cerută e plină, următoarea zi cu loc. |
 | `reservar_cita` | Verifică ora și telefonul (minimum 9 cifre) și confirmă programarea pacientului. Nu se salvează nicăieri: e o clinică de demo. |
 | `calcular_perdidas` | Pacienți pe zi × 5 = pe săptămână, × 4 = pe lună, × valoarea unui pacient (1.500 €). |
-| `horarios_llamada_creador` | Orele pentru apelul cu tine, după regulile Sofíei vocale: azi și următoarele 2 zile, din 30 în 30 de minute, duminică–joi 7:00–21:00, vineri până la 15:00, sâmbătă niciodată. Nu verifică Google Calendar. |
-| `reservar_llamada` | Trimite apelul rezervat (nume, clinică, WhatsApp, ora, pierderile calculate, toată conversația) la `LEAD_WEBHOOK_URL`. Îl scrie întotdeauna și în logul funcției din Vercel. |
+| `horarios_llamada_creador` | Orele pentru programarea de 15 minute cu tine, după regulile Sofíei vocale: azi și următoarele 2 zile, din 30 în 30 de minute, duminică–joi 7:00–21:00, vineri până la 15:00, sâmbătă niciodată. Scoate orele deja ocupate în Google Calendar-ul tău (când e conectat, vezi mai jos). |
+| `reservar_llamada` | Verifică din nou ora în calendar, apoi creează evenimentul în Google Calendar-ul tău (titlu, ora Spaniei, nume, clinică, WhatsApp cu link `wa.me`, pierderile calculate). Îl trimite și la `LEAD_WEBHOOK_URL`, dacă există, și îl scrie întotdeauna în logul funcției din Vercel. Doar aceste programări ajung în calendar: ale pacienților rămân în demo. |
 
 - **Ora curentă** din Madrid ajunge la model ca mesaj de sistem după conversație, ca promptul și uneltele să rămână în cache (prompt caching).
 - **Setări:** effort `low` (răspuns rapid). Se poate schimba cu `CHAT_EFFORT=medium` sau `high`.
@@ -89,9 +89,21 @@ Domeniul e `https://agendadental247.com` (`www` trimite aici). Adresa e scrisă 
 Settings → Environment Variables, apoi un deploy nou:
 
 - `ANTHROPIC_API_KEY`: cheia de la Claude Console (platform.claude.com → API Keys). Fără ea, demo-ul folosește flow-ul încorporat.
-- `LEAD_WEBHOOK_URL` (opțional, dar recomandat): unde ajung apelurile rezervate cu tine, de exemplu un webhook Make, Zapier, n8n sau un „Inbound Webhook” din GoHighLevel. Primește un POST JSON cu `titulo`, `descripcion`, `nombre`, `clinica`, `whatsapp`, `inicio`, `fin` (ora Spaniei, RFC 3339) și `conversacion`. De acolo poți crea evenimentul în Google Calendar și îți poți trimite o notificare. Fără webhook, Sofía îi spune omului „Queda anotado…”, iar datele rămân doar în logul din Vercel.
+- `GOOGLE_SERVICE_ACCOUNT` și `GOOGLE_CALENDAR_ID`: Google Calendar-ul în care intră programările cu proprietarii (vezi „Google Calendar” mai jos). Fără ele, Sofía îi spune omului „Queda anotado…”, iar programarea rămâne doar în logul din Vercel (și la webhook, dacă există).
+- `LEAD_WEBHOOK_URL` (opțional): un webhook Make, Zapier, n8n sau un „Inbound Webhook” din GoHighLevel, de exemplu pentru o notificare. Primește un POST JSON cu `titulo`, `descripcion`, `nombre`, `clinica`, `whatsapp`, `inicio`, `fin` (ora Spaniei, RFC 3339) și `conversacion`.
 - `CHAT_SECRET` (opțional): cheia cu care se semnează conversația. Fără ea, se derivă din `ANTHROPIC_API_KEY`.
 - `CHAT_EFFORT` (opțional): `low` (implicit), `medium` sau `high`. Mai mare înseamnă reguli respectate mai strict, dar răspunsuri mai lente.
+
+## Google Calendar (programările cu proprietarii)
+
+Când un proprietar de clinică rezervă cele 15 minute cu tine, Sofía creează direct evenimentul în calendarul tău, în ora Spaniei, fără invitații trimise (`sendUpdates=none`). Înainte să ofere ore, se uită în același calendar și le sare pe cele ocupate. Programările pacienților din demo nu ajung în calendar. Legătura se face cu un cont de serviciu Google (fără bibliotecă, în `api/_tools.js`):
+
+1. În [Google Cloud Console](https://console.cloud.google.com/): un proiect, apoi APIs & Services → Library → **Google Calendar API** → Enable.
+2. IAM & Admin → Service Accounts → Create service account (fără roluri). În contul creat: Keys → Add key → JSON. Se descarcă un fișier `.json`.
+3. În Google Calendar, la calendarul în care vrei programările: Settings and sharing → Share with specific people → adaugi adresa contului de serviciu (`…@….iam.gserviceaccount.com`, e în fișier la `client_email`) cu **Make changes to events**. Tot acolo, la Integrate calendar, copiezi **Calendar ID**.
+4. În Vercel → Settings → Environment Variables: `GOOGLE_SERVICE_ACCOUNT` = tot conținutul fișierului `.json`, `GOOGLE_CALENDAR_ID` = ID-ul de la pasul 3. Apoi un deploy nou.
+
+Dacă Google nu răspunde, Sofía oferă orele după reguli, iar o programare pe care calendarul n-a primit-o îi spune omului „Queda anotado…” (rămâne în log, cu `[calendar]` și motivul). Aceeași programare trimisă de două ori (o reîncercare) face un singur eveniment.
 
 ## Pentru WhatsApp-ul real al clinicilor
 

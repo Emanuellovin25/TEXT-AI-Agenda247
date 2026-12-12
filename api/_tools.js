@@ -5,9 +5,13 @@
 // - The clinic is the demo's "Dental Sonrisa": its diary is simulated (opening hours plus a fixed pattern
 //   of busy slots), and patient bookings are not stored anywhere.
 // - The call with the creator follows the voice agent's rules (VOICE AI/lib/siteDemo.ts, Spain): today and
-//   the next two days, every 30 minutes, Sunday–Thursday 7:00–21:00, Friday until 15:00, never on Saturday.
-//   The booked call goes to LEAD_WEBHOOK_URL when it is set (Make, Zapier, n8n, a GoHighLevel inbound
-//   webhook…), and always to the function's log.
+//   the next two days, every 30 minutes, Sunday–Thursday 7:00–21:00, Friday until 15:00, never on Saturday,
+//   minus what is already busy in the creator's Google Calendar. The booked call becomes an event in that
+//   calendar (GOOGLE_SERVICE_ACCOUNT + GOOGLE_CALENDAR_ID), goes to LEAD_WEBHOOK_URL when it is set (Make,
+//   Zapier, n8n, a GoHighLevel inbound webhook…), and always to the function's log. Only these calls go to
+//   the calendar: the patients' appointments stay in the demo.
+
+const crypto = require("node:crypto");
 
 const TZ = "Europe/Madrid";
 const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
@@ -212,6 +216,83 @@ function calcularPerdidas(input) {
   return lossEstimate(perDay, num(input.valor_paciente));
 }
 
+/* ------------------------------------------------------------ the creator's Google Calendar */
+
+// GOOGLE_SERVICE_ACCOUNT: the JSON key of a Google Cloud service account, the whole file. GOOGLE_CALENDAR_ID: the
+// calendar for the calls, shared with that account's address with "Make changes to events". Without them the
+// calls are offered by the rules alone and go only to the webhook and the log.
+function googleConfig() {
+  const raw = process.env.GOOGLE_SERVICE_ACCOUNT;
+  const calendarId = String(process.env.GOOGLE_CALENDAR_ID || "").trim();
+  if (!raw || !calendarId) return null;
+  try {
+    const sa = JSON.parse(raw);
+    if (!sa.client_email || !sa.private_key) throw new Error("falta client_email o private_key");
+    return { email: sa.client_email, key: String(sa.private_key).replace(/\\n/g, "\n"), calendarId };
+  } catch (e) {
+    console.error("[calendar] GOOGLE_SERVICE_ACCOUNT", e.message);
+    return null;
+  }
+}
+
+let token = null; // { email, value, until }: an access token lasts an hour, so warm instances reuse it
+
+/** An access token for the service account (a signed JWT exchanged at Google, no library needed). */
+async function googleToken(g) {
+  if (token && token.email === g.email && token.until > Date.now() + 60000) return token.value;
+  const now = Math.floor(Date.now() / 1000);
+  const part = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  const claims = { iss: g.email, scope: "https://www.googleapis.com/auth/calendar", aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3600 };
+  const unsigned = `${part({ alg: "RS256", typ: "JWT" })}.${part(claims)}`;
+  const signature = crypto.createSign("RSA-SHA256").update(unsigned).sign(g.key, "base64url");
+  const r = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: `${unsigned}.${signature}` }),
+    signal: AbortSignal.timeout(5000),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.access_token) throw new Error(`token ${r.status} ${j.error_description || j.error || ""}`.trim());
+  token = { email: g.email, value: j.access_token, until: Date.now() + (j.expires_in || 3600) * 1000 };
+  return token.value;
+}
+
+async function calendarApi(g, path, body) {
+  const r = await fetch(`https://www.googleapis.com/calendar/v3${path}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${await googleToken(g)}`, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(6000),
+  });
+  return { ok: r.ok, status: r.status, json: await r.json().catch(() => ({})) };
+}
+
+/** The busy blocks of the calendar between two moments, as [start, end] in ms. Throws when it can't be read. */
+async function busyBlocks(g, from, to) {
+  const { ok, status, json } = await calendarApi(g, "/freeBusy", {
+    timeMin: from.toISOString(), timeMax: to.toISOString(), timeZone: TZ, items: [{ id: g.calendarId }],
+  });
+  const cal = json.calendars?.[g.calendarId];
+  if (!ok || !cal || cal.errors?.length) throw new Error(`freeBusy ${status} ${JSON.stringify(cal?.errors ?? json.error?.message ?? "")}`);
+  return (cal.busy || []).map((b) => [Date.parse(b.start), Date.parse(b.end)]);
+}
+
+/** Creates the event of a booked call. true when it is in the calendar. */
+async function createEvent(g, lead) {
+  // the same conversation booking the same hour twice (a retry) is one event: Google answers 409 the second time
+  const id = crypto.createHash("sha1").update(`${lead.conversacion_id ?? ""}|${lead.inicio}`).digest("hex");
+  const { ok, status, json } = await calendarApi(g, `/calendars/${encodeURIComponent(g.calendarId)}/events?sendUpdates=none`, {
+    id,
+    summary: lead.titulo,
+    description: lead.descripcion,
+    start: { dateTime: lead.inicio, timeZone: TZ },
+    end: { dateTime: lead.fin, timeZone: TZ },
+  });
+  if (ok || status === 409) return true;
+  console.error("[calendar] event", status, json.error?.message ?? "");
+  return false;
+}
+
 /* ------------------------------------------------------------ the call with the creator */
 
 const CALL = 15;         // minutes
@@ -229,7 +310,8 @@ function callStarts(day) {
   return out;
 }
 
-function callDays(now) {
+/** The free starts of today and the next two days: the rules, minus what is busy in the creator's calendar. */
+async function callDays(now) {
   const w = wall(now);
   const today = { y: w.y, m: w.m, d: w.d };
   const earliest = now.getTime() + CALL_NOTICE * 60000;
@@ -239,15 +321,28 @@ function callDays(now) {
     const horarios = callStarts(day).filter((t) => zoned(day, t).getTime() >= earliest);
     days.push({ day, dia: dayLabel(day, today), fecha: ymd(day), horarios });
   }
+  const g = googleConfig();
+  const starts = days.flatMap(({ day, horarios }) => horarios.map((t) => zoned(day, t).getTime()));
+  if (g && starts.length) {
+    try {
+      const busy = await busyBlocks(g, new Date(Math.min(...starts)), new Date(Math.max(...starts) + CALL * 60000));
+      for (const d of days) {
+        d.horarios = d.horarios.filter((t) => {
+          const s = zoned(d.day, t).getTime(), e = s + CALL * 60000;
+          return !busy.some(([a, b]) => s < b && e > a);
+        });
+      }
+    } catch (e) {
+      console.error("[calendar]", e.message); // the rules alone, as without a calendar
+    }
+  }
   return days;
 }
 
-function horariosLlamada(now) {
-  return {
-    zona_horaria: "hora peninsular de España",
-    duracion_minutos: CALL,
-    dias: callDays(now).map(({ dia, fecha, horarios }) => ({ dia, fecha, horarios: horarios.map(hm) })),
-  };
+const diasLlamada = (days) => days.map(({ dia, fecha, horarios }) => ({ dia, fecha, horarios: horarios.map(hm) }));
+
+async function horariosLlamada(now) {
+  return { zona_horaria: "hora peninsular de España", duracion_minutos: CALL, dias: diasLlamada(await callDays(now)) };
 }
 
 async function reservarLlamada(input, now, ctx) {
@@ -261,9 +356,9 @@ async function reservarLlamada(input, now, ctx) {
   if (input.fecha || input.hora) {
     const day = parseDay(input.fecha);
     const t = parseTime(input.hora);
-    const days = callDays(now);
+    const days = await callDays(now); // checked again: the hour may have been taken since it was offered
     const found = day && t != null && days.find((d) => d.fecha === ymd(day) && d.horarios.includes(t));
-    if (!found) return { ok: false, motivo: "ese horario no está disponible", horarios: horariosLlamada(now).dias };
+    if (!found) return { ok: false, motivo: "ese horario no está disponible", horarios: diasLlamada(days) };
     slot = { dia: found.dia, inicio: iso(day, t), fin: iso(day, t + CALL), hora: hm(t) };
   }
 
@@ -271,11 +366,12 @@ async function reservarLlamada(input, now, ctx) {
   const value = num(input.valor_paciente);
   const loss = perDay ? lossEstimate(perDay, value) : null;
   const said = (v) => (String(v ?? "").trim() || "No lo dijo");
+  const waDigits = whatsapp.replace(/\D/g, "").replace(/^00/, "");
   const titulo = `Llamada 15 min – ${nombre} – ${clinica} (España)`;
   const descripcion = [
     `Dueño: ${nombre}`,
     `Clínica: ${clinica}`,
-    `WhatsApp: ${whatsapp}`,
+    `WhatsApp: ${whatsapp} · https://wa.me/${waDigits.length === 9 ? `34${waDigits}` : waDigits}`,
     `Horario: ${slot ? `${slot.dia} a las ${slot.hora} (hora de España)` : "Ninguno le venía bien: escribirle para buscar otro"}`,
     `¿Pierde pacientes por no contestar a tiempo?: ${said(input.pierde_pacientes)}`,
     `Pacientes al día que esperan más de 2 minutos: ${perDay ?? "No lo mencionó"}`,
@@ -298,7 +394,17 @@ async function reservarLlamada(input, now, ctx) {
     conversacion_id: ctx?.id ?? null,
     creado: now.toISOString(),
   };
-  console.log("[lead]", JSON.stringify({ titulo, descripcion, inicio: lead.inicio }));
+  // only a call with a day and an hour is an event; "none suits me" goes to the webhook and the log
+  const g = slot ? googleConfig() : null;
+  let inCalendar = false;
+  if (g) {
+    try {
+      inCalendar = await createEvent(g, lead);
+    } catch (e) {
+      console.error("[calendar]", e.message);
+    }
+  }
+  console.log("[lead]", JSON.stringify({ titulo, descripcion, inicio: lead.inicio, en_calendario: inCalendar }));
 
   let sent = false;
   const url = process.env.LEAD_WEBHOOK_URL;
@@ -316,9 +422,9 @@ async function reservarLlamada(input, now, ctx) {
       console.error("[lead] webhook", e.message);
     }
   }
-  // "reservada" only when the webhook took it; otherwise it is only in the log
+  // "reservada" only when it is in the calendar (or, without one, the webhook took it); otherwise it is only in the log
   return slot
-    ? { ok: true, estado: sent ? "llamada reservada" : "queda anotada (sin confirmar en el calendario)" }
+    ? { ok: true, estado: inCalendar || (!g && sent) ? "llamada reservada" : "queda anotada (sin confirmar en el calendario)" }
     : { ok: true, estado: "queda anotado: el creador le escribe para buscar otro horario" };
 }
 
@@ -406,7 +512,7 @@ async function runTool(name, input, ctx, now = new Date()) {
     if (name === "consultar_agenda") result = consultarAgenda(args, now);
     else if (name === "reservar_cita") result = reservarCita(args, now);
     else if (name === "calcular_perdidas") result = calcularPerdidas(args);
-    else if (name === "horarios_llamada_creador") result = horariosLlamada(now);
+    else if (name === "horarios_llamada_creador") result = await horariosLlamada(now);
     else if (name === "reservar_llamada") result = await reservarLlamada(args, now, ctx);
     else return { result: { error: `herramienta desconocida: ${name}` }, isError: true };
     return { result, isError: Boolean(result && result.error) };
