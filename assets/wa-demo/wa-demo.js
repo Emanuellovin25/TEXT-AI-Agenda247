@@ -290,8 +290,8 @@
     const firstVisit = () => ask("¿Ya es paciente de la clínica o sería su primera visita?");
     const demoEnd = (prefix) => {
       if (prefix) say(prefix);
-      L.phase = "owner"; L.step = "o_lose";
-      return ask("¡Enhorabuena, ha llegado al final de la demo! 🎉 Una pregunta sobre su clínica: ¿le pasa que pierde pacientes porque no les contestan a tiempo?");
+      L.phase = "owner"; L.step = "o_count";
+      return ask("¡Enhorabuena, ha llegado al final de la demo! 🎉 Una pregunta sobre su clínica: ¿cuántos mensajes de WhatsApp recibe al día, más o menos?");
     };
     // name, phone, then everything confirmed in one message
     const confirmBooking = () => {
@@ -316,26 +316,18 @@
         return out;
       };
       const noThanks = () => { L.step = "done"; say("Claro, sin compromiso. Debajo del teléfono tiene un botón para escribirnos por WhatsApp cuando quiera. ¡Que tenga un muy buen día!"); return out; };
+      const MISS = "¿Le pasa que no llegan a contestar a todos a tiempo?";
       switch (L.step) {
-        case "o_lose":
-          // "no sé", "a veces", "alguno": yes, it happens. Not good news for them: no "Muy bien", but understanding
-          if (/\b(no (lo )?se|a veces|alguno|alguna vez|puede ser|supongo|bastantes|muchos)\b/.test(n) || (yes(n) && !no(n))) {
-            L.step = "o_count";
-            say("Entiendo, con el día a día no da tiempo a todo.");
-            return ask("¿Cuántos pacientes al día le escriben y esperan más de 2 minutos?");
-          }
-          if (no(n) || /nunca|siempre/.test(n)) { L.step = "o_want"; return ask("Muy bien. Aun así, ¿le gustaría tener a alguien como yo contestando por la noche, los domingos o cuando todo el equipo está ocupado?"); }
-          return ask("¿Le pasa que pierde pacientes por no contestar a tiempo?");
         case "o_count": {
-          // a number, even a rough one; without one, asked again twice at most, with options to pick from
-          // ("más" = the highest one offered)
+          // the WhatsApp messages a day, even a rough number; without one, asked again twice at most, with options
+          // to pick from ("más" = the highest one offered), then on without it
           const c = perDay(raw) ?? (L.countTop && /\bmas\b/.test(n) ? L.countTop : null);
-          if (c) { L.count = c; L.step = "o_value"; return ask("¿Y cuánto vale de media un paciente para usted?"); }
+          if (c) { L.count = c; L.step = "o_value"; return ask("¿Y cuánto vale de media un paciente para usted, más o menos?"); }
           L.countTries = (L.countTries || 0) + 1;
-          if (L.countTries === 1) { L.countTop = 5; return ask("Vale, pero por ejemplo, ¿2 al día, 5 o más?"); }
-          if (L.countTries === 2) { L.countTop = 10; return ask("Aunque sea a ojo, en un día normal: ¿uno o dos, cinco, diez o más?"); }
-          L.step = "o_want";
-          return ask("¿Le gustaría tener a alguien como yo contestando al momento, de día y de noche?");
+          if (L.countTries === 1) { L.countTop = 20; return ask("Más o menos, en un día normal: ¿5, 10, 20 o más?"); }
+          if (L.countTries === 2) { L.countTop = 20; return ask("Aunque sea a ojo: ¿menos de 10 al día o más de 20?"); }
+          L.step = "o_miss";
+          return ask(MISS);
         }
         case "o_value": {
           const v = patientValue(raw) ?? (L.valueTries && /\bmas\b/.test(n) ? 1000 : null);
@@ -344,13 +336,24 @@
             if (L.valueTries === 1) return ask("Más o menos, de media: ¿200 €, 500 €, 1.000 € o más?");
             if (L.valueTries === 2) return ask("Aunque sea a ojo: ¿un paciente le deja cerca de 200 € o de 1.000 €?");
           }
-          // his own numbers, per month: what not answering in time costs him
-          const month = Math.round(L.count * 5) * 4;
-          say(`Con ${String(L.count).replace(".", ",")} al día, se le escapan unos ${month} pacientes al mes.`);
-          if (v) say(`A ${euros(v)} cada uno, pierde ${euros(month * v)} al mes.`);
-          L.step = "o_want";
-          return ask("¿Le gustaría recuperarlos?");
+          L.value = v;
+          L.step = "o_miss";
+          return ask(MISS);
         }
+        case "o_miss":
+          // "no sé", "a veces", "alguno": yes, it happens. Not good news for them: no "Muy bien"
+          if (/\b(no (lo )?se|a veces|alguno|alguna vez|puede ser|supongo|bastantes|muchos)\b/.test(n) || (yes(n) && !no(n))) {
+            L.step = "o_want";
+            if (!L.count) { say("Entiendo, con el día a día no da tiempo a todo."); return ask("¿Le gustaría recuperar esos pacientes?"); }
+            // his own numbers, per month, with 1 message in 10 left without an answer in time (as api/_tools.js)
+            const month = Math.max(1, Math.round((L.count * 20) / 10));
+            say("Pongamos que solo 1 de cada 10 se queda sin respuesta a tiempo.");
+            say(`Con ${String(L.count).replace(".", ",")} al día, unos ${month} pacientes al mes escriben a otra clínica.`);
+            if (L.value) say(`A ${euros(L.value)} cada uno, son ${euros(month * L.value)} al mes.`);
+            return ask("¿Le gustaría recuperarlos?");
+          }
+          if (no(n) || /nunca|siempre/.test(n)) { L.step = "o_want"; say("Muy bien."); return ask("¿Le gustaría tener a alguien que conteste al momento de noche y los domingos?"); }
+          return ask(MISS);
         case "o_want":
           if (no(n)) return noThanks();
           if (yes(n)) return call();

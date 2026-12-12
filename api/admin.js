@@ -92,7 +92,7 @@ function withMessage(d) {
 
 async function putDemo(d) {
   const { origen, slug, ...rest } = d;
-  await store.one("HSET", "demos", slug, JSON.stringify({ ...rest, actualizado: Date.now() }));
+  await store.run([["HSET", "demos", slug, JSON.stringify({ ...rest, actualizado: Date.now() })], store.BUMP]);
 }
 
 /** "10:00-14:00, 16:00-20:00" → [["10:00", "14:00"], ["16:00", "20:00"]] (a day as the page writes it) */
@@ -125,7 +125,23 @@ async function login(req, res, body) {
   return send(res, 200, { ok: true }, session.loginCookie(req));
 }
 
+const LIVE_KEPT_MS = 15 * 60_000; // admin:vivo: the chats of the last 15 minutes
+
+/** What admin:rev says now: 0 before the first change. */
+const revNow = async () => Number(await store.one("GET", "admin:rev")) || 0;
+
+/** The chats going on now: [{ id, slug, t, n, prueba, donde }]; older ones are dropped from admin:vivo. */
+async function liveChats() {
+  const all = Object.entries(store.pairs(await store.one("HGETALL", "admin:vivo"))).map(([id, raw]) => ({ id, ...store.json(raw) }));
+  const old = all.filter((c) => !(Date.now() - c.t < LIVE_KEPT_MS)).map((c) => c.id);
+  if (old.length) await store.one("HDEL", "admin:vivo", ...old).catch(() => {});
+  return all.filter((c) => c.slug && Date.now() - c.t < LIVE_KEPT_MS);
+}
+
 async function lista(res) {
+  // the number first: a change while this loads moves it again, so the page loads once more
+  const rev = store.ready ? await revNow() : 0;
+  const vivo = store.ready ? await liveChats() : [];
   const demos = await allDemos();
   const slugs = Object.keys(demos);
   const events = store.ready && slugs.length
@@ -140,7 +156,7 @@ async function lista(res) {
   });
   rows.sort((a, b) => String(b.creado || "").localeCompare(String(a.creado || "")) || String(a.nombre).localeCompare(String(b.nombre)));
   actividad.sort((a, b) => b.t - a.t);
-  return send(res, 200, { ok: true, demos: rows, actividad: actividad.slice(0, 60) });
+  return send(res, 200, { ok: true, rev, vivo, demos: rows, actividad: actividad.slice(0, 60) });
 }
 
 /** "clinica.es" → "https://clinica.es/"; null if it isn't a website address */
@@ -241,7 +257,7 @@ async function borrar(res, body) {
   const cmds = Object.prototype.hasOwnProperty.call(FILE_DEMOS, slug)
     ? [["HSET", "demos", slug, JSON.stringify({ borrado: true, t: Date.now() })]]
     : [["HDEL", "demos", slug]];
-  await store.run(cmds);
+  await store.run([...cmds, store.BUMP]);
   console.log("[admin] borrado", slug);
   return send(res, 200, { ok: true });
 }
@@ -279,6 +295,8 @@ module.exports = async function handler(req, res) {
     if (action === "estado") return send(res, 200, { ok: true, admin, store: store.kind || null, claude: Boolean(process.env.ANTHROPIC_API_KEY) });
     if (!admin) return send(res, 401, { error: "login" });
     if (action === "lista") return await lista(res);
+    // asked every few seconds by the page: one GET
+    if (action === "rev") return send(res, 200, { ok: true, rev: store.ready ? await revNow() : null });
     if (!store.ready) return send(res, 503, { error: "No database connected (Vercel → Storage → Upstash Redis)." });
     if (action === "comprobar") return await comprobar(res, body);
     if (action === "crear") return await crear(res, body);

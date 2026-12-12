@@ -13,6 +13,8 @@
   message and what was sent to whom, what happened, the data Sofía uses), the recent activity, or a new demo.
   The routes are in the hash: #/c/<slug>, #/new, #/activity. On a phone the list and the right side are two screens.
   Anything from the API goes in as text (textContent), never as HTML: the conversations hold what visitors typed.
+  Live: every 5 s the page asks for one number (admin:rev, api/_store.js) and loads again only when it moved, so an
+  opening, a chat (message by message), a call or a send from another device shows up within seconds.
 -->
 <style>
   :root {
@@ -222,6 +224,18 @@
   .feed .line .what { flex: none; font-weight: 550; }
   .feed .line .what.sent { color: var(--blue); } .feed .line .what.abierta, .feed .line .what.conversacion { color: var(--green); } .feed .line .what.llamada { color: var(--amber); }
   .feed .line .where { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* live: chats going on now, what just came in */
+  .st.live { color: var(--green); font-weight: 600; } .st.live::before { background: var(--green); animation: pulse 1.6s ease-out infinite; }
+  .st.pill.live { background: var(--green-soft); }
+  .tag.live { background: var(--green-soft); color: var(--green); }
+  .feed .line .what.live { color: var(--green); }
+  .feed li.new, .tl > li.new { animation: fresh 8s ease-out; }
+  .side__foot .live { display: inline-flex; align-items: center; gap: 6px; padding-left: 4px; color: var(--green); font-weight: 550; }
+  .side__foot .live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: pulse 2s ease-out infinite; }
+  .side__foot .live.off { color: var(--faint); } .side__foot .live.off::before { animation: none; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgb(21 128 61 / .45); } 100% { box-shadow: 0 0 0 7px rgb(21 128 61 / 0); } }
+  @keyframes fresh { 0%, 35% { background: var(--green-soft); } 100% { background: transparent; } }
+  @media (prefers-reduced-motion: reduce) { .st.live::before, .side__foot .live::before, .feed li.new, .tl > li.new { animation: none; } }
   .feed .test { opacity: .6; }
   .feed .none { padding: 26px 14px; text-align: center; }
 
@@ -300,6 +314,7 @@
     </div>
     <nav class="list" id="list" aria-label="Clinics"></nav>
     <div class="side__foot">
+      <span class="live off" id="live" hidden></span>
       <span class="where" id="where"></span>
       <button class="btn ghost icon" type="button" id="refresh" title="Refresh" aria-label="Refresh"></button>
       <button class="btn ghost sm" type="button" id="logout">Log out</button>
@@ -323,10 +338,18 @@ const OLD_WORDS = {
   "mobil de pe site: poate nu are WhatsApp": "mobile from site, may not have WhatsApp", "tabletă Android": "Android tablet",
 };
 const english = (s) => String(s || "").replace(/dat de tine|link de WhatsApp pe site|site-ul spune că e WhatsApp|mobil de pe site: poate nu are WhatsApp|tabletă Android/g, (m) => OLD_WORDS[m]);
+// your own openings and chats (made while logged in here) are shown, tagged "test", unless you hide them
+const testsShown = () => { try { return localStorage.getItem("adm-tests") !== "0"; } catch { return true; } };
+function showTests(on) {
+  S.tests = on;
+  try { localStorage.setItem("adm-tests", on ? "1" : "0"); } catch {}
+}
 const S = {
   demos: [], actividad: [], store: null, claude: true, loadedAt: 0,
-  filter: "all", q: "", tests: false, route: { view: "home" },
+  filter: "all", q: "", tests: testsShown(), route: { view: "home" },
   convs: {}, open: new Set() /* "<tipo>:<id>" of the conversations shown */, dataOpen: false, pane: null, paneKey: "",
+  rev: null /* admin:rev of the data shown */, vivo: [] /* the chats of the last minutes: { id, slug, t, n, prueba, donde } */,
+  fresh: new Set() /* keyOf() of what just came in, lit for a moment */, unseen: 0 /* came in while the tab was hidden */,
 };
 const wide = window.matchMedia("(min-width: 761px)");
 
@@ -375,12 +398,12 @@ function icon(name) {
   return s;
 }
 
-function toast(msg) {
+function toast(msg, ms = 2000) {
   const t = $("#toast");
   t.textContent = msg;
   t.classList.add("on");
   clearTimeout(toast.t);
-  toast.t = setTimeout(() => t.classList.remove("on"), 2000);
+  toast.t = setTimeout(() => t.classList.remove("on"), ms);
 }
 function flash(node, text = "Saved") {
   node.textContent = text;
@@ -397,10 +420,10 @@ async function copy(text, done) {
   toast(done);
 }
 
-async function api(action, data = {}) {
+async function api(action, data = {}, { keepalive = false } = {}) {
   let r;
   try {
-    r = await fetch("/api/admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ...data }) });
+    r = await fetch("/api/admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ...data }), keepalive });
   } catch { throw new Error("No connection."); }
   let j = {};
   try { j = await r.json(); } catch {}
@@ -452,6 +475,12 @@ function sends(d) {
   return [{ t: typeof d.enviado === "number" ? d.enviado : 0, a: d.enviado_a || "" }];
 }
 const real = (d) => (d.eventos || []).filter((e) => !e.prueba);
+const NOW_MS = 2 * 60_000; // a chat with a message in the last 2 minutes is going on now
+/** The chats going on now (yours too while your tests are shown), newest first; of one clinic, or of all. */
+const liveNow = (slug) => S.vivo.filter((c) => (!slug || c.slug === slug) && (S.tests || !c.prueba) && Date.now() - c.t < NOW_MS).sort((a, b) => b.t - a.t);
+const LIVE_ST = { k: "live", text: "Chatting now" };
+/** One event, the same in the activity of all clinics and in a clinic's: "abierta:clinica-x:1765560000000" */
+const keyOf = (e, slug = e.slug) => `${e.tipo}:${slug}:${e.t}`;
 /** How far the clinic got: { k: new|sent|opened|call, text } */
 function status(d) {
   const ev = real(d);
@@ -464,7 +493,8 @@ function status(d) {
 }
 /** The last thing that happened, for the order of the list: { t, dateOnly } */
 function last(d) {
-  const t = Math.max(0, ...real(d).map((e) => e.t), ...sends(d).map((s) => s.t || 0));
+  const chats = S.vivo.filter((c) => c.slug === d.slug && (S.tests || !c.prueba)).map((c) => c.t);
+  const t = Math.max(0, ...real(d).map((e) => e.t), ...sends(d).map((s) => s.t || 0), ...chats);
   return t ? { t, dateOnly: false } : { t: createdT(d), dateOnly: true };
 }
 const BROKEN = new Set(); // logos that did not load: asked once per visit
@@ -485,8 +515,8 @@ function replaceDemo(d) {
 
 /** guardar, one at a time (a send right after a change of number must not overwrite it) */
 let saving = Promise.resolve();
-function guardar(slug, cambios) {
-  const p = saving.then(() => api("guardar", { slug, cambios }));
+function guardar(slug, cambios, opts) {
+  const p = saving.then(() => api("guardar", { slug, cambios }, opts));
   saving = p.catch(() => {});
   return p.then((j) => { replaceDemo(j.demo); renderList(); return j.demo; });
 }
@@ -512,6 +542,7 @@ async function boot() {
     $("#where").textContent = S.store === "file" ? "Local · .data/store.json" : S.store ? "" : "No database";
     route();
     S.booted = true;
+    schedule();
   } catch (e) {
     document.body.replaceChildren(el("div", { class: "login" }, el("p", { class: "banner", text: e.message })));
   }
@@ -521,13 +552,17 @@ async function load() {
   const j = await api("lista");
   S.demos = j.demos;
   S.actividad = j.actividad;
+  S.rev = j.rev ?? null;
+  S.vivo = j.vivo || [];
   S.loadedAt = Date.now();
 }
 
 /** after new data: the list, and the right side without touching what is being typed */
 async function refresh(quiet) {
   try {
+    const before = new Set(feedItems().map((e) => keyOf(e)));
     await load();
+    announce(feedItems().filter((e) => !before.has(keyOf(e)) && e.tipo !== "sent" && (S.tests || !e.prueba)));
     renderList();
     const v = S.route.view;
     if (v === "clinic") {
@@ -535,6 +570,52 @@ async function refresh(quiet) {
     } else if (v === "activity" || v === "home") renderPane(true);
     if (!quiet) toast("Up to date");
   } catch (e) { if (!quiet) toast(e.message); }
+}
+
+/* ------------------------------------------------------------ live */
+
+const TITLE = document.title;
+const NEWS = { abierta: "opened the demo", conversacion: "is chatting with Sofía", llamada: "booked a call" };
+/** What came in since the last load: lit for a moment, said in a toast, and counted in the tab's title if hidden. */
+function announce(news) {
+  if (!news.length) return;
+  for (const e of news) S.fresh.add(keyOf(e));
+  setTimeout(() => { for (const e of news) S.fresh.delete(keyOf(e)); }, 15_000);
+  const e = news[0];
+  toast(news.length === 1 ? `${e.nombre} ${NEWS[e.tipo] || VERB[e.tipo] || ""}${e.prueba ? " (test)" : ""}`
+    : `${news.length} new: ${[...new Set(news.map((x) => x.nombre))].join(", ")}`, 5000);
+  if (document.hidden) { S.unseen += news.length; document.title = `(${S.unseen}) ${TITLE}`; }
+}
+
+const POLL_MS = 5000;          // while the page is in front
+const POLL_HIDDEN_MS = 60_000; // in a tab behind (browsers slow it down anyway)
+let polling = false, pollTimer = null, nowKey = "";
+function setLive(ok) {
+  const l = $("#live");
+  l.hidden = false;
+  l.classList.toggle("off", !ok);
+  l.textContent = ok ? "Live" : "Offline";
+  l.title = ok ? "Updates by itself every few seconds" : "No connection: trying again";
+}
+/** One number from the server; everything again only when it moved (or every 5 minutes, to be sure). */
+async function poll() {
+  if (polling || !S.booted || $("#app").hidden) return;
+  polling = true;
+  try {
+    const j = await api("rev");
+    setLive(true);
+    if ((j.rev != null && j.rev !== S.rev) || Date.now() - S.loadedAt > 5 * 60_000) await refresh(true);
+    else if (liveNow().map((c) => c.id).join() !== nowKey) {
+      // a chat stopped being "now", with nothing new
+      renderList();
+      if (S.route.view === "clinic") S.pane?.update(); else if (S.route.view !== "new") renderPane(true);
+    }
+  } catch { setLive(false); }
+  finally { polling = false; }
+}
+function schedule(ms) {
+  clearTimeout(pollTimer);
+  pollTimer = setTimeout(async () => { await poll(); schedule(); }, ms ?? (document.hidden ? POLL_HIDDEN_MS : POLL_MS));
 }
 
 /* ------------------------------------------------------------ routes: #/c/<slug>, #/new, #/activity */
@@ -584,8 +665,9 @@ function renderList() {
     el("span", { class: "time", text: lastEv ? short(lastEv.t) : "" }),
     el("span", { class: "sub", text: lastEv ? `${VERB[lastEv.tipo] || ""} · ${lastEv.nombre}` : "Nothing yet" }));
 
+  nowKey = liveNow().map((c) => c.id).join();
   const items = rows.map(({ d, l }) => {
-    const st = status(d);
+    const st = liveNow(d.slug).length ? LIVE_ST : status(d);
     return el("a", { class: "item", href: `#/c/${encodeURIComponent(d.slug)}`, "aria-current": v === "clinic" && S.route.slug === d.slug ? "page" : null },
       avatar(d),
       el("span", { class: "name", text: d.nombre }),
@@ -651,7 +733,7 @@ function activityView() {
   const rows = list.map((e) => {
     const d = find(e.slug) || { slug: e.slug, nombre: e.nombre };
     const detail = e.tipo === "sent" ? (e.a ? `to ${pretty(e.a)}` : "") : e.tipo === "llamada" ? callText(e.llamada) : english(e.donde);
-    return el("li", { class: e.prueba ? "test" : null },
+    return el("li", { class: [e.prueba && "test", S.fresh.has(keyOf(e)) && "new"].filter(Boolean).join(" ") || null },
       el("a", { href: `#/c/${encodeURIComponent(e.slug)}`, onclick: () => { if (e.id) S.open.add(`${e.tipo}:${e.id}`); } },
         avatar(d, "sm"),
         el("span", { class: "name", text: d.nombre || e.slug }),
@@ -659,8 +741,20 @@ function activityView() {
         el("span", { class: "line" }, el("span", { class: `what ${e.tipo}`, text: VERB[e.tipo] || e.tipo }), detail ? el("span", { class: "where", text: detail }) : null,
           e.prueba ? el("span", { class: "tag", text: "test" }) : null)));
   });
+  const now = liveNow().map((c) => {
+    const d = find(c.slug) || { slug: c.slug, nombre: c.slug };
+    return el("li", {},
+      el("a", { href: `#/c/${encodeURIComponent(c.slug)}`, onclick: () => S.open.add(`conversacion:${c.id}`) },
+        avatar(d, "sm"),
+        el("span", { class: "name", text: d.nombre }),
+        el("span", { class: "t", text: hm(c.t) }),
+        el("span", { class: "line" }, el("span", { class: "what live", text: "Chatting now" }),
+          el("span", { class: "where", text: [plural(c.n, "message", "messages"), english(c.donde)].filter(Boolean).join(" · ") }),
+          c.prueba ? el("span", { class: "tag", text: "test" }) : null)));
+  });
   return el("div", { class: "pane__in" },
     ...banners(),
+    now.length ? el("section", { class: "sec" }, el("div", { class: "sec__h" }, el("h2", { text: "Now" })), el("ul", { class: "feed" }, ...now)) : null,
     el("div", { class: "tiles" },
       tile("", S.demos.length, "Demos", "all"),
       tile("sent", n(FILTERS.sent), "Sent", "sent"),
@@ -669,7 +763,7 @@ function activityView() {
     el("section", { class: "sec" },
       el("div", { class: "sec__h" }, el("h2", { text: "Activity" }),
         tests && !S.tests ? el("span", { class: "hidden-tests", text: `${plural(tests, "test", "tests")} hidden` }) : null,
-        el("label", { class: "toggle" }, el("input", { type: "checkbox", checked: S.tests, onchange: (e) => { S.tests = e.target.checked; renderList(); renderPane(true); } }), "Show my tests")),
+        el("label", { class: "toggle" }, el("input", { type: "checkbox", checked: S.tests, onchange: (e) => { showTests(e.target.checked); renderList(); renderPane(true); } }), "Show my tests")),
       el("ul", { class: "feed" }, ...(rows.length ? rows : [el("li", { class: "none", text: "Nothing yet. Openings, chats and calls show up here." })]))));
 }
 
@@ -739,14 +833,14 @@ function clinicPane(slug) {
       flash(saved);
     } catch (e) { toast(e.message); }
   }
-  async function markSent() {
+  async function markSent(done = "Marked as sent") {
     clearTimeout(msgTimer);
     const c = { enviado: true, enviado_a: digits(wa.value), mensaje: msg.value };
     if (digits(wa.value) !== digits(cur().whatsapp)) c.whatsapp = wa.value;
-    try { await guardar(slug, c); update(); toast("Marked as sent"); } catch (e) { toast(e.message); }
+    try { await guardar(slug, c, { keepalive: true }); update(); toast(done); } catch (e) { toast(e.message); }
   }
   sendBtn.addEventListener("click", (e) => { if (digits(wa.value)) markSent(); else e.preventDefault(); }); // the link opens WhatsApp itself
-  markBtn.addEventListener("click", markSent);
+  markBtn.addEventListener("click", () => markSent());
   async function undo() {
     try { await guardar(slug, { enviado: false }); update(); toast("Undone"); } catch (e) { toast(e.message); }
   }
@@ -767,14 +861,14 @@ function clinicPane(slug) {
     el("div", { class: "warow" }, el("span", { class: "lbl", text: "WhatsApp" }), wa, src),
     msg, msgFrom,
     el("div", { class: "actions" }, sendBtn,
-      el("button", { class: "btn", type: "button", onclick: () => copy(msg.value, "Message copied") }, icon("copy"), "Copy message"),
+      el("button", { class: "btn", type: "button", onclick: async () => { await copy(msg.value, "Message copied"); markSent("Message copied · marked as sent"); } }, icon("copy"), "Copy message"),
       markBtn, saved),
     record);
 
   // what happened
   const tl = el("ol", { class: "tl" });
   const testsInfo = el("span", { class: "hidden-tests" });
-  const testsToggle = el("label", { class: "toggle" }, el("input", { type: "checkbox", checked: S.tests, onchange: (e) => { S.tests = e.target.checked; renderList(); renderTimeline(); } }), "Show my tests");
+  const testsToggle = el("label", { class: "toggle" }, el("input", { type: "checkbox", checked: S.tests, onchange: (e) => { showTests(e.target.checked); renderList(); renderTimeline(); } }), "Show my tests");
   let convsState = "";
   let asked = new Set(); // the conversations the last load was for
   async function loadConvs() {
@@ -801,7 +895,8 @@ function clinicPane(slug) {
     testsToggle.hidden = !tests;
     const rows = all.filter((e) => S.tests || !e.prueba).map((e) => {
       const conv = e.id ? (S.convs[slug] || []).find((c) => c.id === e.id) : null;
-      const said = conv ? conv.mensajes.filter((m) => m.role === "user").length : 0;
+      const lv = e.tipo === "conversacion" && e.id ? liveNow(slug).find((c) => c.id === e.id) : null;
+      const said = Math.max(conv ? conv.mensajes.filter((m) => m.role === "user").length : 0, lv?.n || 0);
       const expandable = (e.tipo === "conversacion" || e.tipo === "llamada") && e.id;
       const key = `${e.tipo}:${e.id}`;
       const isOpen = expandable && S.open.has(key);
@@ -812,9 +907,10 @@ function clinicPane(slug) {
         : el("span", { text: label });
       const sub = e.tipo === "llamada" ? callText(e.llamada) : e.tipo === "sent" ? "" : english(e.donde);
       const ic = { sent: "send", abierta: "eye", conversacion: "chat", llamada: "phone" }[e.tipo] || "pulse";
-      return el("li", { class: `${e.tipo}${e.prueba ? " test" : ""}` },
+      return el("li", { class: `${e.tipo}${e.prueba ? " test" : ""}${S.fresh.has(keyOf(e, slug)) ? " new" : ""}` },
         el("span", { class: "ic" }, icon(ic)),
-        el("div", { class: "body" }, el("div", { class: "what" }, what, e.prueba ? el("span", { class: "tag", text: "test" }) : null), sub ? el("div", { class: "sub", text: sub }) : null),
+        el("div", { class: "body" }, el("div", { class: "what" }, what, lv ? el("span", { class: "tag live", text: "now" }) : null,
+          e.prueba ? el("span", { class: "tag", text: "test" }) : null), sub ? el("div", { class: "sub", text: sub }) : null),
         el("span", { class: "t", text: e.t ? when(e.t) : "" }),
         isOpen ? chatOf(e.id) : null);
     });
@@ -910,7 +1006,7 @@ function clinicPane(slug) {
     const x = cur();
     if (!x) return;
     if (fresh && asked.size && convsState !== "loading") loadConvs();
-    const st = status(x);
+    const st = liveNow(slug).length ? LIVE_ST : status(x);
     pill.className = `st pill ${st.k}`;
     pill.textContent = st.text;
     renderRecord();
@@ -1050,9 +1146,13 @@ document.addEventListener("keydown", (e) => {
     $("#q").focus();
   }
 });
-// openings come in while the page is open: every minute, and on coming back to it
-setInterval(() => { if (!document.hidden && !$("#app").hidden) refresh(true); }, 60_000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("#app").hidden && Date.now() - S.loadedAt > 20_000) refresh(true); });
+// live (see poll): every 5 s in front, every minute behind, at once on coming back
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return schedule();
+  S.unseen = 0;
+  document.title = TITLE;
+  schedule(0);
+});
 
 boot();
 </script>

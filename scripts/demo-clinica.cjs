@@ -10,7 +10,7 @@
 //
 // For each clinic:
 // 1. Reads its home page and up to 7 more of its pages (prices, treatments, contact, team…), as text.
-// 2. Claude Sonnet 5.5 takes out the clinic's data (only what the site says) and writes the message.
+// 2. Claude Haiku 5.5 takes out the clinic's data (only what the site says) and writes the message.
 // 3. Writes the clinic into api/_demos.json: its demo is /demo?c=<slug> (on agendadental247.com once published).
 // 4. Writes the message and the contacts into demos/clinicas.json and rebuilds demos/index.html, the list to
 //    send the messages from (open it in the browser).

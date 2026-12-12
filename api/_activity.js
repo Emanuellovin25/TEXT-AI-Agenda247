@@ -6,6 +6,7 @@
 //   ev:<slug>     list, newest first: { t, tipo: "abierta" | "conversacion" | "llamada", donde, prueba, id?, llamada? }
 //   convs:<slug>  list of conversation ids, newest first
 //   conv:<id>     { id, demo, prueba, inicio, actualizada, donde, mensajes: [{ role, text, note? }], llamada? }
+//   admin:vivo    the chats going on now, and admin:rev, so /admin shows all this as it happens (api/_store.js)
 //
 // "prueba": opened by the admin (logged in to /admin), not by the clinic. "donde": the device and the city, from the
 // request (Vercel's geo headers); no IP address is kept.
@@ -44,7 +45,7 @@ const eventCmds = (slug, ev) => [
 async function opened(req, slug, prueba) {
   if (!store.ready) return;
   try {
-    await store.run(eventCmds(slug, { t: Date.now(), tipo: "abierta", donde: where(req), prueba }), WAIT);
+    await store.run([...eventCmds(slug, { t: Date.now(), tipo: "abierta", donde: where(req), prueba }), store.BUMP], WAIT);
   } catch (e) {
     console.error("[demo] store:", e.message);
   }
@@ -85,6 +86,8 @@ async function saveConversation(req, { id, slug, history, prueba }) {
       cmds.push(...eventCmds(slug, { t: now, tipo: "conversacion", id, donde: conv.donde, prueba: conv.prueba }));
     }
     if (llamada && !before?.llamada) cmds.push(...eventCmds(slug, { t: now, tipo: "llamada", id, llamada, donde: conv.donde, prueba: conv.prueba }));
+    const n = mensajes.filter((m) => m.role === "user").length;
+    cmds.push(["HSET", "admin:vivo", id, JSON.stringify({ slug, t: now, n, prueba: conv.prueba, donde: conv.donde })], ["EXPIRE", "admin:vivo", 86400], store.BUMP);
     await store.run(cmds, WAIT);
   } catch (e) {
     console.error("[demo] store:", e.message);

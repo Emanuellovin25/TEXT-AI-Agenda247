@@ -203,18 +203,21 @@ function num(v) {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
-/** Patients a day × 20 working days = a month (5 a week × 4); × the value of a patient. Only the month: one
- *  figure, his own numbers, is what makes the point. */
+const UNANSWERED = 10; // 1 message in this many left without an answer in time: the low guess Sofía says aloud
+const WORK_DAYS = 20;  // a month: 5 days a week × 4
+
+/** The WhatsApp messages a day, 1 in 10 of them without an answer in time, × 20 working days = the patients a month
+ *  who write to another clinic; × the value of a patient. Only the month: one figure, his own numbers, makes the point. */
 function lossEstimate(perDay, value) {
-  const mes = Math.round(perDay * 5) * 4;
-  const out = { pacientes_por_dia: perDay, pacientes_por_mes: mes };
+  const mes = Math.max(1, Math.round((perDay * WORK_DAYS) / UNANSWERED));
+  const out = { mensajes_por_dia: perDay, sin_respuesta_a_tiempo: `1 de cada ${UNANSWERED}`, pacientes_por_mes: mes };
   if (value) Object.assign(out, { valor_paciente: euros(value), euros_por_mes: euros(mes * value) });
   return out;
 }
 
 function calcularPerdidas(input) {
-  const perDay = num(input.pacientes_por_dia);
-  if (!perDay) return { error: "pacientes_por_dia tiene que ser un número mayor que cero" };
+  const perDay = num(input.mensajes_por_dia);
+  if (!perDay) return { error: "mensajes_por_dia tiene que ser un número mayor que cero" };
   return lossEstimate(perDay, num(input.valor_paciente));
 }
 
@@ -364,7 +367,7 @@ async function reservarLlamada(input, now, ctx) {
     slot = { dia: found.dia, inicio: iso(day, t), fin: iso(day, t + CALL), hora: hm(t) };
   }
 
-  const perDay = num(input.pacientes_perdidos_al_dia);
+  const perDay = num(input.mensajes_al_dia);
   const value = num(input.valor_paciente);
   const loss = perDay ? lossEstimate(perDay, value) : null;
   const said = (v) => (String(v ?? "").trim() || "No lo dijo");
@@ -375,10 +378,10 @@ async function reservarLlamada(input, now, ctx) {
     `Clínica: ${clinica}`,
     `WhatsApp: ${whatsapp} · https://wa.me/${waDigits.length === 9 ? `34${waDigits}` : waDigits}`,
     `Horario: ${slot ? `${slot.dia} a las ${slot.hora} (hora de España)` : "Ninguno le venía bien: escribirle para buscar otro"}`,
-    `¿Pierde pacientes por no contestar a tiempo?: ${said(input.pierde_pacientes)}`,
-    `Pacientes al día que esperan más de 2 minutos: ${perDay ?? "No lo mencionó"}`,
+    `Mensajes de WhatsApp al día: ${perDay ?? "No lo mencionó"}`,
     `Valor medio de un paciente: ${value ? euros(value) : "No lo mencionó"}`,
-    `Pérdida estimada: ${loss ? [`${loss.pacientes_por_mes} pacientes/mes`, loss.euros_por_mes ? `${loss.euros_por_mes}/mes` : null].filter(Boolean).join(" · ") : "No se calculó"}`,
+    `¿No llegan a contestar a todos a tiempo?: ${said(input.no_contestan_a_todos)}`,
+    `Pérdida estimada (1 de cada ${UNANSWERED} sin respuesta a tiempo): ${loss ? [`${loss.pacientes_por_mes} pacientes/mes`, loss.euros_por_mes ? `${loss.euros_por_mes}/mes` : null].filter(Boolean).join(" · ") : "No se calculó"}`,
     `¿Quiere recuperarlos?: ${said(input.quiere_recuperarlos)}`,
     ctx?.demo ? `Origen: demo personalizada de ${ctx.demo.nombre} (agendadental247.com/demo?c=${ctx.demo.slug})` : "Origen: demo de WhatsApp de la web de España",
   ].join("\n");
@@ -469,14 +472,14 @@ const TOOLS = [
   },
   {
     name: "calcular_perdidas",
-    description: "Calcula cuántos pacientes pierde la clínica al mes (pacientes al día × 20 días laborables) y cuánto dinero son al mes en euros. Úsala siempre en lugar de hacer cuentas.",
+    description: "Calcula cuántos pacientes pierde la clínica al mes si solo 1 de cada 10 mensajes de WhatsApp se queda sin respuesta a tiempo (mensajes al día × 20 días laborables ÷ 10) y cuánto dinero son al mes en euros. Úsala siempre en lugar de hacer cuentas.",
     input_schema: {
       type: "object",
       properties: {
-        pacientes_por_dia: { type: "number", description: "Cuántos pacientes al día le escriben y esperan más de 2 minutos (los que se le escapan a otra clínica). De un rango, el número de en medio; de \"más de X\", X." },
+        mensajes_por_dia: { type: "number", description: "Cuántos mensajes de WhatsApp recibe la clínica al día. De un rango, el número de en medio; de \"más de X\", X." },
         valor_paciente: { type: "number", description: "Cuánto vale de media un paciente, en euros. De un rango, el número de en medio; de \"más de X\", X. Omítelo si no lo dijo." },
       },
-      required: ["pacientes_por_dia"],
+      required: ["mensajes_por_dia"],
       additionalProperties: false,
     },
   },
@@ -491,14 +494,14 @@ const TOOLS = [
     input_schema: {
       type: "object",
       properties: {
-        nombre: { type: "string", description: "Nombre del dueño o doctor (no el del paciente de la demo)." },
+        nombre: { type: "string", description: "Nombre del dueño o doctor para la llamada: el de la cita de la demo si dijo que se usa el mismo, o el que dio después." },
         clinica: { type: "string", description: "Nombre de su clínica." },
         whatsapp: { type: "string", description: "Su número de WhatsApp, solo cifras (con prefijo si lo dio)." },
         fecha: { type: "string", description: "Día elegido, AAAA-MM-DD, de horarios_llamada_creador." },
         hora: { type: "string", description: "Hora elegida, HH:MM, de horarios_llamada_creador." },
-        pierde_pacientes: { type: "string", description: "¿Le pasa que pierde pacientes por no contestar a tiempo? Sí, No o vacío si no lo dijo." },
-        pacientes_perdidos_al_dia: { type: "number", description: "Los pacientes al día que esperan más de 2 minutos, si lo dijo." },
+        mensajes_al_dia: { type: "number", description: "Los mensajes de WhatsApp que recibe al día, si lo dijo." },
         valor_paciente: { type: "number", description: "Valor medio de un paciente en euros, si lo dio." },
+        no_contestan_a_todos: { type: "string", description: "¿Le pasa que no llegan a contestar a todos a tiempo? Sí, No o vacío si no lo dijo." },
         quiere_recuperarlos: { type: "string", description: "Sí, No o vacío si no lo dijo." },
       },
       required: ["nombre", "clinica", "whatsapp"],

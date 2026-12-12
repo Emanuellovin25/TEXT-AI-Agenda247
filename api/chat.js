@@ -85,12 +85,12 @@ function asSeen(msgs) {
 }
 // The opening the page plays by itself (assets/wa-demo/wa-demo.js, INTRO): Sofía writes first, before the visitor.
 // Exactly this message, as the start of a conversation with no reply of Sofía's after it yet, needs no signature: the
-// page has none for it. Claude gets it as a line of context, not as a turn (its conversation starts with the visitor).
+// page has none for it. Claude doesn't get it as a turn (its conversation starts with the visitor): the prompt says
+// she has already greeted (api/_prompt.js, "# Entorno"), so it stays in the cached part.
 const INTRO = [
   { role: "assistant", text: "Hola, le atiende Sofía 👋\n\nEscríbame como si fuera un paciente real que contacta con su clínica" },
 ];
 const opensWithIntro = (msgs) => INTRO.every((m, i) => msgs[i] && msgs[i].role === m.role && msgs[i].text === m.text);
-const INTRO_LINE = `\n\nAl abrir el chat, antes de que el visitante escribiera nada, le escribiste tú: ${INTRO.map((m) => m.text.split(/\n+/).map((t) => `"${t}"`).join(" y ")).join(" ")}. Ya te has presentado: no vuelvas a hacerlo. Desde su primer mensaje es un paciente.`;
 const onlyIntro = (msgs, lastReply) =>
   lastReply === INTRO.length - 1 && INTRO.every((m, i) => msgs[i].role === m.role && msgs[i].text === m.text && !msgs[i].note && msgs[i].seen === undefined);
 const sign = (id, msgs) =>
@@ -129,18 +129,18 @@ function patientData(msgs) {
 
 const patientLine = (msgs) => {
   const d = patientData(msgs);
-  return d ? `\n\nDatos que dio para la cita de la demo (para ofrecérselos en la llamada con el creador): nombre "${d.nombre}", teléfono "${d.telefono}".` : "";
+  return d ? ` Datos que dio para la cita de la demo (para ofrecérselos en la llamada con el creador): nombre "${d.nombre}", teléfono "${d.telefono}".` : "";
 };
 
 // Sofía now and then writes what she is doing ("repito la pregunta", "cuando dice que no…") before the reply
 // itself: those sentences never reach the phone.
-const META = /\b(repito|repetir|vuelvo a (hacer|preguntar))\b.{0,25}\bpregunta|\bpregunta (siguiente|que toca)|\bsiguiente pregunta|\b(cuando|si) (dice|contesta|responde) (que|otra)|\bpaso \d|\b(mis|las) instrucciones\b|\bel (usuario|visitante)\b/i;
+const META = /\b(repito|repetir|vuelvo a (hacer|preguntar))\b.{0,25}\bpregunta|\bpregunta (siguiente|que toca)|\bsiguiente pregunta|\b(cuando|si) (dice|contesta|responde) (que|otra)|\bpaso \d|\b(mis|las) instrucciones\b|\bel (usuario|visitante)\b|\bmensajes? (previos?|anteriores?)\b|\bno (veo|puedo ver)\b[^.?!]{0,30}\bmensaje|\bmensaje de sistema\b|\bya (lo )?podemos calcular|\bbuena base para calcular/i;
 // "Gracias, Dental Smile.", "Perfecto, lo apunto.", "Perfecto, Emanuel." before the next question: the visitor
 // only answered, so the reply goes straight to the question
 const ACK = /^(perfecto|muy bien|vale|genial|estupendo|de acuerdo|entendido|anotado|apuntado)\b/i;
 function isThanks(s) {
   if (!s || s.includes("?")) return false;
-  if (/\bgracias\b/i.test(s) && s.split(/\s+/).length <= 6) return true;
+  if (/\bgracias\b/i.test(s) && s.split(/\s+/).length <= 8) return true; // "Gracias por el nombre de la clínica."
   if (!ACK.test(s)) return false;
   return /^\p{L}+[.!]?$/u.test(s)                                     // "Entendido."
     || /\b(apunt|anot|ya (lo |le )?tengo|es[eo]s? (datos|número|nombre)|lo dejamos)/i.test(s) // "lo apunto", "ya lo tengo", "a ese número"
@@ -225,15 +225,18 @@ module.exports = async function handler(req, res) {
   const demo = body.c ? await demoFor(body.c) : null; // a personalised demo: Sofía is that clinic's receptionist
 
   const started = Date.now();
+  // the conversation so far is cached too, up to the visitor's new message: the next reply reads it instead of
+  // paying it again (the context line after it changes every minute, so it stays out)
+  const lastUser = msgs.map((m) => m.role).lastIndexOf("user");
   const messages = [
-    // a reply that used tools is preceded by a note of them, so Sofía knows what she already did; the opening goes
-    // in the last system line instead, so the conversation starts with the visitor
+    // a reply that used tools is preceded by a note of them, so Sofía knows what she already did; the opening is
+    // left out (the prompt says she has greeted), so the conversation starts with the visitor
     ...(opened ? msgs.slice(INTRO.length) : msgs).flatMap((m) => [
       ...(m.note ? [{ role: "system", content: `Herramientas que usaste para tu siguiente respuesta (el paciente no las ve):\n${m.note}` }] : []),
-      ...(m.text ? [{ role: m.role, content: m.text }] : []),
+      ...(m.text ? [{ role: m.role, content: m === msgs[lastUser] ? [{ type: "text", text: m.text, cache_control: { type: "ephemeral" } }] : m.text }] : []),
     ]),
     // what changes per request goes after the conversation, so the prompt and tools stay cached
-    { role: "system", content: madridContext() + patientLine(msgs) + (opened ? INTRO_LINE : "") },
+    { role: "system", content: `Contexto de este momento (no lo escribió el visitante; no lo comentes): ${madridContext()}${patientLine(msgs)}` },
   ];
   const texts = [];
   const notes = [];
@@ -295,7 +298,8 @@ module.exports = async function handler(req, res) {
   let text = refused ? "" : texts.join("\n\n").replace(/\n{3,}/g, "\n\n").trim();
   const shown = dropThanks(dropMeta(text).trim()).trim();
   if (shown !== text) console.warn("[chat] dropped steps or thanks Sofía wrote:", JSON.stringify(text.slice(0, 300)));
-  text = shown.replace(/(^|[.!…]\s+|\n)([^¿?\n.!…]*\?)/g, (m, lead, q) => lead + (q.includes("¿") ? q : "¿" + q)); // "Y cuánto vale…?" → "¿Y cuánto vale…?"
+  // an emoji alone on the last line would be a bubble of its own: it goes at the end of the line before
+  text = shown.replace(/\n+\s*((?:\p{Extended_Pictographic}\uFE0F?\s*)+)$/u, (m, e) => ` ${e.trim()}`).replace(/(^|[.!…]\s+|\n)([^¿?\n.!…]*\?)/g, (m, lead, q) => lead + (q.includes("¿") ? q : "¿" + q)); // "Y cuánto vale…?" → "¿Y cuánto vale…?"
   if (!text) text = FALLBACK;
   if (text.length > MAX_ASSISTANT_CHARS) text = text.slice(0, MAX_ASSISTANT_CHARS - 1).trim() + "…";
 

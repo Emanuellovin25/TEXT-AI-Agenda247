@@ -3,7 +3,8 @@
 // npm run demo (scripts/demo-clinica.cjs), which only keep the result in different places.
 //
 // 1. Reads the home page and up to 7 more of its pages (prices, treatments, contact, team…), as text.
-// 2. Claude Sonnet 5.5 takes out the clinic's data (only what the site says), with one detail of it for the message.
+// 2. Claude Haiku 5.5 (effort high) takes out the clinic's data (only what the site says), with one detail of it for
+//    the message. Compared with Sonnet 5.5 on three clinics (12.12.2026): as exact, nearly as complete, ~12x cheaper.
 // 3. createDemo() returns the demo: what Sofía needs (nombre, ciudad, avatar, horario, info) and what the list to
 //    send from needs (enlace, whatsapp, mensaje, faltan…). The message is messageFor(): short, the same words for
 //    every clinic with its name, its detail and its link, so it is made again whenever they change.
@@ -16,8 +17,8 @@ const { Anthropic } = require("@anthropic-ai/sdk");
 const SITE = (process.env.DEMO_SITE || "https://agendadental247.com").replace(/\/+$/, "");
 const FIRMA = String(process.env.DEMO_FIRMA || "").trim();
 
-const MODEL = "claude-sonnet-5-5";
-const PRICE = { input: 2, output: 10 }; // $ per million tokens (Claude Sonnet 5.5)
+const MODEL = "claude-haiku-5-5";
+const PRICE = { input: 0.1, output: 0.5 }; // $ per million tokens (Claude Haiku 5.5, prompts up to 100.000 tokens)
 const MAX_PAGES = 8;                     // the home page and 7 more
 const PAGE_CHARS = 12000;                // text kept per page
 const TOTAL_CHARS = 60000;               // and in all (about 15.000 tokens)
@@ -241,7 +242,8 @@ You return the clinic's data, for Sofía to answer its patients on WhatsApp in t
 - Only facts the website states. Never guess or fill in "usual" prices, hours, doctors, insurers or payment options. A field the site says nothing about is "", and goes in faltan.
 - Spanish of Spain, plain text, one line per field, items separated by semicolons, worded as a receptionist would say them, without marketing adjectives. Complete: every treatment and every price the site gives, with its conditions ("desde", per tooth, per month).
 - Prices and hours written the Spanish way: "1.200 €", "desde 50 €", "de 9:00 a 14:00".
-- horario_semana: the opening hours of each day as ranges in 24 h HH:MM ("09:00"–"14:00" and "16:00"–"20:00" for a split day). A closed day is []. If the site gives no hours at all, every day is [] and horario is "".
+- Every field is what Sofía tells a patient about the clinic, nothing about the website. Never write what the site doesn't say or where you read something ("la web no indica…", "no se indica su duración", "citada en una reseña", "según la página de inicio"): what the site doesn't say goes only in faltan. Never say the clinic hasn't got something (WhatsApp, a service, weekend hours) because the site doesn't mention it.
+- horario_semana: the opening hours of each day as ranges in 24 h HH:MM ("09:00"–"14:00" and "16:00"–"20:00" for a split day). A closed day is []. If the site gives no hours at all, every day is [] and horario is "". In horario, a day is "cerrado" only if the site says so.
 - If the site has several clinics, take the one whose address the home page or the contact page gives first, and name the others in otros.
 - If the site is in Catalan or another language, still write in Spanish.
 - detalle: one true, specific thing from the site that shows the clinic the demo is really theirs. Not a compliment.`;
@@ -259,9 +261,8 @@ async function extract(site, { timeoutMs = 180_000, maxRetries = 2 } = {}) {
   const response = await anthropic.beta.messages.create({
     model: MODEL,
     max_tokens: 16000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    output_config: { effort: "medium", format: { type: "json_schema", schema: SCHEMA } },
+    // high: at medium Haiku leaves out more of the site (doctors, FAQ). No server-side fallback: Haiku has none
+    output_config: { effort: "high", format: { type: "json_schema", schema: SCHEMA } },
     system: SYSTEM,
     messages: [{
       role: "user",

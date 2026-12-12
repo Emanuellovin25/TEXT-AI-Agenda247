@@ -11,6 +11,10 @@
 //   convs:<slug>     list: the ids of its conversations, newest first
 //   conv:<id>        a conversation of a personalised demo, JSON (90 days)
 //   login:<ip>       failed passwords (15 minutes)
+//   admin:rev        a number that goes up with every change (a demo saved, an opening, each message of a chat):
+//                    /admin asks for it every few seconds and loads everything again only when it moved
+//   admin:vivo       hash: conversation id → { slug, t, n, prueba, donde }, its last message: the chats going on now
+//                    (/admin drops the ones older than 15 minutes)
 
 const fs = require("node:fs");
 const path = require("node:path");
@@ -100,4 +104,7 @@ const one = async (...cmd) => (await run([cmd]))[0];
 const pairs = (flat) => { const o = {}; for (let i = 0; i + 1 < (flat || []).length; i += 2) o[flat[i]] = flat[i + 1]; return o; };
 const json = (s) => { try { return s ? JSON.parse(s) : null; } catch { return null; } };
 
-module.exports = { kind, ready: Boolean(kind), run, one, pairs, json };
+/** With the commands of any change /admin should see: it then loads everything again (see admin:rev above). */
+const BUMP = ["INCR", "admin:rev"];
+
+module.exports = { kind, ready: Boolean(kind), run, one, pairs, json, BUMP };
