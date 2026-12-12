@@ -152,7 +152,7 @@ const prettyPhone = (d) => (/^34\d{9}$/.test(d) ? `+34 ${d.slice(2, 5)} ${d.slic
 /** The site as Claude reads it, and the contacts found in its links. */
 async function readSite(url, { timeoutMs = 20000 } = {}) {
   const home = await fetchPage(url, timeoutMs);
-  if (home.error) throw new Error(`Couldn't open ${url}: ${home.error}`);
+  if (home.error) throw Object.assign(new Error(`Couldn't open ${url}: ${home.error}`), { reason: home.error });
   const first = readHtml(home.html, home.url);
   const rest = await Promise.all(pickPages(home.url, first.links).map((u) => fetchPage(u, timeoutMs)));
   const pages = [{ url: home.url, ...first }, ...rest.filter((p) => !p.error).map((p) => ({ url: p.url, ...readHtml(p.html, p.url) }))];
@@ -346,6 +346,55 @@ async function createDemo(url, opts = {}) {
   };
 }
 
+/* ------------------------------------------------------------ can a demo be made from this site? */
+
+/** Why the home page didn't open, in words: "HTTP 403", "ENOTFOUND", "no answer in 10 s", "application/pdf"… */
+function whyNot(reason) {
+  const r = String(reason || "");
+  if (/^HTTP (401|403|429|503)\b/.test(r)) return `No: the site blocks automatic reading (${r}).`;
+  if (/^HTTP (404|410)\b/.test(r)) return `No: that page doesn't exist (${r}). Check the address.`;
+  if (/^HTTP \d/.test(r)) return `No: the site answered with an error (${r}).`;
+  if (/ENOTFOUND|EAI_AGAIN/.test(r)) return "No: this address doesn't exist. Check it.";
+  if (/no answer/.test(r)) return "No: the site didn't answer in time. Try again later.";
+  if (/CERT|SSL|TLS|self.signed/i.test(r)) return "No: the site's security certificate is broken.";
+  if (/ECONNREFUSED|ECONNRESET|UND_ERR/.test(r)) return "No: the site refused the connection.";
+  if (/^[a-z]+\/[\w.+-]+$/i.test(r)) return "No: that address isn't a web page.";
+  return `No: couldn't open the site (${r || "unknown error"}).`;
+}
+
+/**
+ * What a read site is worth for a demo: { nivel: "si" | "poco" | "no", texto, notas }. Only from the text that
+ * came back, so free and without Claude: a robot check instead of the pages, almost no text (a site drawn by
+ * JavaScript), prices, a WhatsApp number, and whether it looks like a dental clinic at all.
+ */
+function verdictOf(site) {
+  const t = site.corpus || "";
+  if (site.chars < 1500 && /just a moment|checking your browser|attention required|verify you are human|enable javascript and cookies|captcha|access denied/i.test(t)) {
+    return { nivel: "no", texto: "No: the site shows a robot check instead of its pages.", notas: [] };
+  }
+  const notas = [`${site.pages.length} ${site.pages.length === 1 ? "page" : "pages"} read`];
+  notas.push(/\d\s?€|€\s?\d|\d\s?euros?\b/i.test(t) ? "prices on the site" : "no prices on the site: Sofía will say she doesn't have them");
+  const wa = site.contacts.whatsapp[0];
+  const mobile = site.contacts.tel.find(isMobile);
+  notas.push(wa ? `WhatsApp ${prettyPhone(wa)}` : mobile ? `no WhatsApp link: the mobile ${prettyPhone(mobile)} may have it` : "no WhatsApp on the site: add the number");
+  const dental = /dent|odont|ortodonc|implant|bucal|sonrisa/i.test(t);
+  if (site.chars < 400) return { nivel: "poco", texto: "Hardly: the site has almost no text (it's probably drawn by JavaScript). Sofía would know almost nothing; you'd write her data yourself.", notas };
+  if (!dental) return { nivel: "poco", texto: "Yes, but it doesn't look like a dental clinic.", notas };
+  if (site.chars < 2000) return { nivel: "poco", texto: "Yes, but the site has little text: check Sofía's data after.", notas };
+  return { nivel: "si", texto: "Yes: a demo can be made from this site.", notas };
+}
+
+/** Whether a demo can be made from a site, in a few seconds and free (no Claude). See verdictOf. */
+async function checkSite(url, { timeoutMs = 10_000 } = {}) {
+  try {
+    const site = await readSite(url, { timeoutMs });
+    return { ...verdictOf(site), url: site.url };
+  } catch (e) {
+    if (!e.reason) throw e;
+    return { nivel: "no", texto: whyNot(e.reason), notas: [], url };
+  }
+}
+
 /* ------------------------------------------------------------ the message */
 
 /**
@@ -374,4 +423,4 @@ function messageFor({ nombre, detalle, enlace, slug }) {
   ].join("\n\n");
 }
 
-module.exports = { createDemo, readSite, extract, messageFor, linkFor, slugify, host, phoneDigits, prettyPhone, isMobile, SOURCE, isGiven, DAYS, SITE, MODEL };
+module.exports = { createDemo, readSite, checkSite, verdictOf, extract, messageFor, linkFor, slugify, host, phoneDigits, prettyPhone, isMobile, SOURCE, isGiven, DAYS, SITE, MODEL };

@@ -4,6 +4,7 @@
 // POST { action, … } (JSON, from the page itself):
 //   login { password } → sets the session cookie (api/_session.js)          logout
 //   estado → { admin, store, claude }                                       lista → { demos, actividad }
+//   comprobar { url } → { nivel: si|poco|no, texto, notas, existe? }   (a few s, free: reads the site, no Claude)
 //   crear { url, whatsapp?, slug?, rehacer? } → { demo }   (15–40 s: reads the site, then Claude)
 //   guardar { slug, cambios: { nombre, ciudad, avatar, info, horario, whatsapp, mensaje, enviado, enviado_a, nota } } → { demo }
 //     mensaje: the demo's message is the short one made from its data (messageFor in _create-demo.js), made again
@@ -20,7 +21,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const store = require("./_store");
 const session = require("./_session");
-const { createDemo, messageFor, host, linkFor, phoneDigits, SOURCE, isGiven } = require("./_create-demo");
+const { createDemo, checkSite, messageFor, host, linkFor, phoneDigits, SOURCE, isGiven } = require("./_create-demo");
 const { SLUG, FILE_DEMOS } = require("./_demos");
 
 const DAYS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
@@ -142,12 +143,27 @@ async function lista(res) {
   return send(res, 200, { ok: true, demos: rows, actividad: actividad.slice(0, 60) });
 }
 
+/** "clinica.es" → "https://clinica.es/"; null if it isn't a website address */
+function siteUrl(v) {
+  let url = text(v, 500);
+  if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
+  try { url = new URL(url).href; } catch { return null; }
+  return host(url).includes(".") ? url : null;
+}
+
+/** Can a demo be made from this site? Read without Claude, so free; says if it already has a demo. */
+async function comprobar(res, body) {
+  const url = siteUrl(body.url);
+  if (!url) return send(res, 400, { error: "Not a website address." });
+  const [r, demos] = await Promise.all([checkSite(url, { timeoutMs: 10_000 }), allDemos()]);
+  const same = Object.values(demos).find((d) => host(d.web) === host(r.url) || host(d.web) === host(url));
+  return send(res, 200, { ok: true, ...r, ...(same ? { existe: { slug: same.slug, nombre: same.nombre } } : {}) });
+}
+
 async function crear(res, body) {
   if (!process.env.ANTHROPIC_API_KEY) return send(res, 503, { error: "ANTHROPIC_API_KEY is missing." });
-  let url = text(body.url, 500);
-  if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
-  try { url = new URL(url).href; } catch { return send(res, 400, { error: "Not a website address." }); }
-  if (!host(url).includes(".")) return send(res, 400, { error: "Not a website address." });
+  const url = siteUrl(body.url);
+  if (!url) return send(res, 400, { error: "Not a website address." });
 
   const demos = await allDemos();
   const sameSite = Object.values(demos).find((d) => host(d.web) === host(url));
@@ -264,6 +280,7 @@ module.exports = async function handler(req, res) {
     if (!admin) return send(res, 401, { error: "login" });
     if (action === "lista") return await lista(res);
     if (!store.ready) return send(res, 503, { error: "No database connected (Vercel → Storage → Upstash Redis)." });
+    if (action === "comprobar") return await comprobar(res, body);
     if (action === "crear") return await crear(res, body);
     if (action === "guardar") return await guardar(res, body);
     if (action === "borrar") return await borrar(res, body);

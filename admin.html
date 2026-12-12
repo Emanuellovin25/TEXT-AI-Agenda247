@@ -231,6 +231,14 @@
   .progress .bar { height: 4px; border-radius: 4px; background: var(--hover); overflow: hidden; }
   .progress .bar i { display: block; height: 100%; width: 0; background: var(--ink); transition: width 1s linear; }
   .progress.err { color: var(--red); }
+  /* can a demo be made from the site written? (comprobar) */
+  .check { display: grid; gap: 4px; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; background: var(--side); color: var(--muted); }
+  .check__t { display: flex; gap: 8px; align-items: flex-start; font-weight: 600; }
+  .check__t svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+  .check__n { color: var(--muted); font-size: 12.5px; padding-left: 24px; }
+  .check.si { background: var(--green-soft); } .check.si .check__t { color: var(--green); }
+  .check.poco { background: var(--amber-soft); } .check.poco .check__t { color: var(--amber); }
+  .check.no { background: var(--red-soft); } .check.no .check__t { color: var(--red); }
 
   .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); translate: -50% 8px; background: var(--ink); color: #fff; padding: 9px 16px;
            border-radius: 999px; font-size: 13.5px; opacity: 0; transition: opacity .2s, translate .2s; pointer-events: none; z-index: 20; max-width: calc(100vw - 32px); }
@@ -351,6 +359,8 @@ const ICONS = {
   copy: ["M9 9h11v11H9Z", "M5 15H4V4h11v1"],
   open: ["M14 4h6v6", "M20 4 10 14", "M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"],
   check: ["m5 12.5 4.5 4.5L19 7.5"],
+  x: ["M6 6l12 12", "M18 6 6 18"],
+  alert: ["M12 8v5", "M12 16.5v.01", "M10.3 3.9 2.4 17.6A2 2 0 0 0 4.1 20.6h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"],
   back: ["m15 18-6-6 6-6"],
   down: ["m6 9 6 6 6-6"],
   refresh: ["M20 11a8 8 0 1 0-2.3 5.7", "M20 4v7h-7"],
@@ -929,8 +939,10 @@ const NEW = (() => {
   const msg = el("span");
   const bar = el("i");
   const progress = el("div", { class: "progress", "aria-live": "polite", hidden: true }, msg, el("div", { class: "bar" }, bar));
+  const check = el("div", { class: "check", "aria-live": "polite", hidden: true });
   const form = el("form", { class: "card" },
     el("label", { class: "f" }, el("span", { text: "Website" }), url),
+    check,
     el("label", { class: "f" }, el("span", { text: "WhatsApp (if not on the site)" }), wa),
     el("div", { class: "row" }, btn),
     progress);
@@ -953,6 +965,7 @@ const NEW = (() => {
       replaceDemo({ ...j.demo, eventos: find(j.demo.slug)?.eventos || [] });
       url.value = ""; wa.value = "";
       progress.hidden = true;
+      check.hidden = true; checkKey = ""; checkSeq++;
       renderList();
       if (S.route.view === "new") { S.paneKey = ""; go(`#/c/${encodeURIComponent(j.demo.slug)}`); toast("Demo ready"); }
       else toast(`Demo ready: ${j.demo.nombre}`);
@@ -970,6 +983,41 @@ const NEW = (() => {
     }
   }
   form.addEventListener("submit", (e) => { e.preventDefault(); if (!btn.disabled) make(false); });
+
+  // as soon as a site is written: can a demo be made from it? (read without Claude, so free; a few seconds)
+  const checked = new Map();
+  let checkTimer = null, checkSeq = 0, checkKey = "";
+  const keyOf = (v) => v.toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/+$/, "");
+  function showCheck(r) {
+    const ic = { si: "check", poco: "alert", no: "x" }[r.nivel] || "alert";
+    check.hidden = false;
+    check.className = `check ${r.nivel}`;
+    check.replaceChildren(...[el("div", { class: "check__t" }, icon(ic), el("span", { text: r.texto })),
+      r.notas?.length ? el("div", { class: "check__n", text: r.notas.join(" · ").replace(/\+\d+(?: \d+)+/g, (m) => m.replace(/ /g, "\u00a0")) }) : null, // a number on one line
+      r.existe ? el("div", { class: "check__n" }, `${r.existe.nombre} already has a demo. `,
+        el("a", { class: "linkbtn", href: `#/c/${encodeURIComponent(r.existe.slug)}`, text: "Open it" })) : null].filter(Boolean));
+  }
+  async function runCheck() {
+    const v = url.value.trim();
+    const key = keyOf(v);
+    if (!/^[^\s/]+\.[a-z]{2,}(\/\S*)?$/i.test(key)) { check.hidden = true; checkKey = ""; checkSeq++; return; }
+    if (key === checkKey) return;
+    checkKey = key;
+    const n = ++checkSeq;
+    if (checked.has(key)) return showCheck(checked.get(key));
+    check.hidden = false;
+    check.className = "check";
+    check.replaceChildren(el("div", { class: "check__t" }, el("span", { text: "Checking the site…" })));
+    try {
+      const r = await api("comprobar", { url: v });
+      checked.set(key, r);
+      if (n === checkSeq) showCheck(r);
+    } catch (x) {
+      if (n === checkSeq) { showCheck({ nivel: "no", texto: x.message }); checkKey = ""; }
+    }
+  }
+  url.addEventListener("input", () => { clearTimeout(checkTimer); checkTimer = setTimeout(runCheck, 900); });
+  url.addEventListener("change", () => { clearTimeout(checkTimer); runCheck(); });
   return { el: root, url };
 })();
 
