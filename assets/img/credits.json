@@ -2,32 +2,28 @@
  "note": "Credits for the photographs in this folder, the ones the pages use.",
  "photos": [
   {
-   "file": "minuto-paciente-1920.jpg",
+   "file": "minuto-paciente-1672.jpg",
    "files": [
     "minuto-paciente-700.jpg",
-    "minuto-paciente-1920.jpg"
+    "minuto-paciente-1672.jpg"
    ],
    "id": "minuto-paciente",
-   "alt": "A woman writing on her phone on a sofa at home",
-   "by": "Vitaly Gariev",
-   "url": "https://unsplash.com/photos/young-woman-using-a-smartphone-while-sitting-on-a-couch-MBg7jCxFnjo",
-   "licence": "Unsplash License (free to use, no attribution required)",
-   "source": "Unsplash",
-   "stand_in": true
+   "alt": "A Spanish woman writing on her phone on the sofa of a Madrid flat, the balcony open",
+   "by": "AI-generated (supplied by the client)",
+   "licence": "Own generation",
+   "source": "AI"
   },
   {
-   "file": "minuto-clinica-1600.jpg",
+   "file": "minuto-clinica-1448.jpg",
    "files": [
     "minuto-clinica-700.jpg",
-    "minuto-clinica-1600.jpg"
+    "minuto-clinica-1448.jpg"
    ],
    "id": "minuto-clinica",
-   "alt": "A dentist treating a patient in a modern surgery",
-   "by": "Caroline LM",
-   "url": "https://unsplash.com/photos/man-in-white-dress-shirt-holding-black-pen--m-4tYmtLlI",
-   "licence": "Unsplash License (free to use, no attribution required)",
-   "source": "Unsplash",
-   "stand_in": true
+   "alt": "A dentist with loupes treating a patient, a Madrid street through the window",
+   "by": "AI-generated (supplied by the client)",
+   "licence": "Own generation",
+   "source": "AI"
   },
   {
    "file": "extra-resenas.jpg",
