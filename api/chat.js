@@ -27,6 +27,7 @@ const { promptFor } = require("./_prompt");
 const { demoFor } = require("./_demos");
 const activity = require("./_activity");
 const { isAdmin } = require("./_session");
+const limits = require("./_limits");
 const { TOOLS, runTool, madridContext } = require("./_tools");
 
 const MODEL = "claude-haiku-5-5";
@@ -38,7 +39,6 @@ const MAX_USER_MESSAGES = 30;  // per conversation
 const MAX_USER_CHARS = 500;
 const MAX_ASSISTANT_CHARS = 3000;
 const MAX_NOTE_CHARS = 2000;
-const RATE = { windowMs: 10 * 60 * 1000, max: 60 }; // requests per IP (per server instance, best effort)
 const FALLBACK = "Perdone, no le he entendido bien, ¿me lo explica de otra forma?";
 
 let client = null;
@@ -98,16 +98,6 @@ const sign = (id, msgs) =>
 function sameSig(a, b) {
   const x = Buffer.from(String(a || "")), y = Buffer.from(String(b || ""));
   return x.length === y.length && crypto.timingSafeEqual(x, y);
-}
-
-const hits = new Map();
-function limited(ip) {
-  const now = Date.now();
-  if (hits.size > 5000) hits.clear();
-  const list = (hits.get(ip) || []).filter((t) => now - t < RATE.windowMs);
-  list.push(now);
-  hits.set(ip, list);
-  return list.length > RATE.max;
 }
 
 // The name and phone the visitor gave for the demo appointment, from the note of the booking (signed, so the
@@ -206,8 +196,13 @@ module.exports = async function handler(req, res) {
   }
   if (req.method !== "POST") return send(res, 405, { error: "POST" });
 
+  // no limit for people, only for a script that never stops (api/_limits.js); the admin's tests are never counted
+  const admin = isAdmin(req);
   const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].trim();
-  if (limited(ip)) return send(res, 429, { error: "Demasiados mensajes. Espera unos minutos." });
+  const abuse = admin ? null : await limits.abuseFrom(ip);
+  if (abuse) {
+    return send(res, 429, { error: abuse === "dia" ? "Demasiados mensajes desde esta conexión por hoy." : "Demasiados mensajes. Espera unos minutos." });
+  }
 
   let body;
   try { body = await readBody(req); } catch { return send(res, 400, { error: "JSON" }); }
@@ -272,7 +267,7 @@ module.exports = async function handler(req, res) {
       const calls = response.content.filter((b) => b.type === "tool_use");
       const results = await Promise.all(
         calls.map(async (call) => {
-          const { result, isError } = await runTool(call.name, call.input, { id, history: msgs, hours: demo?.hours, demo });
+          const { result, isError } = await runTool(call.name, call.input, { id, history: msgs, hours: demo?.hours, demo, prueba: admin });
           if (call.name === "reservar_llamada" && result.ok) cta = true;
           const input = call.name === "reservar_cita" ? { paciente: call.input.paciente, telefono: call.input.telefono, ...call.input } : call.input;
           notes.push(`${call.name}(${JSON.stringify(input)}) → ${JSON.stringify(result)}`.slice(0, 400));
@@ -311,6 +306,6 @@ module.exports = async function handler(req, res) {
   console.log("[chat]", JSON.stringify({ id: id.slice(0, 8), ...(demo ? { demo: demo.slug } : {}), turn: history.filter((m) => m.role === "user").length, ms: Date.now() - started, effort: EFFORT, ...usage, tools: notes.map((n) => n.split("(")[0]), refused }));
   // the demo is over once Sofía says goodbye (with the call booked, the page shows the WhatsApp button)
   const fin = cta || /que tenga un buen d[ií]a/i.test(text);
-  if (demo) await activity.saveConversation(req, { id, slug: demo.slug, history, prueba: isAdmin(req), fin });
+  if (demo) await activity.saveConversation(req, { id, slug: demo.slug, history, prueba: admin, fin });
   return send(res, 200, { ok: true, text, ...(note ? { note } : {}), sig: sign(id, history), cta, hist: history });
 };

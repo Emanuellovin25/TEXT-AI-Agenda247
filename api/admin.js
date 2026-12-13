@@ -138,6 +138,24 @@ async function liveChats() {
   return all.filter((c) => c.slug && Date.now() - c.t < LIVE_KEPT_MS);
 }
 
+/** The calls booked from the site's own demo (api/_tools.js keeps every call), as Activity rows: a personalised
+ *  demo's call is there already, from its conversation. Each says if it reached the calendar. */
+async function webCalls() {
+  const ids = await store.one("LRANGE", "llamadas", 0, 99);
+  if (!ids.length) return [];
+  const [raws] = await store.run([["MGET", ...ids.map((id) => `llamada:${id}`)]]);
+  return raws.map(store.json).filter((c) => c && !c.demo).map((c) => {
+    const digits = String(c.whatsapp || "").replace(/\D/g, "").replace(/^00/, "");
+    return {
+      t: Date.parse(c.creado) || 0, tipo: "llamada", slug: "", web: true, id: c.id,
+      nombre: c.clinica ? `${c.clinica} (web demo)` : "Web demo",
+      llamada: { nombre: c.nombre, clinica: c.clinica, whatsapp: c.whatsapp, fecha: c.inicio ? c.inicio.slice(0, 10) : "", hora: c.inicio ? c.inicio.slice(11, 16) : "" },
+      wa: digits.length === 9 ? `34${digits}` : digits,
+      en_calendario: Boolean(c.en_calendario), prueba: Boolean(c.prueba),
+    };
+  });
+}
+
 async function lista(res) {
   // the number first: a change while this loads moves it again, so the page loads once more
   const rev = store.ready ? await revNow() : 0;
@@ -155,6 +173,7 @@ async function lista(res) {
     return withMessage({ ...d, info, horario, eventos: ev });
   });
   rows.sort((a, b) => String(b.creado || "").localeCompare(String(a.creado || "")) || String(a.nombre).localeCompare(String(b.nombre)));
+  if (store.ready) actividad.push(...(await webCalls().catch((e) => { console.error("[admin] calls:", e.message); return []; })));
   actividad.sort((a, b) => b.t - a.t);
   return send(res, 200, { ok: true, rev, vivo, demos: rows, actividad: actividad.slice(0, 60) });
 }

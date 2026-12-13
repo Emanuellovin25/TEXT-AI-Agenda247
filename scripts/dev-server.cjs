@@ -14,8 +14,30 @@ const TYPES = {
   ".mp4": "video/mp4", ".webm": "video/webm", ".txt": "text/plain; charset=utf-8", ".xml": "application/xml; charset=utf-8",
 };
 
+// The headers of vercel.json, sent here as Vercel sends them, so the preview has the same security headers.
+// Sources are a path or a path with (.*); a condition other than a "missing" host leaves the rule out.
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const HEADER_RULES = (() => {
+  try {
+    return (JSON.parse(fs.readFileSync(path.join(ROOT, "vercel.json"), "utf8")).headers || [])
+      .filter((r) => !r.has && (r.missing || []).every((m) => m.type === "host"))
+      .map((r) => ({ re: new RegExp(`^${r.source.split("(.*)").map(esc).join("(.*)")}$`), missing: r.missing || [], headers: r.headers }));
+  } catch (e) {
+    console.error("vercel.json:", e.message);
+    return [];
+  }
+})();
+function vercelHeaders(req, res, pathname) {
+  const host = String(req.headers.host || "").split(":")[0];
+  for (const r of HEADER_RULES) {
+    if (!r.re.test(pathname) || r.missing.some((m) => m.value === host)) continue;
+    for (const h of r.headers) res.setHeader(h.key, h.value);
+  }
+}
+
 http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost");
+  vercelHeaders(req, res, url.pathname);
   const api = /^\/api\/([a-z0-9-]+)\/?$/i.exec(url.pathname);
   if (api) {
     const file = path.join(ROOT, "api", `${api[1]}.js`);
@@ -38,7 +60,7 @@ http.createServer(async (req, res) => {
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) { res.statusCode = 404; return res.end("Not found"); }
     res.setHeader("Content-Type", TYPES[path.extname(file).toLowerCase()] || "application/octet-stream");
-    res.setHeader("Cache-Control", "no-cache");
+    if (!res.hasHeader("Cache-Control")) res.setHeader("Cache-Control", "no-cache"); // vercel.json's comes first
     fs.createReadStream(file).pipe(res);
   });
 }).listen(PORT, () => {

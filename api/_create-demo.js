@@ -12,6 +12,8 @@
 // DEMO_FIRMA="Nombre" signs the messages with that name; DEMO_SITE is the site of the links (agendadental247.com).
 
 "use strict";
+const dns = require("node:dns").promises;
+const net = require("node:net");
 const { Anthropic } = require("@anthropic-ai/sdk");
 
 const SITE = (process.env.DEMO_SITE || "https://agendadental247.com").replace(/\/+$/, "");
@@ -85,13 +87,67 @@ function readHtml(html, base) {
   return { title, description: meta("description") || meta("og:description"), siteName: meta("og:site_name"), jsonld, links, icon: touch ? abs(touch.href) : "", text: toText(html) };
 }
 
+// Only the public web: a site (or a redirect of it) that points at this server's own network, the cloud's metadata
+// address or a private range is not read. The name is looked up before each request; a name that answers
+// differently a moment later (DNS rebinding) is not stopped here, which is fine for a tool only the admin uses.
+const MAX_REDIRECTS = 5;
+
+/** A private, local or reserved address (IPv4 or IPv6, as dns.lookup gives it). */
+function privateIp(ip) {
+  ip = String(ip).toLowerCase().replace(/^\[|\]$/g, "");
+  if (net.isIPv4(ip)) {
+    const [a, b, c] = ip.split(".").map(Number);
+    return a === 0 || a === 10 || a === 127 || a >= 224
+      || (a === 100 && b >= 64 && b <= 127)          // carrier-grade NAT
+      || (a === 169 && b === 254)                    // link-local, the cloud's metadata
+      || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)
+      || (a === 192 && b === 0 && (c === 0 || c === 2)) || (a === 198 && (b === 18 || b === 19))
+      || (a === 198 && b === 51 && c === 100) || (a === 203 && b === 0 && c === 113);
+  }
+  if (!net.isIPv6(ip)) return true;
+  const mapped = /^::ffff:(?:(\d+\.\d+\.\d+\.\d+)|([0-9a-f]{1,4}):([0-9a-f]{1,4}))$/.exec(ip);
+  if (mapped) {
+    if (mapped[1]) return privateIp(mapped[1]);
+    const n = (parseInt(mapped[2], 16) << 16 | parseInt(mapped[3], 16)) >>> 0;
+    return privateIp([n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join("."));
+  }
+  return ip === "::" || ip === "::1" || /^f[cd]/.test(ip) || /^fe[89ab]/.test(ip) || /^ff/.test(ip)
+    || ip.startsWith("64:ff9b:") || ip.startsWith("2001:db8:") || ip.startsWith("100::");
+}
+
+/** Why this address can't be read (a short text), or null when it is on the public web. */
+async function notPublic(u) {
+  let x;
+  try { x = new URL(u); } catch { return "not a web address"; }
+  if (x.protocol !== "https:" && x.protocol !== "http:") return `not a web address (${x.protocol})`;
+  if (x.username || x.password) return "an address with a password";
+  if (x.port && x.port !== "80" && x.port !== "443") return `port ${x.port} is not read`;
+  const name = x.hostname.replace(/^\[|\]$/g, "");
+  if (/(^|\.)(localhost|local|internal|localdomain|home\.arpa)$/i.test(name)) return "a local address";
+  if (net.isIP(name)) return privateIp(name) ? "a private address" : null;
+  let found;
+  try { found = await dns.lookup(name, { all: true, verbatim: true }); } catch { return null; } // fetch says why (ENOTFOUND…)
+  return found.some((a) => privateIp(a.address)) ? "a private address" : null;
+}
+
 async function fetchPage(url, timeoutMs = 20000) {
   try {
-    const r = await fetch(url, {
-      headers: { "User-Agent": UA, Accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8", "Accept-Language": "es-ES,es;q=0.9" },
-      redirect: "follow",
-      signal: AbortSignal.timeout(timeoutMs),
-    });
+    const signal = AbortSignal.timeout(timeoutMs);
+    let at = url, r;
+    for (let hop = 0; ; hop++) {
+      const why = await notPublic(at);
+      if (why) return { url, error: why };
+      r = await fetch(at, {
+        headers: { "User-Agent": UA, Accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8", "Accept-Language": "es-ES,es;q=0.9" },
+        redirect: "manual", // each step is checked above
+        signal,
+      });
+      const next = r.status >= 300 && r.status < 400 && r.headers.get("location");
+      if (!next) break;
+      await r.body?.cancel().catch(() => {});
+      if (hop >= MAX_REDIRECTS) return { url, error: "too many redirects" };
+      try { at = new URL(next, at).href; } catch { return { url, error: "a bad redirect" }; }
+    }
     if (!r.ok) return { url, error: `HTTP ${r.status}` };
     const type = r.headers.get("content-type") || "";
     if (type && !/html|xml/i.test(type)) return { url, error: type.split(";")[0] };
@@ -99,7 +155,7 @@ async function fetchPage(url, timeoutMs = 20000) {
     const charset = /charset=["']?([\w-]+)/i.exec(type)?.[1] || /<meta[^>]+charset=["']?([\w-]+)/i.exec(buf.subarray(0, 5000).toString("latin1"))?.[1] || "utf-8";
     let html;
     try { html = new TextDecoder(charset).decode(buf); } catch { html = new TextDecoder().decode(buf); }
-    return { url: r.url || url, html };
+    return { url: at, html };
   } catch (e) {
     return { url, error: e.name === "TimeoutError" ? `no answer in ${Math.round(timeoutMs / 1000)} s` : e.cause?.code || e.message };
   }
@@ -424,4 +480,4 @@ function messageFor({ nombre, detalle, enlace, slug }) {
   ].join("\n\n");
 }
 
-module.exports = { createDemo, readSite, checkSite, verdictOf, extract, messageFor, linkFor, slugify, host, phoneDigits, prettyPhone, isMobile, SOURCE, isGiven, DAYS, SITE, MODEL };
+module.exports = { _test: { privateIp, notPublic, fetchPage }, createDemo, readSite, checkSite, verdictOf, extract, messageFor, linkFor, slugify, host, phoneDigits, prettyPhone, isMobile, SOURCE, isGiven, DAYS, SITE, MODEL };

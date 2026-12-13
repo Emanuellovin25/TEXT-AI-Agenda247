@@ -13,6 +13,7 @@
 //   the calendar: the patients' appointments stay in the demo.
 
 const crypto = require("node:crypto");
+const store = require("./_store");
 
 const TZ = "Europe/Madrid";
 const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
@@ -300,6 +301,35 @@ async function createEvent(g, lead) {
 
 /* ------------------------------------------------------------ the call with the creator */
 
+const CALLS_KEPT_S = 365 * 86400; // privacidad.html: at most 12 months after the last contact
+const CALLS_LISTED = 500;
+
+/** Every booked call is kept in the store too (api/_store.js), whatever the calendar and the webhook said, so a call
+ *  is never only in the function's log: /admin lists the site demo's ones under Activity (a personalised demo's is
+ *  there already, with its conversation). The conversation stays out of it, as out of the calendar.
+ *    llamada:<id>  { id, titulo, descripcion, nombre, clinica, whatsapp, inicio, fin, demo, conversacion_id, creado,
+ *                    en_calendario, webhook: true | false | null (none set), prueba }
+ *    llamadas      list of ids, newest first */
+async function keepCall(lead, { inCalendar, webhook, prueba }) {
+  if (!store.ready) return false;
+  const { conversacion, ...rest } = lead;
+  const id = crypto.randomUUID();
+  const rec = { id, ...rest, en_calendario: inCalendar, webhook, prueba: Boolean(prueba) };
+  try {
+    await store.run([
+      ["SET", `llamada:${id}`, JSON.stringify(rec), "EX", CALLS_KEPT_S],
+      ["LPUSH", "llamadas", id],
+      ["LTRIM", "llamadas", 0, CALLS_LISTED - 1],
+      ["EXPIRE", "llamadas", CALLS_KEPT_S],
+      store.BUMP,
+    ], { timeoutMs: 3000 });
+    return true;
+  } catch (e) {
+    console.error("[lead] store:", e.message);
+    return false;
+  }
+}
+
 const CALL = 15;         // minutes
 const CALL_STEP = 30;
 const CALL_NOTICE = 30;  // no call that starts sooner than this from now
@@ -429,7 +459,9 @@ async function reservarLlamada(input, now, ctx) {
       console.error("[lead] webhook", e.message);
     }
   }
-  // "reservada" only when it is in the calendar (or, without one, the webhook took it); otherwise it is only in the log
+  const kept = await keepCall(lead, { inCalendar, webhook: url ? sent : null, prueba: ctx?.prueba });
+  if (!inCalendar && !sent && !kept) console.error("[lead] only in this log:", JSON.stringify({ nombre, clinica, whatsapp, inicio: lead.inicio }));
+  // "reservada" only when it is in the calendar (or, without one, the webhook took it); otherwise it is noted for /admin
   return slot
     ? { ok: true, estado: inCalendar || (!g && sent) ? "llamada reservada" : "queda anotada (sin confirmar en el calendario)" }
     : { ok: true, estado: "queda anotado: el creador le escribe para buscar otro horario" };

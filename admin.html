@@ -67,6 +67,7 @@
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .muted { color: var(--muted); }
   .tag { font-size: 11px; font-weight: 550; padding: 1px 7px; border-radius: 999px; background: #eef0f3; color: var(--muted); white-space: nowrap; }
+  .tag.alert { background: var(--amber-soft); color: #8a4108; }
   .saved { font-size: 12.5px; color: var(--green); opacity: 0; transition: opacity .2s; }
   .saved.on { opacity: 1; }
   .warn { margin: 0; padding: 8px 11px; border-radius: 8px; background: var(--amber-soft); color: #8a4108; font-size: 13px; }
@@ -832,12 +833,16 @@ function activityView() {
   const rows = list.map((e) => {
     const d = find(e.slug) || { slug: e.slug, nombre: e.nombre };
     const detail = e.tipo === "sent" ? (e.a ? `to ${pretty(e.a)}` : "") : e.tipo === "llamada" ? callText(e.llamada) : english(e.donde);
+    // a call from the site's own demo has no clinic page: it opens their WhatsApp
+    const link = e.web ? { href: e.wa ? `https://wa.me/${e.wa}` : null, target: "_blank", rel: "noopener", title: "Open their WhatsApp" }
+      : { href: e.id && CHAT_EV.has(e.tipo) ? chatHref(e.slug, e.id) : `#/c/${encodeURIComponent(e.slug)}` };
     return el("li", { class: [e.prueba && "test", S.fresh.has(keyOf(e)) && "new"].filter(Boolean).join(" ") || null },
-      el("a", { href: e.id && CHAT_EV.has(e.tipo) ? chatHref(e.slug, e.id) : `#/c/${encodeURIComponent(e.slug)}` },
+      el("a", link,
         avatar(d, "sm"),
         el("span", { class: "name", text: d.nombre || e.slug }),
         el("span", { class: "t", text: when(e.t) }),
         el("span", { class: "line" }, el("span", { class: `what ${e.tipo}`, text: VERB[e.tipo] || e.tipo }), detail ? el("span", { class: "where", text: detail }) : null,
+          e.web && !e.en_calendario ? el("span", { class: "tag alert", text: "not in calendar" }) : null,
           e.prueba ? el("span", { class: "tag", text: "test" }) : null)));
   });
   const now = recentChats().map((c) => {
