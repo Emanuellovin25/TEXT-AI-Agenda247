@@ -187,7 +187,7 @@
       "name": "¿Cuánto cuesta AgendaDental24/7?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Desde 299 € al mes + IVA por clínica, sin permanencia. Hay tres planes: Esencial, 299 € al mes; Pro, 575 € al mes; y Maestro, 5.000 € al mes, con los anuncios incluidos. Todos + IVA."
+        "text": "Desde 299 € al mes por clínica, con inversión del sujeto pasivo y sin permanencia. Hay tres planes: Esencial, 299 € al mes; Pro, 575 € al mes; y Maestro, 5.000 € al mes, con los anuncios incluidos."
       }
     }
   ]
@@ -746,20 +746,20 @@
   <!-- PRICES: the black band, two screens (.g2). The first: three plans as the kit's plan cards (pricing-three),
        Pro recommended; what every plan shares (no permanence, the activation fee, the Meta messages) in the line
        under the heading. The second: the whole comparison, plan by plan (comparison-table), Pro's column tinted.
-       Prices + IVA: the clinic sees the IVA it cannot deduct under each price -->
+       Prices without IVA: a Romanian company bills a Spanish clinic, so under each price "Inversión del sujeto pasivo" (the clinic declares the IVA itself) -->
   <section class="section ground-inverse pricing g2" id="precios" style="--hm: 3" aria-labelledby="precios-h">
     <div class="wrap">
       <div class="group">
       <div class="section-head">
         <h2 id="precios-h">Precios por clínica. <span class="muted">Sin permanencia.</span></h2>
-        <p>Alta gratis si pagas tres meses por adelantado; si no, 500&nbsp;€&nbsp;+&nbsp;IVA el primer mes. Los mensajes de WhatsApp los pagamos nosotros.</p>
+        <p>Alta gratis si pagas tres meses por adelantado; si no, 500&nbsp;€ el primer mes. Los mensajes de WhatsApp los pagamos nosotros.</p>
       </div>
       <div class="grid plans">
         <article class="card card--plan span-4" aria-labelledby="plan-esencial">
           <div class="plan__head"><h3 id="plan-esencial">Esencial</h3></div>
           <p class="plan__who">Para que ningún paciente se quede sin respuesta.</p>
-          <p class="price"><span class="t-stat">299&nbsp;€</span><span class="price__per">al mes + IVA</span></p>
-          <p class="price__tax">361,79&nbsp;€ con IVA</p>
+          <p class="price"><span class="t-stat">299&nbsp;€</span><span class="price__per">al mes</span></p>
+          <p class="price__tax">Inversión del sujeto pasivo</p>
           <a class="btn btn--secondary" href="https://wa.me/34663291101?text=Hola%2C%20me%20interesa%20el%20plan%20Esencial%20de%20AgendaDental24%2F7." data-link="whatsapp" data-wa-text="Hola, me interesa el plan Esencial de AgendaDental24/7."><img src="assets/icons/whatsapp.svg" data-icon="whatsapp" alt="" width="20" height="20">Empezar con Esencial</a>
           <p class="plan__inc">Incluye:</p>
           <ul class="checks">
@@ -773,8 +773,8 @@
         <article class="card card--plan span-4 is-featured" aria-labelledby="plan-pro">
           <div class="plan__head"><h3 id="plan-pro">Pro</h3><span class="badge">Recomendado</span></div>
           <p class="plan__who">Además, saca citas de los contactos que ya tienes.</p>
-          <p class="price"><span class="t-stat">575&nbsp;€</span><span class="price__per">al mes + IVA</span></p>
-          <p class="price__tax">695,75&nbsp;€ con IVA</p>
+          <p class="price"><span class="t-stat">575&nbsp;€</span><span class="price__per">al mes</span></p>
+          <p class="price__tax">Inversión del sujeto pasivo</p>
           <a class="btn btn--primary" href="https://wa.me/34663291101?text=Hola%2C%20me%20interesa%20el%20plan%20Pro%20de%20AgendaDental24%2F7." data-link="whatsapp" data-wa-text="Hola, me interesa el plan Pro de AgendaDental24/7.">Empezar con Pro<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
           <p class="plan__inc">Todo lo de Esencial, y además:</p>
           <ul class="checks">
@@ -788,8 +788,8 @@
         <article class="card card--plan span-4" aria-labelledby="plan-maestro">
           <div class="plan__head"><h3 id="plan-maestro">Maestro</h3></div>
           <p class="plan__who">Servicio completo: te traemos pacientes de implantes.</p>
-          <p class="price"><span class="t-stat">5.000&nbsp;€</span><span class="price__per">al mes + IVA</span></p>
-          <p class="price__tax">6.050&nbsp;€ con IVA</p>
+          <p class="price"><span class="t-stat">5.000&nbsp;€</span><span class="price__per">al mes</span></p>
+          <p class="price__tax">Inversión del sujeto pasivo</p>
           <a class="btn btn--secondary" href="https://wa.me/34663291101?text=Hola%2C%20quiero%20hablar%20del%20plan%20Maestro%20de%20AgendaDental24%2F7%20para%20mi%20cl%C3%ADnica." data-link="whatsapp" data-wa-text="Hola, quiero hablar del plan Maestro de AgendaDental24/7 para mi clínica."><img src="assets/icons/whatsapp.svg" data-icon="whatsapp" alt="" width="20" height="20">Hablar de mi clínica</a>
           <p class="plan__inc">Todo lo de Pro, y además:</p>
           <ul class="checks">
@@ -877,7 +877,7 @@
           <!-- the price: the plans are in #precios (site-config.js price, if set, replaces this answer as plain text) -->
           <details class="qa__item" name="faq">
             <summary><span class="qa__q">¿Cuánto cuesta AgendaDental24/7?</span><span class="qa__icon" aria-hidden="true"></span></summary>
-            <div class="qa__a"><p data-fill="price">Desde 299&nbsp;€ al mes + IVA por clínica, sin permanencia. Los tres planes y lo que incluye cada uno están en <a href="#precios">Precios</a>.</p></div>
+            <div class="qa__a"><p data-fill="price">Desde 299&nbsp;€ al mes por clínica, con inversión del sujeto pasivo y sin permanencia. Los tres planes y lo que incluye cada uno están en <a href="#precios">Precios</a>.</p></div>
           </details>
         </div>
       </div>
