@@ -124,7 +124,7 @@ module.exports = {
 </ul>
 
 <h2 id="sofia">Y si usas Sofía</h2>
-<p>Sofía es eso último: una recepcionista virtual que contesta el WhatsApp, el Instagram y el Messenger de tu clínica en menos de un minuto y da la cita en tu agenda. No tienes que pelearte con la API: conectamos nosotros tus canales y el calendario donde ya das las citas.</p>
+<p>Sofía es eso último: una recepcionista virtual que contesta el WhatsApp, el Instagram y el Messenger de tu clínica en menos de un minuto y da la cita en las horas que le reservas. No tienes que pelearte con la API: conectamos nosotros tus canales.</p>
 <p>Sofía escribe desde el WhatsApp de tu clínica: los pacientes ven el nombre de tu clínica, como en la demo, y la conversación queda en tu WhatsApp. Y también envía por ti los <a href="/recordatorio-citas-whatsapp-clinica-dental">recordatorios de cita</a>, 24 horas y 2 horas antes.</p>
 
 <div class="g-inline-cta">
@@ -152,7 +152,7 @@ module.exports = {
     },
     {
       q: "¿Con Sofía tengo que configurar la API?",
-      a: "No. Conectamos nosotros tus canales y el calendario donde ya das las citas. Sofía escribe desde el WhatsApp de tu clínica: los pacientes ven su nombre y la conversación queda en tu WhatsApp.",
+      a: "No. Conectamos nosotros tus canales, y Sofía da citas en las horas que le reservas en tu programa. Escribe desde el WhatsApp de tu clínica: los pacientes ven su nombre y la conversación queda en tu WhatsApp.",
     },
   ],
 };

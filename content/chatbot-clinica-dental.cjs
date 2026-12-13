@@ -67,7 +67,7 @@ module.exports = {
   <li><span><b>Se le da tu información.</b> Tratamientos, precios, horarios y dirección: con eso, y solo con eso, contesta.</span></li>
 </ol>
 <p>Las normas de Meta solo prohíben la IA en la API cuando es el producto en sí, como un asistente que conteste de cualquier tema; la permiten cuando acompaña al servicio de la empresa (<a href="https://www.facebook.com/legal/Meta-Terms-for-WhatsApp-Business-Platform" rel="noopener">condiciones de la WhatsApp Business Platform</a>, apartado 4.7). Meta también está probando su propio agente de IA dentro de la app de WhatsApp Business, por ahora solo en algunos países y para empresas seleccionadas (<a href="https://faq.whatsapp.com/1153795669452207/" rel="noopener">ayuda de WhatsApp</a>).</p>
-<p>Con Sofía, de esos tres pasos haces uno: pasarnos tu información. Conectamos nosotros tus canales y el calendario donde ya das las citas, y Sofía escribe desde el WhatsApp de tu clínica. Lo que cobra Meta por los mensajes de la API está en <a href="/whatsapp-business-api-clinica-dental">WhatsApp Business o API</a>.</p>
+<p>Con Sofía, de esos tres pasos haces uno: pasarnos tu información. Conectamos nosotros tus canales, tú le reservas unas horas en tu agenda, y Sofía escribe desde el WhatsApp de tu clínica. Lo que cobra Meta por los mensajes de la API está en <a href="/whatsapp-business-api-clinica-dental">WhatsApp Business o API</a>.</p>
 
 <h2 id="que-debe-hacer">Lo que tiene que hacer bien en una clínica dental</h2>
 <ol>
@@ -87,13 +87,13 @@ module.exports = {
     <thead><tr><th scope="col">Pregunta</th><th scope="col" class="is-us">Sofía</th></tr></thead>
     <tbody>
       <tr><th scope="row">¿Escribe desde el WhatsApp de mi clínica?</th><td class="is-us">Sí. Tus pacientes ven el nombre de tu clínica y la conversación queda en tu WhatsApp.</td></tr>
-      <tr><th scope="row">¿Da la cita o solo toma los datos?</th><td class="is-us">Da la cita en el calendario donde ya das las citas y te avisa con los datos del paciente.</td></tr>
-      <tr><th scope="row">¿Tengo que cambiar de WhatsApp o de agenda?</th><td class="is-us">No. Conectamos los canales y el calendario que ya usas.</td></tr>
+      <tr><th scope="row">¿Da la cita o solo toma los datos?</th><td class="is-us">Da la cita en las horas que le reservas y te avisa al momento con los datos del paciente.</td></tr>
+      <tr><th scope="row">¿Tengo que cambiar de WhatsApp o de agenda?</th><td class="is-us">No. Conectamos los canales que ya usas, y Sofía da citas en las horas que le reservas en tu programa.</td></tr>
       <tr><th scope="row">¿Qué hace si no sabe algo?</th><td class="is-us">No se lo inventa: le dice que se lo confirman en la primera visita y le ofrece cita.</td></tr>
       <tr><th scope="row">¿Qué hace con una urgencia?</th><td class="is-us">Le da prioridad y busca el primer hueco libre. No da diagnósticos ni recomienda medicamentos.</td></tr>
       <tr><th scope="row">¿Dice que es una IA si se lo preguntan?</th><td class="is-us">Sí: dice que es la asistente virtual de la clínica. Nunca lo niega.</td></tr>
       <tr><th scope="row">¿Quién es el responsable de los datos de mis pacientes?</th><td class="is-us">Tu clínica. Nosotros los tratamos por su cuenta, como encargado del tratamiento (artículo 28 del RGPD), con un contrato firmado con cada clínica.</td></tr>
-      <tr><th scope="row">¿Cuánto cuesta?</th><td class="is-us">Desde 299 € al mes por clínica, con inversión del sujeto pasivo y sin permanencia. <a href="/#precios">Ver los planes</a>.</td></tr>
+      <tr><th scope="row">¿Cuánto cuesta?</th><td class="is-us">750 € al mes por clínica, con inversión del sujeto pasivo, el alta incluida y sin permanencia. <a href="/#precios">Ver lo que incluye</a>.</td></tr>
       <tr><th scope="row">¿Puedo probarlo antes?</th><td class="is-us">Sí: en la <a href="/demo">demo</a> le escribes a Sofía como si fueras un paciente.</td></tr>
     </tbody>
   </table>
@@ -128,7 +128,7 @@ module.exports = {
     },
     {
       q: "¿Tengo que cambiar de WhatsApp o de agenda?",
-      a: "No. Sofía escribe desde el WhatsApp de tu clínica y da las citas en el calendario donde ya las das.",
+      a: "No. Sofía escribe desde el WhatsApp de tu clínica y da las citas en las horas que le reservas en tu programa de siempre.",
     },
   ],
 };

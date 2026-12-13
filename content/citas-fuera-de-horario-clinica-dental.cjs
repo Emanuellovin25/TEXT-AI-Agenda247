@@ -9,11 +9,11 @@ module.exports = {
   nav: "Citas fuera de horario",
   blurb: "Los mensajes de la noche, del sábado y de los festivos: qué opciones tienes y cuál de ellas da la cita.",
   h1: "Citas fuera de horario: lo que te escriben de noche, contestado en un minuto",
-  lead: "Muchos pacientes se acuerdan del dentista cuando acaban de trabajar, con tu clínica ya cerrada. Sofía les contesta a las once de la noche, el domingo y en festivo, les da cita en tu agenda y tu recepcionista se la encuentra hecha por la mañana.",
+  lead: "Muchos pacientes se acuerdan del dentista cuando acaban de trabajar, con tu clínica ya cerrada. Sofía les contesta a las once de la noche, el domingo y en festivo, les da cita en las horas que le reservas y tu recepcionista encuentra el aviso por la mañana.",
   chat: {
     day: "Domingo",
     alt: "Conversación de ejemplo en WhatsApp: un domingo a las 22:04 una madre pregunta si la clínica atiende niños y Sofía, de Dental Sonrisa, le dice que sí, desde los 3 años, y le ofrece el lunes a las 17:00 o el martes a las 18:30.",
-    caption: "Ejemplo: un domingo a las 22:04, con la clínica cerrada. A las 22:06 la cita del martes ya está en tu agenda.",
+    caption: "Ejemplo: un domingo a las 22:04, con la clínica cerrada. A las 22:06 la cita del martes ya está dada.",
     messages: [
       { from: "patient", time: "22:04", text: "Hola, ¿atendéis a niños? Mi hija tiene 6 años y nunca ha ido al dentista" },
       { from: "sofia", time: "22:04", text: "Hola, le atiende Sofía, de Dental Sonrisa 👋" },
@@ -27,7 +27,7 @@ module.exports = {
   body: `
 <div class="g-tldr">
   <p class="g-tldr__label">En pocas palabras</p>
-  <p>Cuando tu clínica cierra, los pacientes siguen escribiendo. Si nadie les contesta hasta el día siguiente, algunos ya habrán pedido cita en otra parte. Un mensaje de ausencia o un buzón de voz no da la cita; Sofía sí, a cualquier hora, y la deja en tu agenda.</p>
+  <p>Cuando tu clínica cierra, los pacientes siguen escribiendo. Si nadie les contesta hasta el día siguiente, algunos ya habrán pedido cita en otra parte. Un mensaje de ausencia o un buzón de voz no da la cita; Sofía sí, a cualquier hora, y te avisa al momento.</p>
 </div>
 
 <h2 id="cuando-escriben">Cuándo escriben los pacientes</h2>
@@ -50,7 +50,7 @@ module.exports = {
     <ol>
       <li><time>22:04</time><span>Una madre pregunta si atendéis a niños.</span></li>
       <li><time>22:04</time><span>Sofía le contesta que sí y le ofrece dos huecos.</span></li>
-      <li><time>22:06</time><span>La cita del martes queda en tu agenda y te llega el aviso.</span></li>
+      <li><time>22:06</time><span>La cita del martes queda dada y te llega el aviso.</span></li>
       <li><time>9:00</time><span>Tu recepcionista se la encuentra hecha.</span></li>
     </ol>
   </div>
@@ -81,7 +81,7 @@ module.exports = {
 
 <h2 id="por-la-manana">Lo que se encuentra tu equipo por la mañana</h2>
 <ul>
-  <li><strong>Las citas ya en tu agenda</strong>, en el calendario donde ya las das.</li>
+  <li><strong>Las citas ya dadas</strong>, en las horas que le reservas, con un aviso por cada una.</li>
   <li><strong>Un aviso por cada cita</strong>, con el nombre, el teléfono y el motivo del paciente.</li>
   <li><strong>Las conversaciones en tu WhatsApp</strong>, por si quieres ver qué se habló.</li>
 </ul>
@@ -104,7 +104,7 @@ module.exports = {
     },
     {
       q: "¿Las citas de la noche quedan en mi agenda?",
-      a: "Sí. Sofía deja la cita en el calendario donde ya das las citas y te avisa con los datos del paciente.",
+      a: "Sí. Sofía da la cita en las horas que le reservas y te avisa al momento con los datos del paciente.",
     },
     {
       q: "¿Escribe con el nombre de mi clínica también de noche?",

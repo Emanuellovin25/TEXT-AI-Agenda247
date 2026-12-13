@@ -54,7 +54,7 @@ module.exports = {
   <li><span><b>Pregunta lo que necesita el paciente.</b> El motivo (dolor, limpieza, ortodoncia, implantes…) y si es su primera visita o ya es paciente.</span></li>
   <li><span><b>Le ofrece dos huecos concretos de tu agenda.</b> No un «¿cuándo le viene bien?», sino «el jueves a las 10:00 o a las 17:30».</span></li>
   <li><span><b>Le pide sus datos y le confirma la cita.</b> Nombre y teléfono. Antes de reservar le repite todo en un mensaje: nombre, motivo, día y hora.</span></li>
-  <li><span><b>Te avisa.</b> Cuando la cita queda en tu agenda, te llega un aviso con los datos del paciente.</span></li>
+  <li><span><b>Te avisa.</b> Al momento te llega un aviso con los datos del paciente, para que la apuntes en tu programa.</span></li>
 </ol>
 
 <h2 id="ventajas-limites">Ventajas y límites frente a la recepción de la clínica</h2>
@@ -100,18 +100,18 @@ module.exports = {
 <h2 id="que-no-hace">Lo que Sofía no hace nunca</h2>
 <ul>
   <li><strong>No se hace pasar por una persona.</strong> No lo dice por su cuenta, pero si alguien le pregunta si es una persona o una inteligencia artificial, contesta que es la asistente virtual de la clínica. Nunca lo niega.</li>
-  <li><strong>No te cambia el WhatsApp ni la agenda.</strong> Escribe desde el WhatsApp de tu clínica, con su nombre, y deja las citas en el calendario donde ya las das.</li>
+  <li><strong>No te cambia el WhatsApp ni la agenda.</strong> Escribe desde el WhatsApp de tu clínica, con su nombre, y da las citas en las horas que le reservas en tu programa de siempre.</li>
 </ul>
 
 <h2 id="como-empezar">Cómo se pone en marcha</h2>
 <ol class="g-steps">
   <li><span><b>Nos pasas tu información.</b> Tratamientos, precios, financiación, horarios y dirección. Sofía contesta solo con eso.</span></li>
-  <li><span><b>Conectamos tus canales y tu agenda.</b> Los que ya usas, con el calendario donde das las citas.</span></li>
-  <li><span><b>Sofía contesta y da la cita.</b> En segundos, también de noche y en festivo. Cuando la cita queda en tu agenda, te avisa con los datos del paciente.</span></li>
+  <li><span><b>Conectamos tus canales y reservas las horas de Sofía.</b> Los canales que ya usas; las horas las bloqueas cada mes en tu programa de gestión.</span></li>
+  <li><span><b>Sofía contesta y da la cita en esas horas.</b> En segundos, también de noche y en festivo, y te pasa cada cita con los datos del paciente.</span></li>
 </ol>
 
 <h2 id="precio">Cuánto cuesta</h2>
-<p>AgendaDental24/7 cuesta desde 299 € al mes por clínica, con inversión del sujeto pasivo y sin permanencia. <a href="/#precios">Los tres planes</a> van de Esencial, que contesta y da citas, a Maestro, que además trae pacientes de implantes con anuncios.</p>
+<p>AgendaDental24/7 cuesta 750 € al mes por clínica, con inversión del sujeto pasivo, el alta incluida y sin permanencia. Incluye todo lo que hace Sofía, con una garantía de 30 citas nuevas en 90 días. <a href="/#precios">Ver lo que incluye</a>.</p>
 <p>Para saber si te compensa, la cuenta es sencilla: cuántos pacientes te escriben fuera de horario o mientras estás en consulta y no reciben respuesta a tiempo, y cuánto te deja de media un paciente. Sofía hace esa misma cuenta contigo, con tus números, al final de la demo.</p>
 
 <div class="g-inline-cta">
@@ -135,7 +135,7 @@ module.exports = {
     },
     {
       q: "¿Funciona con el programa de gestión de mi clínica?",
-      a: "Conectamos a Sofía con el calendario donde ya das las citas. Escríbenos qué programa usas y te decimos cómo lo conectamos.",
+      a: "Sí, con cualquiera: Gesden, Clinic Cloud, Doctoralia o el que uses. Cada mes bloqueas en tu programa las horas de Sofía y nos dices cuáles son. Sofía da citas solo en esas horas y te pasa cada una al momento, con el nombre, el teléfono y el motivo, para que la apuntes.",
     },
     {
       q: "¿Quién es responsable de los datos de mis pacientes?",

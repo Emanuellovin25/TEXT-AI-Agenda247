@@ -179,7 +179,7 @@
       "name": "¿Quién paga los mensajes de WhatsApp?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Nosotros. Los mensajes que Sofía envía y recibe por WhatsApp van incluidos en la cuota, en los tres planes."
+        "text": "Nosotros. Los mensajes que Sofía envía y recibe por WhatsApp van incluidos en la cuota."
       }
     },
     {
@@ -187,7 +187,7 @@
       "name": "¿Cuánto cuesta AgendaDental24/7?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Desde 299 € al mes por clínica, con inversión del sujeto pasivo y sin permanencia. Hay tres planes: Esencial, 299 € al mes; Pro, 575 € al mes; y Maestro, 5.000 € al mes, con los anuncios incluidos."
+        "text": "750 € al mes por clínica, con inversión del sujeto pasivo, el alta incluida y sin permanencia. Incluye todo lo que hace Sofía y los mensajes de WhatsApp, con una garantía: 30 citas nuevas en 90 días, o seguimos gratis hasta que lleguen."
       }
     }
   ]
@@ -442,65 +442,41 @@
   @media (max-width: 639px) { .footer__guides { flex-direction: column; justify-content: flex-start; } .footer__guides a { display: inline-flex; align-items: center; min-height: 40px; } }
   nav.actionbar { box-shadow: 0 -12px 32px -12px rgb(11 13 16 / 0.18); }
 
-  /* ---------- prices: the black band, the kit's plan cards (pricing-three). From 1024 the three cards share their rows
-     (subgrid), so prices, buttons and the lists start on one line; under 1024 one column, in plan order ---------- */
-  #precios .section-head { max-width: none; }
-  #precios .section-head p { max-width: none; color: var(--muted); }
-  /* two screens at 1440x900, each group on its own; on a shorter laptop screen (1366x768) a group would run into
-     the next, so each row is at least one screen's content and grows past it. Under 1024 one column, as tall as it holds */
-  @media (min-width: 1024px) {
-    #precios { height: auto; min-height: 200vh; min-height: 200svh; }
-    #precios > .wrap { height: auto; grid-template-rows: repeat(2, minmax(calc(100svh - var(--padt) - var(--padb) - var(--bar)), auto)); }
-    #precios .plans { align-content: start; }
-  }
-  @media (max-width: 1023px) { #precios > .wrap { display: flex; flex-direction: column; gap: var(--s-9); } }
+  /* ---------- prices: one offer on the black band (one screen). The words on the left five columns with what every clinic
+     asks first (alta, permanencia) and how Sofía works with the clinic's own agenda (the hours it reserves each month, the
+     citas sent to it); the plan card on the right six, with what it includes and the guarantee. Under 1024 one column ---------- */
+  #precios .pr-copy { display: flex; flex-direction: column; gap: var(--s-5); }
+  #precios h2 { max-width: 11em; }
   #precios h2 .muted { color: var(--muted); }
+  #precios .pr-copy .t-lead { margin: 0; }
+  /* a short laptop (1366x768): the band grows past its screen rather than run into the questions */
+  @media (min-width: 1024px) { #precios { height: auto; min-height: 100vh; min-height: 100svh; } #precios > .wrap { height: auto; } }
+  .pr-facts { margin: var(--s-3) 0 0; display: grid; border-top: 1px solid var(--line); }
+  .pr-facts > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--s-4); padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .pr-facts dt { color: var(--muted); }
+  .pr-facts dd { margin: 0; }
+  .pr-agenda { display: grid; gap: var(--s-4); margin-top: var(--s-3); }
+  .pr-agenda__label { margin: 0; font-weight: 600; line-height: 1.3; }
+  .pr-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-4); counter-reset: s; }
+  /* the number sits in the title's line, so every line of the step starts on the column's left edge */
+  .pr-steps li { color: var(--muted); line-height: 1.45; }
+  .pr-steps b { display: flex; align-items: center; gap: 10px; margin-bottom: 2px; font-weight: 500; color: var(--ink); }
+  .pr-steps b::before { counter-increment: s; content: counter(s); flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px;
+    background: rgb(76 195 245 / 0.12); color: var(--accent); font: 600 13px/1 var(--font-display); }
   .card--plan { padding: 28px; }
-  .card--plan .plan__who { color: var(--muted); }
   .card--plan .price { margin-top: var(--s-2); }
-  .card--plan .price .t-stat { line-height: 1; letter-spacing: var(--display-tracking-xl); }
+  .card--plan .price .t-stat { line-height: 1; letter-spacing: var(--display-tracking-xl); font-size: calc(var(--t-h2) * 0.92); }
   .card--plan .price__per, .card--plan .price__tax { color: var(--muted); font-size: var(--t-body); }
   .card--plan .price__tax { margin-top: calc(-1 * var(--s-3)); }
-  .card--plan .plan__inc { margin-top: var(--s-2); font-weight: 500; }
-  .card--plan .checks { margin: 0; padding: 0; list-style: none; align-content: start; }
+  .card--plan .checks { margin: 0; padding: 0; list-style: none; }
   .card--plan .checks li { font-size: var(--t-body); line-height: 1.4; }
   .card--plan .plan__head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3); min-height: 28px; }
-  @media (min-width: 1024px) {
-    .plans { grid-template-rows: repeat(7, auto); row-gap: 0; }
-    .plans > .card--plan { display: grid; grid-row: span 7; grid-template-rows: subgrid; row-gap: var(--s-4); align-content: start; }
-  }
+  /* the guarantee: one tinted line with a shield, the width of the card */
+  .card > p.pr-guarantee { max-width: none; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: var(--s-3); align-items: start; margin: var(--s-2) 0 0;
+    padding: 14px 16px; border-radius: var(--r-md); background: color-mix(in oklab, var(--action) 16%, transparent); line-height: 1.45; }
+  .pr-guarantee svg { width: 22px; height: 22px; margin-top: 1px; color: var(--accent); }
+  .pr-guarantee strong { font-weight: 600; }
   @media (max-width: 639px) { .card--plan { padding: var(--s-5); } }
-  /* the comparison: a real table on the wrap's lines, rows closed by a rule, the plans' columns as wide as each other
-     (--vc), Pro's tinted top to bottom (its group rows by a stripe at the same place) */
-  .cmp { --vc: 18%; --pro: color-mix(in oklab, var(--action) 12%, transparent); }
-  .cmp table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
-  .cmp col.cmp__plan { width: var(--vc); }
-  .cmp thead th { padding: var(--s-3) var(--s-2); vertical-align: bottom; text-align: center; font-weight: 600; font-size: var(--t-body); line-height: 1.25; border-bottom: 1px solid var(--line-strong); }
-  .cmp thead th span { display: block; margin-top: var(--s-1); color: var(--muted); font-weight: 400; font-size: var(--t-small); font-variant-numeric: tabular-nums; }
-  .cmp thead th.cmp__title { padding-left: 0; text-align: left; font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--t-h3); letter-spacing: var(--display-tracking); }
-  .cmp tbody th { padding: 9px var(--s-4) 9px 0; text-align: left; font-weight: 400; font-size: var(--t-body); line-height: 1.4; }
-  .cmp tbody td { padding: 9px var(--s-2); text-align: center; line-height: 1; }
-  .cmp tbody tr:not(.cmp__grp) > * { border-bottom: 1px solid var(--line); }
-  .cmp tr.cmp__grp th { padding: var(--s-4) 0 var(--s-2); color: var(--muted); font-size: var(--t-label); font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase;
-    background: linear-gradient(to left, transparent var(--vc), var(--pro) var(--vc), var(--pro) calc(2 * var(--vc)), transparent calc(2 * var(--vc))); }
-  .cmp .is-pro { background: var(--pro); }
-  .cmp thead th.is-pro { border-radius: var(--r-md) var(--r-md) 0 0; }
-  .cmp tbody:last-child tr:last-child td.is-pro { border-radius: 0 0 var(--r-md) var(--r-md); }
-  .cmp .yes { display: inline-block; width: 20px; height: 20px; vertical-align: middle; background: var(--action);
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cmask id='m'%3E%3Crect width='20' height='20' fill='white'/%3E%3Cpath d='M6 10.2l2.6 2.6L14 7.4' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/mask%3E%3Ccircle cx='10' cy='10' r='10' mask='url(%23m)'/%3E%3C/svg%3E") center / 20px no-repeat;
-            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cmask id='m'%3E%3Crect width='20' height='20' fill='white'/%3E%3Cpath d='M6 10.2l2.6 2.6L14 7.4' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/mask%3E%3Ccircle cx='10' cy='10' r='10' mask='url(%23m)'/%3E%3C/svg%3E") center / 20px no-repeat; }
-  .cmp .no { display: inline-block; width: 14px; height: 2px; border-radius: 2px; vertical-align: middle; background: var(--line-strong); }
-  .cmp .cmp__val { font-weight: 600; font-variant-numeric: tabular-nums; }
-  /* a phone: the plans' columns narrow and fixed, the feature takes the rest (a word too long for it breaks, under 380) */
-  @media (max-width: 639px) {
-    .cmp { --vc: 60px; }
-    .cmp thead th { padding-inline: 2px; font-size: var(--t-label); }
-    .cmp thead th span { font-size: var(--t-label); }
-    .cmp thead th.cmp__title { font-size: 20px; }
-    .cmp tbody th { font-size: 15px; overflow-wrap: break-word; }
-    .cmp tbody td { padding-inline: 2px; }
-  }
-  @media (max-width: 379px) { .cmp { --vc: 56px; } .cmp thead th { font-size: 12px; } .cmp tbody th { font-size: 14px; hyphens: auto; } }
 
   /* ---------- why: the words left, the photograph right, and under the words the same patient without Sofía and with her ---------- */
   .mx { align-items: stretch; }
@@ -703,12 +679,12 @@
           <h2 id="como-h">Lista en tres pasos. <span class="muted">Sin cambiar tu WhatsApp ni tu agenda.</span></h2>
           <ol class="steps-list">
             <li><span><b>Nos pasas tu información.</b> Tratamientos, precios, financiación, horarios y dirección. Sofía contesta solo con eso.</span></li>
-            <li><span><b>Conectamos tus canales y tu agenda.</b> Los que ya usas, con el calendario donde das las citas.</span></li>
-            <li><span><b>Sofía contesta y da la cita.</b> En segundos, también de noche y en festivo. Cuando la cita queda en tu agenda, te avisa con los datos del paciente.</span></li>
+            <li><span><b>Conectamos tus canales y reservas las horas de Sofía.</b> Los canales que ya usas; las horas las bloqueas cada mes en tu programa de gestión.</span></li>
+            <li><span><b>Sofía contesta y da la cita en esas horas.</b> En segundos, también de noche y en festivo, y te pasa cada cita con los datos del paciente.</span></li>
           </ol>
         </div>
         <div class="frame frame--split span-6 start-7" data-visual>
-          <div class="dg" data-diagram data-dg-phone="loop"><script type="application/json">{"layout": "bowtie", "alt": "Los mensajes de WhatsApp, Instagram y Messenger y los formularios de tus anuncios y de tu web llegan a Sofía, que contesta en segundos, deja la cita en tu agenda y te avisa con los datos del paciente.", "sources": [{"label": "WhatsApp", "icon": "whatsapp", "sub": "Mensajes"}, {"label": "Instagram", "icon": "instagram", "sub": "Mensajes y anuncios"}, {"label": "Messenger", "icon": "messenger", "sub": "Mensajes y anuncios"}, {"label": "Tu web", "icon": "ui:globe", "sub": "Formulario"}], "core": {"label": "Sofía", "icon": "ui:headset"}, "targets": [{"label": "Respuesta", "icon": "whatsapp", "sub": "En segundos"}, {"label": "Tu agenda", "icon": "ui:calendar-check", "sub": "Cita creada"}, {"label": "Aviso para ti", "icon": "ui:clipboard-list", "sub": "Datos del paciente"}]}</script></div>
+          <div class="dg" data-diagram data-dg-phone="loop"><script type="application/json">{"layout": "bowtie", "alt": "Los mensajes de WhatsApp, Instagram y Messenger y los formularios de tus anuncios y de tu web llegan a Sofía, que contesta en segundos, da la cita en las horas que le reservas y te avisa con los datos del paciente.", "sources": [{"label": "WhatsApp", "icon": "whatsapp", "sub": "Mensajes"}, {"label": "Instagram", "icon": "instagram", "sub": "Mensajes y anuncios"}, {"label": "Messenger", "icon": "messenger", "sub": "Mensajes y anuncios"}, {"label": "Tu web", "icon": "ui:globe", "sub": "Formulario"}], "core": {"label": "Sofía", "icon": "ui:headset"}, "targets": [{"label": "Respuesta", "icon": "whatsapp", "sub": "En segundos"}, {"label": "Tu agenda", "icon": "ui:calendar-check", "sub": "Cita dada"}, {"label": "Aviso para ti", "icon": "ui:clipboard-list", "sub": "Datos del paciente"}]}</script></div>
         </div>
       </div>
     </div>
@@ -743,98 +719,46 @@
     </div>
   </section>
 
-  <!-- PRICES: the black band, two screens (.g2). The first: three plans as the kit's plan cards (pricing-three),
-       Pro recommended; what every plan shares (no permanence, the activation fee, the Meta messages) in the line
-       under the heading. The second: the whole comparison, plan by plan (comparison-table), Pro's column tinted.
-       Prices without IVA: a Romanian company bills a Spanish clinic, so under each price "Inversión del sujeto pasivo" (the clinic declares the IVA itself) -->
-  <section class="section ground-inverse pricing g2" id="precios" style="--hm: 3" aria-labelledby="precios-h">
-    <div class="wrap">
-      <div class="group">
-      <div class="section-head">
-        <h2 id="precios-h">Precios por clínica. <span class="muted">Sin permanencia.</span></h2>
-        <p>Alta gratis si pagas tres meses por adelantado; si no, 500&nbsp;€ el primer mes. Los mensajes de WhatsApp los pagamos nosotros.</p>
+  <!-- PRICES: one offer, one price (750 € al mes), on the black band, one screen. The words left: what every clinic asks
+       first and how Sofía works with the clinic's own agenda (it blocks hours for her each month in its program and tells us
+       which; she books only there and sends each cita at once). The plan card right: what it includes and the guarantee.
+       Prices without IVA: a Romanian company bills a Spanish clinic, so under the price "Inversión del sujeto pasivo" -->
+  <section class="section ground-inverse pricing" id="precios" aria-labelledby="precios-h">
+    <div class="wrap grid">
+      <div class="pr-copy span-5">
+        <h2 id="precios-h">Un precio por clínica. <span class="muted">Todo incluido.</span></h2>
+        <p class="t-lead">Sofía contesta, da citas y recupera pacientes por ti. Lo configuramos nosotros y empieza a dar citas en 7&nbsp;días.</p>
+        <dl class="pr-facts">
+          <div><dt>Alta</dt><dd>Incluida</dd></div>
+          <div><dt>Permanencia</dt><dd>Ninguna: cancelas cuando quieras</dd></div>
+        </dl>
+        <div class="pr-agenda">
+          <p class="pr-agenda__label">Así trabaja Sofía con tu agenda</p>
+          <ol class="pr-steps">
+            <li><span><b>Reservas las horas de Sofía</b>Cada mes las bloqueas en tu programa (Gesden, Clinic Cloud, Doctoralia o el que uses) y nos dices cuáles son.</span></li>
+            <li><span><b>Sofía da citas solo en esas horas</b>Así nunca se cruza con las citas de tu equipo.</span></li>
+            <li><span><b>Te pasamos cada cita al momento</b>Con el nombre, el teléfono y el motivo, para que la apuntes en tu programa.</span></li>
+          </ol>
+        </div>
       </div>
-      <div class="grid plans">
-        <article class="card card--plan span-4" aria-labelledby="plan-esencial">
-          <div class="plan__head"><h3 id="plan-esencial">Esencial</h3></div>
-          <p class="plan__who">Para que ningún paciente se quede sin respuesta.</p>
-          <p class="price"><span class="t-stat">299&nbsp;€</span><span class="price__per">al mes</span></p>
-          <p class="price__tax">Inversión del sujeto pasivo</p>
-          <a class="btn btn--secondary" href="https://wa.me/34663291101?text=Hola%2C%20me%20interesa%20el%20plan%20Esencial%20de%20AgendaDental24%2F7." data-link="whatsapp" data-wa-text="Hola, me interesa el plan Esencial de AgendaDental24/7."><img src="assets/icons/whatsapp.svg" data-icon="whatsapp" alt="" width="20" height="20">Empezar con Esencial</a>
-          <p class="plan__inc">Incluye:</p>
-          <ul class="checks">
-            <li>Contesta tu WhatsApp las 24 horas</li>
-            <li>Da citas en tu agenda y avisa a tu equipo</li>
-            <li>También en Instagram y Messenger</li>
-            <li>Recordatorios 24&nbsp;h y 2&nbsp;h antes de la cita</li>
-            <li>Panel con tus conversaciones y citas</li>
-          </ul>
-        </article>
-        <article class="card card--plan span-4 is-featured" aria-labelledby="plan-pro">
-          <div class="plan__head"><h3 id="plan-pro">Pro</h3><span class="badge">Recomendado</span></div>
-          <p class="plan__who">Además, saca citas de los contactos que ya tienes.</p>
-          <p class="price"><span class="t-stat">575&nbsp;€</span><span class="price__per">al mes</span></p>
-          <p class="price__tax">Inversión del sujeto pasivo</p>
-          <a class="btn btn--primary" href="https://wa.me/34663291101?text=Hola%2C%20me%20interesa%20el%20plan%20Pro%20de%20AgendaDental24%2F7." data-link="whatsapp" data-wa-text="Hola, me interesa el plan Pro de AgendaDental24/7.">Empezar con Pro<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
-          <p class="plan__inc">Todo lo de Esencial, y además:</p>
-          <ul class="checks">
-            <li>Escribe a los contactos de tus anuncios</li>
-            <li>Recupera a los pacientes que no vuelven</li>
-            <li>Vuelve a escribir a quien no reservó</li>
-            <li>Pide reseña en Google al salir de la cita</li>
-            <li>Panel con el % de pacientes que reservan</li>
-          </ul>
-        </article>
-        <article class="card card--plan span-4" aria-labelledby="plan-maestro">
-          <div class="plan__head"><h3 id="plan-maestro">Maestro</h3></div>
-          <p class="plan__who">Servicio completo: te traemos pacientes de implantes.</p>
-          <p class="price"><span class="t-stat">5.000&nbsp;€</span><span class="price__per">al mes</span></p>
-          <p class="price__tax">Inversión del sujeto pasivo</p>
-          <a class="btn btn--secondary" href="https://wa.me/34663291101?text=Hola%2C%20quiero%20hablar%20del%20plan%20Maestro%20de%20AgendaDental24%2F7%20para%20mi%20cl%C3%ADnica." data-link="whatsapp" data-wa-text="Hola, quiero hablar del plan Maestro de AgendaDental24/7 para mi clínica."><img src="assets/icons/whatsapp.svg" data-icon="whatsapp" alt="" width="20" height="20">Hablar de mi clínica</a>
-          <p class="plan__inc">Todo lo de Pro, y además:</p>
-          <ul class="checks">
-            <li>Gestionamos tus anuncios en Meta</li>
-            <li>La inversión en anuncios va incluida</li>
-            <li>Objetivo: 24–33 citas de implantes al mes, según tu ciudad</li>
-          </ul>
-        </article>
-      </div>
-      </div>
-    <div class="group cmp">
-      <table>
-        <caption class="sr-only">Todo, plan por plan: lo que incluye cada plan</caption>
-        <colgroup><col><col class="cmp__plan"><col class="cmp__plan"><col class="cmp__plan"></colgroup>
-        <thead>
-          <tr>
-            <th scope="col" class="cmp__title">Todo, plan por plan</th>
-            <th scope="col">Esencial<span>299&nbsp;€</span></th>
-            <th scope="col" class="is-pro">Pro<span>575&nbsp;€</span></th>
-            <th scope="col">Maestro<span>5.000&nbsp;€</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr class="cmp__grp"><th colspan="4" scope="rowgroup">Atiende y da citas</th></tr>
-          <tr><th scope="row">Contesta tu WhatsApp las 24 horas y da citas en tu agenda</th><td><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td><td class="is-pro"><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td><td><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td></tr>
-          <tr><th scope="row">Instagram y Messenger</th><td><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td><td class="is-pro"><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td><td><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td></tr>
-          <tr><th scope="row">Recordatorios 24&nbsp;h y 2&nbsp;h antes de la cita</th><td><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td><td class="is-pro"><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td><td><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td></tr>
-          <tr><th scope="row">Panel con tus conversaciones y citas</th><td><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td><td class="is-pro"><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td><td><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td></tr>
-        </tbody>
-        <tbody>
-          <tr class="cmp__grp"><th colspan="4" scope="rowgroup">Saca citas de los contactos que ya tienes</th></tr>
-          <tr><th scope="row">Escribe en segundos a los contactos de tus anuncios y de tu web</th><td><span class="no" aria-hidden="true"></span><span class="sr-only">No incluido</span></td><td class="is-pro"><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td><td><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td></tr>
-          <tr><th scope="row">Recupera a los pacientes que llevan meses sin venir</th><td><span class="no" aria-hidden="true"></span><span class="sr-only">No incluido</span></td><td class="is-pro"><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td><td><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td></tr>
-          <tr><th scope="row">Vuelve a escribir a quien no llegó a reservar</th><td><span class="no" aria-hidden="true"></span><span class="sr-only">No incluido</span></td><td class="is-pro"><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td><td><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td></tr>
-          <tr><th scope="row">Pide reseña en Google al salir de la cita</th><td><span class="no" aria-hidden="true"></span><span class="sr-only">No incluido</span></td><td class="is-pro"><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td><td><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td></tr>
-          <tr><th scope="row">Panel con el % de pacientes que reservan</th><td><span class="no" aria-hidden="true"></span><span class="sr-only">No incluido</span></td><td class="is-pro"><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td><td><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td></tr>
-        </tbody>
-        <tbody>
-          <tr class="cmp__grp"><th colspan="4" scope="rowgroup">Pacientes nuevos de implantes</th></tr>
-          <tr><th scope="row">Gestionamos tus anuncios en Facebook e Instagram</th><td><span class="no" aria-hidden="true"></span><span class="sr-only">No incluido</span></td><td class="is-pro"><span class="no" aria-hidden="true"></span><span class="sr-only">No incluido</span></td><td><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td></tr>
-          <tr><th scope="row">La inversión en anuncios va incluida en la cuota</th><td><span class="no" aria-hidden="true"></span><span class="sr-only">No incluido</span></td><td class="is-pro"><span class="no" aria-hidden="true"></span><span class="sr-only">No incluido</span></td><td><span class="yes" aria-hidden="true"></span><span class="sr-only">Incluido</span></td></tr>
-          <tr><th scope="row">Objetivo de citas de implantes al mes, según tu ciudad</th><td><span class="no" aria-hidden="true"></span><span class="sr-only">No incluido</span></td><td class="is-pro"><span class="no" aria-hidden="true"></span><span class="sr-only">No incluido</span></td><td class="cmp__val">24–33</td></tr>
-        </tbody>
-      </table>
-    </div>
+      <article class="card card--plan is-featured span-6 start-7" aria-labelledby="plan-h">
+        <div class="plan__head"><h3 id="plan-h">AgendaDental24/7</h3><span class="badge">Todo incluido</span></div>
+        <p class="price"><span class="t-stat">750&nbsp;€</span><span class="price__per">al mes</span></p>
+        <p class="price__tax">Inversión del sujeto pasivo</p>
+        <a class="btn btn--primary" href="https://wa.me/34663291101?text=Hola%2C%20quiero%20AgendaDental24%2F7%20en%20mi%20cl%C3%ADnica." data-link="whatsapp" data-wa-text="Hola, quiero AgendaDental24/7 en mi clínica.">La quiero en mi clínica<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+        <ul class="checks">
+          <li>Contesta WhatsApp, Instagram y Messenger las 24 horas</li>
+          <li>Da citas y te pasa cada una al momento</li>
+          <li>Escribe en segundos a los contactos de tus anuncios</li>
+          <li>Vuelve a escribir a quien no reservó</li>
+          <li>Recupera a los pacientes que llevan meses sin venir</li>
+          <li>Recordatorios 24&nbsp;h y 2&nbsp;h antes de la cita</li>
+          <li>Pide reseña en Google al salir de la cita</li>
+          <li>Panel con tus citas y el % de pacientes que reservan</li>
+          <li>Los mensajes de WhatsApp, pagados por nosotros</li>
+        </ul>
+        <p class="pr-guarantee"><svg viewBox="0 0 22 22" fill="none" aria-hidden="true"><path d="M11 2.5 4 5.2v5.3c0 4.3 3 7.6 7 9 4-1.4 7-4.7 7-9V5.2L11 2.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m7.8 11 2.3 2.3 4.2-4.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Garantía:</strong> 30 citas nuevas en 90 días, o seguimos gratis hasta que lleguen.</span></p>
+      </article>
     </div>
   </section>
 
@@ -872,12 +796,12 @@
           </details>
           <details class="qa__item" name="faq">
             <summary><span class="qa__q">¿Quién paga los mensajes de WhatsApp?</span><span class="qa__icon" aria-hidden="true"></span></summary>
-            <div class="qa__a"><p>Nosotros. Los mensajes que Sofía envía y recibe por WhatsApp van incluidos en la cuota, en los tres planes.</p></div>
+            <div class="qa__a"><p>Nosotros. Los mensajes que Sofía envía y recibe por WhatsApp van incluidos en la cuota.</p></div>
           </details>
           <!-- the price: the plans are in #precios (site-config.js price, if set, replaces this answer as plain text) -->
           <details class="qa__item" name="faq">
             <summary><span class="qa__q">¿Cuánto cuesta AgendaDental24/7?</span><span class="qa__icon" aria-hidden="true"></span></summary>
-            <div class="qa__a"><p data-fill="price">Desde 299&nbsp;€ al mes por clínica, con inversión del sujeto pasivo y sin permanencia. Los tres planes y lo que incluye cada uno están en <a href="#precios">Precios</a>.</p></div>
+            <div class="qa__a"><p data-fill="price">750&nbsp;€ al mes por clínica, con inversión del sujeto pasivo, el alta incluida y sin permanencia. Lo que incluye está en <a href="#precios">Precios</a>.</p></div>
           </details>
         </div>
       </div>

@@ -43,7 +43,7 @@ module.exports = {
   <li><span><b>Que el paciente salga con su cita, no con un «le llamamos mañana».</b> Sofía le ofrece dos huecos concretos de tu agenda, le confirma todo en un mensaje y te avisa cuando la cita queda dada.</span></li>
   <li><span><b>Quitarle a la recepción las preguntas que se repiten cada día.</b> Precios, horarios, dirección, si atendéis a niños, si hay financiación: Sofía las contesta con tu información y tu equipo atiende a quien tiene delante.</span></li>
   <li><span><b>Escribir también cuando nadie escribe.</b> Recuerda la cita al paciente 24 horas y 2 horas antes, pide una reseña en Google a quien sale de ella, recuerda la revisión a quien lleva seis meses sin venir y vuelve a escribir a quien preguntó y no llegó a reservar.</span></li>
-  <li><span><b>Que la clínica no tenga que cambiar nada.</b> Sofía escribe desde el WhatsApp de tu clínica y da las citas en el calendario donde ya las das.</span></li>
+  <li><span><b>Que la clínica no tenga que cambiar nada.</b> Sofía escribe desde el WhatsApp de tu clínica y da las citas en las horas que le reservas en tu programa de siempre.</span></li>
 </ol>
 
 <h2 id="creemos">En qué creemos</h2>
@@ -76,10 +76,10 @@ module.exports = {
 <h2 id="como-trabajamos">Cómo trabajamos con cada clínica</h2>
 <ol class="g-steps">
   <li><span><b>Nos pasas tu información.</b> Tratamientos, precios, financiación, horarios y dirección. Sofía contesta solo con eso.</span></li>
-  <li><span><b>Conectamos tus canales y tu calendario.</b> Tu WhatsApp, Instagram y Messenger, los formularios de tus anuncios y de tu web, y el calendario donde ya das las citas.</span></li>
-  <li><span><b>Sofía empieza a contestar y a dar citas.</b> Y a ti te llega un aviso con los datos del paciente cada vez que una cita queda en tu agenda.</span></li>
+  <li><span><b>Conectamos tus canales y reservas las horas de Sofía.</b> Tu WhatsApp, Instagram y Messenger y los formularios de tus anuncios y de tu web; las horas las bloqueas cada mes en tu programa.</span></li>
+  <li><span><b>Sofía empieza a contestar y a dar citas.</b> Y a ti te llega un aviso con los datos del paciente cada vez que da una cita.</span></li>
 </ol>
-<p>Cobramos una cuota mensual fija por clínica, desde 299 € al mes, con inversión del sujeto pasivo y sin permanencia. <a href="/#precios">Mira los planes</a>.</p>
+<p>Cobramos una cuota mensual fija por clínica: 750 € al mes, con inversión del sujeto pasivo, el alta incluida y sin permanencia. <a href="/#precios">Ver lo que incluye</a>.</p>
 
 <h2 id="quien">Quién está detrás</h2>
 <p>AgendaDental24/7 es el nombre comercial con el que REFLUXE LOIAL SRL, una sociedad rumana, presta su servicio de recepcionista virtual para clínicas dentales en España. Sus datos están en el <a href="/aviso-legal">aviso legal</a> y en la página de <a href="/contacto">contacto</a>.</p>

@@ -55,8 +55,8 @@ module.exports = {
   <li><span><b>Le escribe por WhatsApp en segundos.</b> Da igual que sean las 15:00 o las 23:00, o que sea domingo.</span></li>
   <li><span><b>Le pregunta qué necesita.</b> Y le contesta con tu información: precios, financiación, primera visita.</span></li>
   <li><span><b>Le ofrece dos huecos concretos de tu agenda.</b> Un «¿el miércoles a las 18:00 o el jueves a las 19:30?» se contesta con una palabra.</span></li>
-  <li><span><b>Le confirma la cita.</b> Con nombre, motivo, día y hora, y la deja en tu agenda.</span></li>
-  <li><span><b>Te avisa.</b> Con los datos del paciente, en cuanto la cita queda en tu agenda.</span></li>
+  <li><span><b>Le confirma la cita.</b> Con nombre, motivo, día y hora, en una de las horas que le reservas.</span></li>
+  <li><span><b>Te avisa.</b> Al momento, con los datos del paciente, para que la apuntes en tu programa.</span></li>
   <li><span><b>Si no llega a reservar, le vuelve a escribir.</b> Con un mensaje corto y un hueco concreto.</span></li>
 </ol>
 <p class="g-wa">{{wa}}<span><small>Si no llega a reservar · seguimiento</small>Marta, ¿sigues buscando cita? Me queda un hueco el jueves.</span></p>
@@ -103,7 +103,7 @@ module.exports = {
     },
     {
       q: "¿Me avisa de cada cita?",
-      a: "Sí. Cuando la cita queda en tu agenda, te llega un aviso con los datos del paciente.",
+      a: "Sí. En cuanto Sofía da la cita, te llega un aviso con los datos del paciente.",
     },
   ],
 };

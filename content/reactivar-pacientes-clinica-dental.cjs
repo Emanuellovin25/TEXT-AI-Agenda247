@@ -45,7 +45,7 @@ module.exports = {
   <li><span><b>Escribe a los seis meses.</b> Por WhatsApp, desde el WhatsApp de tu clínica, con el nombre del paciente.</span></li>
   <li><span><b>Le recuerda por qué.</b> Que le toca la revisión o la limpieza, con una pregunta sencilla.</span></li>
   <li><span><b>Le ofrece dos huecos de tu agenda</b> en cuanto contesta, también si contesta de noche o en fin de semana.</span></li>
-  <li><span><b>Le da la cita y te avisa.</b> La cita queda en tu agenda, con los datos del paciente.</span></li>
+  <li><span><b>Le da la cita y te avisa.</b> Te llega al momento, con los datos del paciente.</span></li>
 </ol>
 <p class="g-wa">{{wa}}<span><small>A los seis meses · reactivación</small>Luis, ya te toca la revisión. ¿Te busco hueco esta semana?</span></p>
 

@@ -63,7 +63,7 @@ module.exports = {
   <li><span><b>Pregunta el motivo y si es su primera visita.</b> Dolor, limpieza, ortodoncia, implantes, una muela rota…</span></li>
   <li><span><b>Resuelve las dudas con tu información.</b> Precios, financiación, horarios, dirección. Si un dato no lo tiene, no lo inventa: dice que se lo confirman en la visita y ofrece la cita.</span></li>
   <li><span><b>Ofrece dos huecos concretos de tu agenda.</b> Y con dolor fuerte, un flemón o un diente roto, el primero libre.</span></li>
-  <li><span><b>Pide nombre y teléfono, confirma y reserva.</b> Repite todo en un mensaje antes de reservar, deja la cita en tu agenda y te avisa con los datos del paciente.</span></li>
+  <li><span><b>Pide nombre y teléfono, confirma y reserva.</b> Repite todo en un mensaje antes de reservar, da la cita en una de las horas que le reservas y te avisa con los datos del paciente.</span></li>
 </ol>
 
 <h2 id="tu-numero">Tu número, tu nombre, tus conversaciones</h2>
@@ -106,7 +106,7 @@ module.exports = {
     },
     {
       q: "¿Contesta de noche y en festivo?",
-      a: "Sí. Contesta en segundos a cualquier hora, también de noche, en fin de semana y en festivo, y deja la cita en tu agenda para que la veas por la mañana.",
+      a: "Sí. Contesta en segundos a cualquier hora, también de noche, en fin de semana y en festivo, y te pasa cada cita al momento, para que la veas por la mañana.",
     },
     {
       q: "¿Da precios por WhatsApp?",

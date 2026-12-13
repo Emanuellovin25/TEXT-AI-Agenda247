@@ -19,15 +19,15 @@ const groups = [
     items: [
       { q: "¿Escribe desde el WhatsApp de mi clínica?", a: "Sí. Tus pacientes ven el nombre de tu clínica, como en la demo, y la conversación queda en tu WhatsApp. A quien rellena un formulario de tus anuncios o de tu web le escribe por ahí en segundos." },
       { q: "¿En qué canales contesta?", a: "En WhatsApp, Instagram y Messenger. Y a quien rellena un formulario de tus anuncios o de tu web le escribe por WhatsApp en segundos." },
-      { q: "¿Contesta de noche y en festivo?", a: "Sí. Contesta en segundos a cualquier hora, también de noche, en fin de semana y en festivo, y deja la cita en tu agenda para que la veas por la mañana." },
+      { q: "¿Contesta de noche y en festivo?", a: "Sí. Contesta en segundos a cualquier hora, también de noche, en fin de semana y en festivo, y te pasa cada cita al momento, para que la veas por la mañana." },
     ],
   },
   {
     id: "citas", title: "Citas y agenda",
     items: [
-      { q: "¿Cómo da la cita?", a: "Pregunta el motivo y si es su primera visita, ofrece dos huecos concretos de tu agenda, pide el nombre y el teléfono y, antes de reservar, lo confirma todo en un solo mensaje. Cuando la cita queda en tu agenda, te llega un aviso con los datos del paciente." },
-      { q: "¿Funciona con el programa de gestión de mi clínica?", a: "Conectamos a Sofía con el calendario donde ya das las citas. Escríbenos qué programa usas y te decimos cómo lo conectamos." },
-      { q: "¿Tengo que cambiar de WhatsApp o de agenda?", a: "No. Sofía escribe desde el WhatsApp de tu clínica y da las citas en el calendario donde ya las das." },
+      { q: "¿Cómo da la cita?", a: "Pregunta el motivo y si es su primera visita, ofrece dos huecos concretos de las horas que le reservas, pide el nombre y el teléfono y, antes de reservar, lo confirma todo en un solo mensaje. Al momento te llega un aviso con los datos del paciente." },
+      { q: "¿Funciona con el programa de gestión de mi clínica?", a: "Sí, con cualquiera: Gesden, Clinic Cloud, Doctoralia o el que uses. Cada mes bloqueas en tu programa las horas de Sofía y nos dices cuáles son. Sofía da citas solo en esas horas y te pasa cada una al momento, con el nombre, el teléfono y el motivo, para que la apuntes." },
+      { q: "¿Tengo que cambiar de WhatsApp o de agenda?", a: "No. Sofía escribe desde el WhatsApp de tu clínica y da las citas en las horas que le reservas en tu programa de siempre." },
       { q: "¿Qué hace con una urgencia?", a: "Con dolor fuerte, un flemón o un diente roto, le da prioridad y busca el primer hueco libre. No da diagnósticos ni recomienda medicamentos." },
       { q: "¿Sofía envía recordatorios de cita?", a: "Sí. Si tu clínica usa AgendaDental24/7, Sofía envía dos recordatorios a cada paciente por WhatsApp: 24 horas antes de la cita y 2 horas antes. Si no, lo envía la clínica; te contamos cómo en <a href=\"/recordatorio-citas-whatsapp-clinica-dental\">recordatorio de citas por WhatsApp</a>." },
     ],
@@ -50,8 +50,8 @@ const groups = [
   {
     id: "precio", title: "Precio y puesta en marcha",
     items: [
-      { q: "¿Cuánto cuesta AgendaDental24/7?", a: "Desde 299 € al mes por clínica, con inversión del sujeto pasivo y sin permanencia. Hay tres planes: Esencial, 299 € al mes; Pro, 575 € al mes; y Maestro, 5.000 € al mes, con los anuncios incluidos. Lo que incluye cada uno está en <a href=\"/#precios\">Precios</a>." },
-      { q: "¿Cómo se pone en marcha?", a: "En tres pasos: nos pasas tu información (tratamientos, precios, financiación, horarios y dirección), conectamos tus canales y el calendario donde ya das las citas, y Sofía empieza a contestar y a dar citas." },
+      { q: "¿Cuánto cuesta AgendaDental24/7?", a: "750 € al mes por clínica, con inversión del sujeto pasivo, el alta incluida y sin permanencia. Incluye todo lo que hace Sofía y los mensajes de WhatsApp, con una garantía: 30 citas nuevas en 90 días, o seguimos gratis hasta que lleguen. Lo que incluye está en <a href=\"/#precios\">Precios</a>." },
+      { q: "¿Cómo se pone en marcha?", a: "En tres pasos: nos pasas tu información (tratamientos, precios, financiación, horarios y dirección), conectamos tus canales, reservas en tu programa las horas de Sofía, y Sofía empieza a contestar y a dar citas." },
       { q: "¿Puedo probarla antes?", a: "Sí: en la <a href=\"/demo\">demo</a> le escribes a Sofía como si fueras un paciente. Al final, si te interesa, te propone una llamada de 15 minutos con el creador del sistema." },
     ],
   },

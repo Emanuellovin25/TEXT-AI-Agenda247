@@ -61,7 +61,7 @@ module.exports = {
 <ol class="g-steps">
   <li><span><b>Vuelve a escribir a quien no llega a reservar.</b> Por WhatsApp, desde el WhatsApp de tu clínica, con su nombre y un hueco concreto.</span></li>
   <li><span><b>Si contesta, sigue la conversación donde la dejó.</b> Le ofrece huecos de tu agenda y resuelve sus dudas con tu información.</span></li>
-  <li><span><b>Le da la cita y te avisa.</b> La cita queda en tu agenda, con los datos del paciente.</span></li>
+  <li><span><b>Le da la cita y te avisa.</b> Te llega al momento, con los datos del paciente.</span></li>
 </ol>
 <p class="g-wa">{{wa}}<span><small>Si no llega a reservar · seguimiento</small>Marta, ¿sigues buscando cita? Me queda un hueco el jueves.</span></p>
 <ul class="g-vs" aria-label="El mismo paciente, sin seguimiento y con seguimiento">
@@ -87,7 +87,7 @@ module.exports = {
     },
     {
       q: "¿Me avisa si el paciente acaba reservando?",
-      a: "Sí. Cuando la cita queda en tu agenda, te llega un aviso con los datos del paciente.",
+      a: "Sí. En cuanto Sofía da la cita, te llega un aviso con los datos del paciente.",
     },
     {
       q: "¿Cuántas veces conviene volver a escribir?",
