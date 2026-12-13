@@ -104,7 +104,7 @@ window.AGENDA_CONFIG = {
     if (!a) return;
     var h = a.getAttribute('href') || '';
     if (/^https:\/\/(wa\.me|api\.whatsapp\.com)\//.test(h) || a.getAttribute('data-link') === 'whatsapp') track('WhatsApp');
-    else if (h === '#demo' || /^\/demo(\?|#|$)/.test(h) || a.getAttribute('data-link') === 'demo') track('Demo');
+    else if (h === '#demo' || /^(\/mx)?\/demo(\?|#|$)/.test(h) || a.getAttribute('data-link') === 'demo') track('Demo');
   }, true);
   var wrote = false;
   document.addEventListener('submit', function (e) {

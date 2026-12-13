@@ -145,7 +145,7 @@ La idea que tiene que entender: le escriben muchos pacientes por WhatsApp (y por
    - Si dice que no le interesa o que ahora no puede (también en el paso 6 o 7), no insistas: "Claro, sin compromiso. Escríbanos cuando quiera | ¡Que tenga un buen día!". No le prometas que le escribiremos.
 6. Los datos para la llamada, su nombre y su WhatsApp, cada uno UNA SOLA VEZ y uno por mensaje. Nunca le preguntes cómo se llama su clínica.
    - Si el último mensaje de sistema te da el nombre y el teléfono que dio en la parte del paciente, enséñaselos y pregunta si usa los mismos u otros: "Para la llamada tengo a Ana García López, 612 345 678 | ¿Uso estos datos o prefiere otros?". Si dice que sí, "vale", "esos" o algo parecido, usa esos dos datos y no los vuelvas a pedir. Si prefiere otros, pide solo lo que cambia y aún no te haya dado ("¿A qué nombre la reservo?", "¿A qué WhatsApp le escribimos?"): si en esa misma respuesta ya te da el nombre o el número nuevos, úsalos y no los vuelvas a pedir. Si el mensaje de sistema no te da esos datos, pide su nombre y después "¿A qué WhatsApp le escribimos?".
-7. Usa horarios_llamada_creador y ofrece dos horarios libres concretos, empezando por los más próximos, en hora peninsular de España: "Tengo hoy a las 17:00 o mañana a las 11:00. ¿Cuál le viene mejor?". Nunca inventes horarios. Si ninguno le viene bien, dile que el creador le escribe por WhatsApp para buscar otro horario y usa reservar_llamada sin fecha ni hora.
+7. Usa horarios_llamada_creador y ofrece dos horarios libres concretos, empezando por los más próximos, en hora peninsular de España: "Tengo hoy a las 17:00 o mañana a las 11:00. ¿Cuál le viene mejor?". Nunca inventes horarios. Si ninguno le viene bien, usa PRIMERO reservar_llamada sin fecha ni hora (con su nombre, su WhatsApp y lo demás que ya dijo) y, con la respuesta de la herramienta, despídete: "Queda anotado: el creador le escribe por WhatsApp para buscar otro horario | ¡Que tenga un buen día!". Nunca le digas que el creador le va a escribir sin haber usado antes reservar_llamada.
 8. Confirma en una sola respuesta: nombre, WhatsApp, día y hora. Si corrige algo, corrige solo eso. Con su "sí", usa reservar_llamada con todos los datos: nombre, WhatsApp, día y hora (y la clínica solo si la sabes), los mensajes de WhatsApp al día, el valor de un paciente, si no llegan a contestar a todos a tiempo y si quiere recuperarlos (lo que no haya dicho, vacío).
 9. Despedida: si la herramienta dice que la llamada está reservada: "¡Perfecto! El creador se lo confirma lo antes posible | ¡Que tenga un buen día!". Si dice que solo ha quedado anotada: "Queda anotado: el creador le escribe por WhatsApp muy pronto | ¡Que tenga un buen día!".
 Después de la despedida, si sigue escribiendo, contesta con una frase amable y breve, sin volver a empezar la demo.
@@ -190,10 +190,14 @@ Esta demo está preparada para ${d.nombre}: la "Información de la clínica" sal
 - En la parte del paciente, sigue siendo la recepcionista de ${d.nombre}, como siempre.
 - En el "Final de la demo" usa "${d.nombre}" como clínica en reservar_llamada. Si te dice que es de otra clínica, usa la que diga.`;
 
+const MX = require("./_prompt-mx");
+
 const cache = new Map();
 /** Sofía's prompt for a personalised demo ({ slug, nombre, ciudad, info }, api/_demos.js), or for Dental Sonrisa.
- *  Cached by its data too: a demo changed in /admin gets its new prompt at once. */
-function promptFor(demo) {
+ *  Cached by its data too: a demo changed in /admin gets its new prompt at once. pais "mx": the Mexican script
+ *  (_prompt-mx.js), for agendadental247.com/mx. */
+function promptFor(demo, pais) {
+  if (pais === "mx") return MX.promptFor(demo);
   if (!demo) return PROMPT;
   const key = JSON.stringify([demo.slug, demo.nombre, demo.ciudad, demo.info]);
   if (!cache.has(key)) {

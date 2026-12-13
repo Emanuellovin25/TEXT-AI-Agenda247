@@ -57,6 +57,7 @@ http.createServer(async (req, res) => {
     res.statusCode = 404; return res.end("Not found");
   }
   if (!path.extname(file) && fs.existsSync(file + ".html")) file += ".html";
+  else if (!path.extname(file) && fs.existsSync(path.join(file, "index.html"))) file = path.join(file, "index.html"); // /mx
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) { res.statusCode = 404; return res.end("Not found"); }
     res.setHeader("Content-Type", TYPES[path.extname(file).toLowerCase()] || "application/octet-stream");

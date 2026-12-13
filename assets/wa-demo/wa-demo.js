@@ -24,6 +24,10 @@
   the phone grows to the height of the window over the dimmed page; Esc, ✕, Back or a click beside it leaves. It
   opens from the page's "#demo" links ("Prueba la demo") and on a phone from a tap on the chat.
   Mount: any element with data-wa-demo (one per page).
+
+  Mexico (agendadental247.com/mx): data-wa-demo="mx". The page sends pais "mx" with every message and Sofía answers as
+  the Mexico City clinic's receptionist (api/_prompt-mx.js); the opening, the examples in the field and the times are
+  Mexico's, and there is no built-in flow (it only knows Spain's prices): without /api/chat it says so.
 */
 (function () {
   "use strict";
@@ -31,11 +35,15 @@
   let CLINIC = CFG.demoClinic || "Dental Sonrisa";
   let AVATAR = "";  // a personalised demo: the clinic's own picture (https), else our logo
   let DEMO = null;  // a personalised demo: the clinic's slug, sent with every message
+  const mountEl = document.querySelector("[data-wa-demo]");
+  const MX = Boolean(mountEl && mountEl.getAttribute("data-wa-demo") === "mx"); // agendadental247.com/mx
   // The opening: Sofía writes first, two bubbles, once the phone is in view, so the chat never opens empty and the
-  // visitor sees at once that they are to write. The same message, word for word, is INTRO in api/chat.js, which takes
+  // visitor sees at once that they are to write. The same message, word for word, is INTROS in api/chat.js, which takes
   // it without a signature: change it in both.
   const INTRO = [
-    { role: "assistant", text: "Hola, le atiende Sofía 👋\n\nEscríbame como si fuera un paciente real que contacta con su clínica" },
+    MX
+      ? { role: "assistant", text: "Hola, le atiende Sofía 👋\n\nEscríbame como si fuera un paciente real que le escribe a su consultorio" }
+      : { role: "assistant", text: "Hola, le atiende Sofía 👋\n\nEscríbame como si fuera un paciente real que contacta con su clínica" },
   ];
   const API = "/api/chat";
   const OLD_STORE = "agenda247-wa-demo-v2"; // where earlier versions kept the chat: emptied on load
@@ -51,7 +59,10 @@
   const hhmm = (mins) => `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, "0")}`;
   const euros = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " €";
   const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).trim() + "…" : s);
-  const timeNow = () => new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", hour12: false });
+  // the bubbles' time, the visitor's own: Mexico's WhatsApp writes it on the 12-hour clock ("5:42 p.m.")
+  const timeNow = () => MX
+    ? new Date().toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", hour12: true })
+    : new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", hour12: false });
   const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
   const waLink = (text) => {
     const num = String(CFG.whatsapp || "34663291101").replace(/\D/g, "");
@@ -550,7 +561,7 @@
     const baseline = body.innerHTML;
 
     const clock = $(".clock"); // kept: in full screen the phone is out of root (see below)
-    const tick = () => { clock.textContent = timeNow(); };
+    const tick = () => { clock.textContent = MX ? timeNow().replace(/\s*[ap]\.?\s*m\.?$/i, "") : timeNow(); }; // an iPhone's bar has no a.m./p.m.
     tick(); setInterval(tick, 15000);
 
     try { sessionStorage.removeItem(OLD_STORE); } catch {}
@@ -721,7 +732,9 @@
     }
 
     /* Sofía on Claude: /api/chat answers in the same request */
-    const CALL_CTA = { label: "Escribirnos por WhatsApp", href: waLink("Hola, acabo de reservar la llamada de 15 minutos en la demo de WhatsApp de Sofía.") };
+    const CALL_CTA = MX
+      ? { label: "Escribirnos por WhatsApp", href: waLink("Hola, acabo de agendar la llamada de 15 minutos en la demo de WhatsApp de Sofía (México).") }
+      : { label: "Escribirnos por WhatsApp", href: waLink("Hola, acabo de reservar la llamada de 15 minutos en la demo de WhatsApp de Sofía.") };
 
     async function ask() {
       const conv = S.id;
@@ -734,7 +747,7 @@
         r = await fetch(API, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: S.id, messages: S.hist, sig: S.sig, ...(DEMO ? { c: DEMO } : {}) }),
+          body: JSON.stringify({ id: S.id, messages: S.hist, sig: S.sig, ...(DEMO ? { c: DEMO } : {}), ...(MX ? { pais: "mx" } : {}) }),
           signal: AbortSignal.timeout ? AbortSignal.timeout(WAIT_MS) : undefined,
         });
         j = await r.json().catch(() => ({}));
@@ -761,10 +774,10 @@
         show(bubbles(j.text, j.cta ? CALL_CTA : undefined), entry);
         return;
       }
-      // a personalised demo never falls back to the built-in flow: it only knows Dental Sonrisa's prices
-      if (S.mode === "ai" || DEMO) {
+      // a personalised demo, or Mexico's, never falls back to the built-in flow: it only knows Spain's Dental Sonrisa
+      if (S.mode === "ai" || DEMO || MX) {
         typing(false);
-        error((j && j.error) || "No se ha podido enviar el mensaje. Inténtalo de nuevo.");
+        error((j && j.error) || (MX ? "No se pudo enviar el mensaje. Inténtalo de nuevo." : "No se ha podido enviar el mensaje. Inténtalo de nuevo."));
         return; // what was sent stays in hist and goes again with the next message
       }
       // no key set (or no /api here): the built-in flow, from this message on
@@ -835,7 +848,9 @@
 
     /* After the opening the field invites the visitor in: it glows softly (wa-demo.css, [data-invite]) and its
        placeholder types what a patient might send, until the visitor touches the field or writes. */
-    const EXAMPLES = ["¿Cuánto cuesta una limpieza?", "Me duele una muela", "Quiero pedir cita para el jueves"];
+    const EXAMPLES = MX
+      ? ["¿Cuánto cuesta una limpieza?", "Me duele una muela", "Quiero agendar una cita para el jueves"]
+      : ["¿Cuánto cuesta una limpieza?", "Me duele una muela", "Quiero pedir cita para el jueves"];
     let inviting = false, inviteT = 0;
     function invite() {
       if (inviting || input.value || document.activeElement === input) return;

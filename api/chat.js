@@ -15,6 +15,10 @@
 //
 // Sofía's prompt is in _prompt.js, her tools (diary, booking, lost patients, call with the creator) in _tools.js.
 //
+// Mexico (agendadental247.com/mx): the page sends `pais: "mx"` with every message. Sofía is then the Mexican
+// receptionist of the Mexico City clinic (_prompt-mx.js), with Mexico's words, clock, pesos and 10-digit celular, and
+// her calls with the creator go to Mexico's own calendar (_tools.js, COUNTRIES). Its opening message is its own.
+//
 // A personalised demo (/demo?c=<slug>, the clinics of _demos.json): the page asks GET /api/chat?c=<slug> → { ok, nombre,
 // avatar } for the chat's header, then sends `c` with every message, and Sofía answers as that clinic, with its data
 // and its opening hours. Each opening and each conversation is in the function's log with the clinic ("[demo]"),
@@ -28,7 +32,7 @@ const { demoFor } = require("./_demos");
 const activity = require("./_activity");
 const { isAdmin } = require("./_session");
 const limits = require("./_limits");
-const { TOOLS, runTool, madridContext } = require("./_tools");
+const { toolsFor, runTool, contextFor } = require("./_tools");
 
 const MODEL = "claude-haiku-5-5";
 // a chat that has to answer fast; the flow is in the prompt and the tools (CHAT_EFFORT=medium to compare)
@@ -39,7 +43,14 @@ const MAX_USER_MESSAGES = 30;  // per conversation
 const MAX_USER_CHARS = 500;
 const MAX_ASSISTANT_CHARS = 3000;
 const MAX_NOTE_CHARS = 2000;
-const FALLBACK = "Perdone, no le he entendido bien, ¿me lo explica de otra forma?";
+// the tools' names: a reply that writes one of them was meant to use it (see the loop below), and a sentence with one never reaches the phone
+const TOOL_NAME = /\b(consultar_agenda|reservar_cita|calcular_perdidas|horarios_llamada_creador|reservar_llamada)\b/;
+const NUDGE = "No escribas nunca el nombre de una herramienta: si necesitas una, úsala, y contesta solo con lo que diga.";
+// "el creador le escribe por WhatsApp…" is a promise only a saved call keeps (see the loop below)
+const PROMISE = /\bcreador\b[^.?!|\n]{0,40}\bescrib/i;
+const SAVE_NUDGE = "Le dijiste que el creador le va a escribir, pero no usaste reservar_llamada y no quedó guardado. Usa reservar_llamada ahora con los datos que ya tienes (sin fecha ni hora si no eligió una) y contéstale solo con lo que diga la herramienta.";
+const FALLBACK = { es: "Perdone, no le he entendido bien, ¿me lo explica de otra forma?", mx: "Disculpe, no le entendí bien, ¿me lo puede explicar de otra forma?" };
+const paisOf = (p) => (p === "mx" ? "mx" : "es");
 
 let client = null;
 const anthropic = () => (client ??= new Anthropic({ timeout: 30_000, maxRetries: 1 }));
@@ -87,14 +98,17 @@ function asSeen(msgs) {
 // Exactly this message, as the start of a conversation with no reply of Sofía's after it yet, needs no signature: the
 // page has none for it. Claude doesn't get it as a turn (its conversation starts with the visitor): the prompt says
 // she has already greeted (api/_prompt.js, "# Entorno"), so it stays in the cached part.
-const INTRO = [
-  { role: "assistant", text: "Hola, le atiende Sofía 👋\n\nEscríbame como si fuera un paciente real que contacta con su clínica" },
-];
-const opensWithIntro = (msgs) => INTRO.every((m, i) => msgs[i] && msgs[i].role === m.role && msgs[i].text === m.text);
-const onlyIntro = (msgs, lastReply) =>
-  lastReply === INTRO.length - 1 && INTRO.every((m, i) => msgs[i].role === m.role && msgs[i].text === m.text && !msgs[i].note && msgs[i].seen === undefined);
-const sign = (id, msgs) =>
-  crypto.createHmac("sha256", secret()).update(JSON.stringify([id, msgs.map((m) => [m.role, m.text, m.note || ""])])).digest("base64url");
+// Mexico's page opens with its own words (the same in assets/wa-demo/wa-demo.js, INTROS.mx).
+const INTROS = {
+  es: [{ role: "assistant", text: "Hola, le atiende Sofía 👋\n\nEscríbame como si fuera un paciente real que contacta con su clínica" }],
+  mx: [{ role: "assistant", text: "Hola, le atiende Sofía 👋\n\nEscríbame como si fuera un paciente real que le escribe a su consultorio" }],
+};
+const opensWithIntro = (msgs, pais = "es") => INTROS[pais].every((m, i) => msgs[i] && msgs[i].role === m.role && msgs[i].text === m.text);
+const onlyIntro = (msgs, lastReply, pais = "es") =>
+  lastReply === INTROS[pais].length - 1 && INTROS[pais].every((m, i) => msgs[i].role === m.role && msgs[i].text === m.text && !msgs[i].note && msgs[i].seen === undefined);
+// a Mexican conversation is signed as Mexican, so it can't go on as a Spanish one (or the other way round)
+const sign = (id, msgs, pais = "es") =>
+  crypto.createHmac("sha256", secret()).update(JSON.stringify([id, ...(pais === "es" ? [] : [pais]), msgs.map((m) => [m.role, m.text, m.note || ""])])).digest("base64url");
 function sameSig(a, b) {
   const x = Buffer.from(String(a || "")), y = Buffer.from(String(b || ""));
   return x.length === y.length && crypto.timingSafeEqual(x, y);
@@ -124,7 +138,7 @@ const patientLine = (msgs) => {
 
 // Sofía now and then writes what she is doing ("repito la pregunta", "cuando dice que no…") before the reply
 // itself: those sentences never reach the phone.
-const META = /\b(repito|repetir|vuelvo a (hacer|preguntar))\b.{0,25}\bpregunta|\bpregunta (siguiente|que toca)|\bsiguiente pregunta|\b(cuando|si) (dice|contesta|responde) (que|otra)|\bpaso \d|\b(mis|las) instrucciones\b|\bel (usuario|visitante)\b|\bmensajes? (previos?|anteriores?)\b|\bno (veo|puedo ver)\b[^.?!]{0,30}\bmensaje|\bmensaje de sistema\b|\bya (lo )?podemos calcular|\bbuena base para calcular/i;
+const META = /\b(repito|repetir|vuelvo a (hacer|preguntar))\b.{0,25}\bpregunta|\bpregunta (siguiente|que toca)|\bsiguiente pregunta|\b(cuando|si) (dice|contesta|responde) (que|otra)|\bpaso \d|\b(mis|las) instrucciones\b|\bel (usuario|visitante)\b|\bmensajes? (previos?|anteriores?)\b|\bno (veo|puedo ver)\b[^.?!]{0,30}\bmensaje|\bmensaje de sistema\b|\bya (lo )?podemos calcular|\bbuena base para calcular|\bstep \d|\bla siguiente es\b|\b(consultar_agenda|reservar_cita|calcular_perdidas|horarios_llamada_creador|reservar_llamada)\b/i; // "Step 2 of final: …": a note of hers in English, seen once
 // "Gracias, Dental Smile.", "Perfecto, lo apunto.", "Perfecto, Emanuel." before the next question: the visitor
 // only answered, so the reply goes straight to the question
 const ACK = /^(perfecto|muy bien|vale|genial|estupendo|de acuerdo|entendido|anotado|apuntado)\b/i;
@@ -151,16 +165,19 @@ function dropThanks(text) {
 
 // "Pregunta del paso 3: ¿Le pasa…?": the label goes, the question stays
 const STEP_LABEL = /^\s*[([]?(?:pregunta (?:del )?)?paso \d+[)\]]?\s*[:.)–—-]\s*/i;
+// "[Llamada con el creador: necesito los horarios disponibles.]": a note of hers in brackets goes whole
+const BRACKET_NOTE = /\s*\[[^\]\n]{3,200}\]\s*/g;
 const dropMeta = (text) =>
   text
     .split("\n")
-    .map((line) => line.replace(STEP_LABEL, ""))
+    .map((line) => line.replace(STEP_LABEL, "").replace(BRACKET_NOTE, " ").trim())
     .map((line) => (META.test(line) ? line.split(/(?<=[.!?…])\s+/).filter((s) => !META.test(s)).join(" ") : line))
     .join("\n")
     .replace(/\n{3,}/g, "\n\n");
 
 /** The conversation as the page sends it, checked. Returns the messages or an error string. */
 function clean(body) {
+  const pais = paisOf(body.pais);
   const id = String(body.id || "");
   if (!/^[\w-]{8,64}$/.test(id)) return "id";
   if (!Array.isArray(body.messages) || !body.messages.length || body.messages.length > MAX_USER_MESSAGES * 2 + 2) return "messages";
@@ -176,8 +193,8 @@ function clean(body) {
     if (role === "assistant" && typeof m.seen === "string") msg.seen = m.seen.slice(0, MAX_ASSISTANT_CHARS);
     msgs.push(msg);
   }
-  if ((msgs[0].role !== "user" && !opensWithIntro(msgs)) || msgs.at(-1).role !== "user") return "messages";
-  return { id, msgs };
+  if ((msgs[0].role !== "user" && !opensWithIntro(msgs, pais)) || msgs.at(-1).role !== "user") return "messages";
+  return { id, msgs, pais };
 }
 
 /* ------------------------------------------------------------ the handler */
@@ -208,18 +225,18 @@ module.exports = async function handler(req, res) {
   try { body = await readBody(req); } catch { return send(res, 400, { error: "JSON" }); }
   const c = clean(body);
   if (typeof c === "string") return send(res, 400, { error: c });
-  const { id } = c;
+  const { id, pais } = c;
 
   if (c.msgs.filter((m) => m.role === "user").length > MAX_USER_MESSAGES) {
     return send(res, 429, { error: "Has llegado al límite de mensajes de esta demo." });
   }
   // everything up to Sofía's last reply must be what this server signed
   const lastReply = c.msgs.map((m) => m.role).lastIndexOf("assistant");
-  if (lastReply >= 0 && !onlyIntro(c.msgs, lastReply) && !sameSig(body.sig, sign(id, c.msgs.slice(0, lastReply + 1)))) {
+  if (lastReply >= 0 && !onlyIntro(c.msgs, lastReply, pais) && !sameSig(body.sig, sign(id, c.msgs.slice(0, lastReply + 1), pais))) {
     return send(res, 409, { error: "La conversación no coincide. Empieza de nuevo." });
   }
   const msgs = asSeen(c.msgs);
-  const opened = opensWithIntro(msgs);
+  const opened = opensWithIntro(msgs, pais);
   const demo = body.c ? await demoFor(body.c) : null; // a personalised demo: Sofía is that clinic's receptionist
 
   const started = Date.now();
@@ -229,26 +246,29 @@ module.exports = async function handler(req, res) {
   const messages = [
     // a reply that used tools is preceded by a note of them, so Sofía knows what she already did; the opening is
     // left out (the prompt says she has greeted), so the conversation starts with the visitor
-    ...(opened ? msgs.slice(INTRO.length) : msgs).flatMap((m) => [
+    ...(opened ? msgs.slice(INTROS[pais].length) : msgs).flatMap((m) => [
       ...(m.note ? [{ role: "system", content: `Herramientas que usaste para tu siguiente respuesta (el paciente no las ve):\n${m.note}` }] : []),
       ...(m.text ? [{ role: m.role, content: m === msgs[lastUser] ? [{ type: "text", text: m.text, cache_control: { type: "ephemeral" } }] : m.text }] : []),
     ]),
     // what changes per request goes after the conversation, so the prompt and tools stay cached
-    { role: "system", content: `Contexto de este momento (no lo escribió el visitante; no lo comentes): ${madridContext()}${patientLine(msgs)}` },
+    { role: "system", content: `Contexto de este momento (no lo escribió el visitante; no lo comentes): ${contextFor(pais)}${patientLine(msgs)}` },
   ];
   const texts = [];
   const notes = [];
   const usage = { input: 0, cacheRead: 0, cacheWrite: 0, output: 0, steps: 0 };
   let cta = false;
   let refused = false;
+  let nudged = false;
+  // a call saved before, in this conversation (its note is signed) or in this reply
+  const callSaved = () => msgs.some((m) => /\breservar_llamada\(/.test(m.note || "")) || notes.some((n) => n.startsWith("reservar_llamada("));
 
   try {
     for (let step = 0; step < MAX_STEPS; step++) {
       const response = await anthropic().messages.create({
         model: MODEL,
         max_tokens: MAX_TOKENS,
-        system: [{ type: "text", text: promptFor(demo), cache_control: { type: "ephemeral" } }],
-        tools: TOOLS,
+        system: [{ type: "text", text: promptFor(demo, pais), cache_control: { type: "ephemeral" } }],
+        tools: toolsFor(pais),
         output_config: { effort: EFFORT },
         messages,
       });
@@ -259,7 +279,25 @@ module.exports = async function handler(req, res) {
       usage.output += response.usage.output_tokens || 0;
 
       if (response.stop_reason === "refusal") { refused = true; break; }
-      for (const b of response.content) if (b.type === "text" && b.text.trim()) texts.push(b.text.trim());
+      const said = response.content.filter((b) => b.type === "text" && b.text.trim()).map((b) => b.text.trim());
+      // now and then she writes a tool's name ("[Llamada a horarios_llamada_creador]") instead of using it, or tells
+      // the owner the creator will write to him without having saved the call (no hour suits him, and she asks
+      // "¿Le parece que lo dejemos anotado así?" first): that reply is dropped and asked again, once, with a word to
+      // use the tool (a system message can't follow her own turn, so the reply is left out and the word goes in the
+      // last system message, or after the tools' results)
+      const nudge = response.stop_reason === "tool_use" || nudged ? null
+        : said.some((t) => TOOL_NAME.test(t)) ? NUDGE
+        : said.some((t) => PROMISE.test(t)) && !callSaved() ? SAVE_NUDGE
+        : null;
+      if (nudge) {
+        nudged = true;
+        console.warn(`[chat] ${nudge === NUDGE ? "wrote a tool's name instead of using it" : "promised the creator's message without saving the call"}:`, JSON.stringify(said.join(" ").slice(0, 200)));
+        const last = messages.at(-1);
+        if (last.role === "system" && typeof last.content === "string") last.content += `\n${nudge}`;
+        else messages.push({ role: "system", content: nudge });
+        continue;
+      }
+      texts.push(...said);
       if (response.stop_reason !== "tool_use") break;
 
       // run the tools and send the results back (thinking blocks included, unchanged)
@@ -267,7 +305,7 @@ module.exports = async function handler(req, res) {
       const calls = response.content.filter((b) => b.type === "tool_use");
       const results = await Promise.all(
         calls.map(async (call) => {
-          const { result, isError } = await runTool(call.name, call.input, { id, history: msgs, hours: demo?.hours, demo, prueba: admin });
+          const { result, isError } = await runTool(call.name, call.input, { id, history: msgs, hours: demo?.hours, demo, prueba: admin, country: pais });
           if (call.name === "reservar_llamada" && result.ok) cta = true;
           const input = call.name === "reservar_cita" ? { paciente: call.input.paciente, telefono: call.input.telefono, ...call.input } : call.input;
           notes.push(`${call.name}(${JSON.stringify(input)}) → ${JSON.stringify(result)}`.slice(0, 400));
@@ -298,14 +336,14 @@ module.exports = async function handler(req, res) {
   if (shown !== text) console.warn("[chat] dropped steps or thanks Sofía wrote:", JSON.stringify(text.slice(0, 300)));
   // an emoji alone on the last line would be a bubble of its own: it goes at the end of the line before
   text = shown.replace(/\n+\s*((?:\p{Extended_Pictographic}\uFE0F?\s*)+)$/u, (m, e) => ` ${e.trim()}`).replace(/(^|[.!…]\s+|\n)([^¿?\n.!…]*\?)/g, (m, lead, q) => lead + (q.includes("¿") ? q : "¿" + q)); // "Y cuánto vale…?" → "¿Y cuánto vale…?"
-  if (!text) text = FALLBACK;
+  if (!text) text = FALLBACK[pais];
   if (text.length > MAX_ASSISTANT_CHARS) text = text.slice(0, MAX_ASSISTANT_CHARS - 1).trim() + "…";
 
   const note = notes.join("\n").slice(0, MAX_NOTE_CHARS);
   const history = [...msgs, note ? { role: "assistant", text, note } : { role: "assistant", text }];
-  console.log("[chat]", JSON.stringify({ id: id.slice(0, 8), ...(demo ? { demo: demo.slug } : {}), turn: history.filter((m) => m.role === "user").length, ms: Date.now() - started, effort: EFFORT, ...usage, tools: notes.map((n) => n.split("(")[0]), refused }));
+  console.log("[chat]", JSON.stringify({ id: id.slice(0, 8), ...(pais === "es" ? {} : { pais }), ...(demo ? { demo: demo.slug } : {}), turn: history.filter((m) => m.role === "user").length, ms: Date.now() - started, effort: EFFORT, ...usage, tools: notes.map((n) => n.split("(")[0]), refused }));
   // the demo is over once Sofía says goodbye (with the call booked, the page shows the WhatsApp button)
-  const fin = cta || /que tenga un buen d[ií]a/i.test(text);
+  const fin = cta || /que tenga (un )?(buen|excelente) d[ií]a/i.test(text);
   if (demo) await activity.saveConversation(req, { id, slug: demo.slug, history, prueba: admin, fin });
-  return send(res, 200, { ok: true, text, ...(note ? { note } : {}), sig: sign(id, history), cta, hist: history });
+  return send(res, 200, { ok: true, text, ...(note ? { note } : {}), sig: sign(id, history, pais), cta, hist: history });
 };

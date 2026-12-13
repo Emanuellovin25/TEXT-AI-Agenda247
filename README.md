@@ -109,6 +109,7 @@ Un demo `/demo?c=<slug>` e WhatsApp-ul cu numele (și iconița) clinicii, iar So
 - **Ora curentă** din Madrid (și numele și telefonul de la programare) ajunge la model ca mesaj de sistem după conversație, ca promptul și uneltele să rămână în cache (prompt caching). Salutul de la început („Hola, le atiende Sofía 👋…”) e în prompt, nu în mesajul ăsta. Conversația de până la ultimul mesaj al vizitatorului e și ea în cache, așa că fiecare răspuns o citește la o zecime din preț.
 - **Setări:** effort `low` (răspuns rapid). Se poate schimba cu `CHAT_EFFORT=medium` sau `high`.
 - **Memoria uneltelor:** fiecare răspuns care a folosit o unealtă primește o notă cu ce a făcut. Nota rămâne în conversație (nu se vede pe telefon), ca Sofía să știe la mesajul următor că programarea e deja rezervată. Din nota programării, serverul ia numele și telefonul și i le dă Sofíei pentru apelul cu creatorul (nota e semnată, deci pagina nu le poate schimba).
+- **Unelte promise, dar nefolosite:** dacă Sofía scrie numele unei unelte în loc s-o folosească („[Llamada a horarios_llamada_creador]”) sau îi spune proprietarului că îi scrie creatorul fără ca apelul să fie salvat (de exemplu când nu-i convine nicio oră), serverul aruncă răspunsul și o pune, o singură dată, să folosească unealta întâi. În log apare `[chat] wrote a tool's name…` sau `[chat] promised the creator's message without saving the call`. Notele ei interne care scapă (între paranteze drepte, „Step 2…”) nu ajung pe telefon.
 - **Plase de siguranță pe server** (`api/chat.js`): Haiku scrie uneori ce face („repito la pregunta…”, „cuando dice que…”) sau confirmă un răspuns cu „Gracias, Dental Smile” / „Perfecto, lo apunto”. Tot așa frazele despre conversație („no hay ningún mensaje previo…”) sau despre calcul („ya podemos calcularlo”). Frazele astea nu ajung pe telefon (apar în log ca `[chat] dropped…`). Un emoji singur pe ultimul rând trece la capătul rândului dinainte, ca să nu fie o bulă separată. Tot acolo se pune „¿” la o întrebare care nu îl are.
 - **Limite:**
   - 30 de mesaje pe conversație și 500 de caractere pe mesaj;
@@ -141,6 +142,14 @@ Când un proprietar de clinică rezervă cele 15 minute cu tine, Sofía creează
 4. În Vercel → Settings → Environment Variables: `GOOGLE_SERVICE_ACCOUNT` = tot conținutul fișierului `.json`, `GOOGLE_CALENDAR_ID` = ID-ul de la pasul 3. Apoi un deploy nou.
 
 Dacă Google nu răspunde, Sofía oferă orele după reguli, iar o programare pe care calendarul n-a primit-o îi spune omului „Queda anotado…” (rămâne în `/admin` la _Activity_, cu „not in calendar”, și în log, cu `[calendar]` și motivul). Aceeași programare trimisă de două ori (o reîncercare) face un singur eveniment.
+
+## Mexic (`/mx`)
+
+`mx/index.html` și `mx/demo.html` sunt site-ul pentru Mexic, pe același domeniu: aceeași pagină cu cuvintele de acolo (consultorio, agendar, celular, meses sin intereses), legată de cea din Spania prin `hreflang`. Chatul trimite `pais: "mx"` și Sofía urmează același script, scris în mexicană (`api/_prompt-mx.js`): clinica demo e în Ciudad de México, orele în format am/pm, prețurile în pesos, celularul de 10 cifre.
+
+Apelurile de 15 minute din Mexic intră în calendarul lor, **AgendaDental247 (MX)** (`GOOGLE_CALENDAR_ID_MX`; fără ea, ID-ul din `api/_tools.js`), cu același cont de serviciu: calendarul trebuie partajat cu adresa contului de serviciu, cu **Make changes to events**, ca la pasul 3 de mai sus. Orele sunt în ora României: duminică–joi de la 6:00 până se termină apelul la 23:00, vineri de la 6:00 cu ultimul apel la 16:00, sâmbăta nu. Sofía le oferă în ora Mexicului și doar între 7:00 am și 10:00 pm acolo. În eveniment apar ambele ore.
+
+Prețul din `/mx` e $3,500 MXN pe lună, „más IVA, si aplica”. Apare în trei locuri, de schimbat împreună: `#precios`, `#faq` și blocul FAQPage din `<head>`.
 
 ## Pentru WhatsApp-ul real al clinicilor
 

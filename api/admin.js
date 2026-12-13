@@ -146,11 +146,13 @@ async function webCalls() {
   const [raws] = await store.run([["MGET", ...ids.map((id) => `llamada:${id}`)]]);
   return raws.map(store.json).filter((c) => c && !c.demo).map((c) => {
     const digits = String(c.whatsapp || "").replace(/\D/g, "").replace(/^00/, "");
+    const mx = c.pais === "mx"; // from agendadental247.com/mx: its hour is Mexico City's, its number 10 digits
+    const site = mx ? "web demo México" : "web demo";
     return {
       t: Date.parse(c.creado) || 0, tipo: "llamada", slug: "", web: true, id: c.id,
-      nombre: c.clinica ? `${c.clinica} (web demo)` : "Web demo",
-      llamada: { nombre: c.nombre, clinica: c.clinica, whatsapp: c.whatsapp, fecha: c.inicio ? c.inicio.slice(0, 10) : "", hora: c.inicio ? c.inicio.slice(11, 16) : "" },
-      wa: digits.length === 9 ? `34${digits}` : digits,
+      nombre: c.clinica ? `${c.clinica} (${site})` : mx ? "Web demo México" : "Web demo",
+      llamada: { nombre: c.nombre, clinica: c.clinica, whatsapp: c.whatsapp, fecha: c.inicio ? c.inicio.slice(0, 10) : "", hora: c.inicio ? c.inicio.slice(11, 16) + (mx ? " (CDMX)" : "") : "" },
+      wa: digits.length === 9 && !mx ? `34${digits}` : digits.length === 10 && mx ? `52${digits}` : digits,
       en_calendario: Boolean(c.en_calendario), prueba: Boolean(c.prueba),
     };
   });
