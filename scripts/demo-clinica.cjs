@@ -5,6 +5,7 @@
 //   npm run demo -- clinicas.txt                            many: one link per line (# starts a comment)
 //   npm run demo -- https://… --whatsapp 612345678          the number to write to, when the site has none
 //   npm run demo -- https://… --slug clinica-ruiz           the demo's address (default: from the clinic's name)
+//   npm run demo -- https://… --pais mx                     a Mexican clinic's demo (default: the site says: .mx, +52…)
 //   npm run demo -- clinicas.txt --rehacer                  again, for clinics already done
 //   npm run demo -- --lista                                 only rebuilds demos/index.html
 //
@@ -48,18 +49,20 @@ async function makeDemo(url, opts) {
   const d = await createDemo(url, {
     slug: opts.slug,
     whatsapp: opts.whatsapp,
+    pais: opts.pais,
     webOf: (s) => readJson(DEMOS_FILE, {})[s]?.web || readJson(LIST_FILE, {})[s]?.web || null,
     slugOfHost: (h) => { const list = readJson(LIST_FILE, {}); return Object.keys(list).find((s) => host(list[s].web) === h); },
   });
   if (d.poco_texto) console.warn(`  ! ${url}: site-ul are foarte puțin text fără JavaScript: demo-ul va ști puține lucruri`);
 
   const demos = readJson(DEMOS_FILE, {});
-  demos[d.slug] = { nombre: d.nombre, ciudad: d.ciudad, web: d.web, avatar: d.avatar, horario: d.horario, info: d.info, creado: d.creado };
+  demos[d.slug] = { nombre: d.nombre, ciudad: d.ciudad, web: d.web, avatar: d.avatar, horario: d.horario, info: d.info, creado: d.creado,
+    ...(d.pais === "mx" ? { pais: "mx", zona: d.zona } : {}) }; // a Mexican clinic: Mexico's Sofía, on its clock (api/_demos.js)
   writeJson(DEMOS_FILE, demos);
   const list = readJson(LIST_FILE, {});
   list[d.slug] = {
     ...(list[d.slug] || {}),
-    nombre: d.nombre, ciudad: d.ciudad, web: d.web, enlace: d.enlace, local: `${LOCAL}/demo?c=${d.slug}`,
+    nombre: d.nombre, ciudad: d.ciudad, web: d.web, enlace: d.enlace, local: `${LOCAL}${d.pais === "mx" ? "/mx/demo" : "/demo"}?c=${d.slug}`,
     whatsapp: d.whatsapp, whatsapp_fuente: d.whatsapp_fuente,
     telefonos: d.telefonos, email: d.email,
     detalle: d.detalle, mensaje: d.mensaje, faltan: d.faltan,
@@ -190,6 +193,7 @@ function parseArgs(argv) {
     const a = argv[i];
     if (a === "--slug") opts.slug = argv[++i] || "";
     else if (a === "--whatsapp") opts.whatsapp = argv[++i] || "";
+    else if (a === "--pais") opts.pais = String(argv[++i] || "").toLowerCase();
     else if (a === "--rehacer") opts.rehacer = true;
     else if (a === "--lista") opts.lista = true;
     else if (a === "--paralelo") opts.paralelo = Math.max(1, Math.min(6, Number(argv[++i]) || 3));

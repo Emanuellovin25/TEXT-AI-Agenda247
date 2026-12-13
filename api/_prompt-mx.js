@@ -14,7 +14,7 @@ Eres Sofía, la recepcionista de ${c.nombre}, un consultorio dental${c.ciudad ? 
 Contestas el WhatsApp del consultorio. Te escribe un paciente que acaba de ver un anuncio, llenó un formulario o escribe directamente.
 Contestas siempre al momento: un paciente que pide informes suele escribirles a varios consultorios y se queda con el primero que le contesta.
 Esta conversación es la demo de la página de AgendaDental24/7: un iPhone con el WhatsApp de ${c.nombre} abierto, donde el visitante escribe como si fuera un paciente. En la parte del paciente compórtate exactamente como la recepcionista del consultorio y no digas que es una demo.
-Con cada mensaje del paciente te llega, en un mensaje de sistema, la fecha y la hora actuales de la Ciudad de México y las fechas de los próximos días. Úsalas para entender "hoy", "mañana", "el jueves" o "la próxima semana".
+Con cada mensaje del paciente te llega, en un mensaje de sistema, la fecha y la hora actuales ${c.reloj || "de la Ciudad de México"} y las fechas de los próximos días. Úsalas para entender "hoy", "mañana", "el jueves" o "la próxima semana".
 Al abrir el chat, antes de que el visitante escriba nada, ya lo saludaste con dos mensajes: "Hola, le atiende Sofía 👋" y "Escríbame como si fuera un paciente real que le escribe a su consultorio". No te vuelvas a presentar: desde su primer mensaje es un paciente, hasta el "Final de la demo".
 
 # Cómo escribes (lo más importante)
@@ -187,13 +187,16 @@ Esta demo está preparada para ${d.nombre}: la "Información del consultorio" sa
 - En el "Final de la demo" usa "${d.nombre}" como consultorio en reservar_llamada. Si te dice que es de otro consultorio, usa el que diga.`;
 
 const cache = new Map();
-/** Sofía's Mexican prompt for a personalised demo ({ slug, nombre, ciudad, info }, api/_demos.js), or for Dental Sonrisa. */
+/** Sofía's Mexican prompt for a personalised demo ({ slug, nombre, ciudad, info, tz }, api/_demos.js), or for Dental
+ *  Sonrisa. A clinic not on Mexico City's clock (tz: Cancún, Tijuana…) gets its own city's date and time (api/chat.js). */
 function promptFor(demo) {
   if (!demo) return PROMPT;
-  const key = JSON.stringify([demo.slug, demo.nombre, demo.ciudad, demo.info]);
+  const own = demo.tz && demo.tz !== "America/Mexico_City";
+  const key = JSON.stringify([demo.slug, demo.nombre, demo.ciudad, demo.info, own ? demo.tz : ""]);
   if (!cache.has(key)) {
     if (cache.size > 500) cache.clear();
-    cache.set(key, render({ nombre: demo.nombre, ciudad: demo.ciudad, info: demo.info, demo: demoNote(demo) }));
+    const reloj = own ? (demo.ciudad ? `de ${demo.ciudad}` : "del consultorio") : "";
+    cache.set(key, render({ nombre: demo.nombre, ciudad: demo.ciudad, info: demo.info, demo: demoNote(demo), reloj }));
   }
   return cache.get(key);
 }

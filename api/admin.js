@@ -4,9 +4,13 @@
 // POST { action, … } (JSON, from the page itself):
 //   login { password } → sets the session cookie (api/_session.js)          logout
 //   estado → { admin, store, claude }                                       lista → { demos, actividad }
-//   comprobar { url } → { nivel: si|poco|no, texto, notas, existe? }   (a few s, free: reads the site, no Claude)
-//   crear { url, whatsapp?, slug?, rehacer? } → { demo }   (15–40 s: reads the site, then Claude)
-//   guardar { slug, cambios: { nombre, ciudad, avatar, info, horario, whatsapp, mensaje, enviado, enviado_a, nota } } → { demo }
+//   comprobar { url } → { nivel: si|poco|no, texto, notas, existe?, pais, pais_por? }   (a few s, free: reads the site, no Claude)
+//   crear { url, whatsapp?, slug?, rehacer?, pais? } → { demo }   (15–40 s: reads the site, then Claude)
+//     pais "es" or "mx" makes the demo for that country; without it, the site and the number say (countryOf in
+//     _create-demo.js). A Mexican demo: Mexico's data, link (/mx/demo), message, numbers (52) and time zone (zona).
+//   guardar { slug, cambios: { nombre, ciudad, avatar, info, horario, pais, zona, whatsapp, mensaje, enviado, enviado_a, nota } } → { demo }
+//     pais: the link and the message follow at once; Sofía's data stays in the words it was made in (remake it).
+//     zona: a Mexican clinic's clock (ZONES_MX), kept when the demo is remade.
 //     mensaje: the demo's message is the short one made from its data (messageFor in _create-demo.js), made again
 //     when they change. A text of your own is kept instead (mensaje_propio); "" goes back to the short one.
 //     enviado: true records a send now, to enviado_a (the number, else the demo's whatsapp); false takes the last one
@@ -21,8 +25,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const store = require("./_store");
 const session = require("./_session");
-const { createDemo, checkSite, messageFor, host, linkFor, phoneDigits, SOURCE, isGiven } = require("./_create-demo");
-const { SLUG, FILE_DEMOS } = require("./_demos");
+const { createDemo, checkSite, messageFor, host, linkFor, phoneDigits, SOURCE, isGiven, zoneOf } = require("./_create-demo");
+const { SLUG, FILE_DEMOS, ZONES_MX } = require("./_demos");
 
 const DAYS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
 const MAX_LOGIN_FAILS = 10; // per IP, in 15 minutes
@@ -72,7 +76,7 @@ async function allDemos() {
   const list = localList();
   for (const [slug, d] of Object.entries(FILE_DEMOS)) {
     if (slug in saved) continue; // changed or deleted in /admin
-    out[slug] = { ...(list[slug] || {}), ...d, slug, enlace: linkFor(slug), origen: "fichero" };
+    out[slug] = { ...(list[slug] || {}), ...d, slug, enlace: linkFor(slug, d.pais), origen: "fichero" };
   }
   return out;
 }
@@ -81,7 +85,7 @@ async function getDemo(slug) {
   const saved = store.ready ? store.json(await store.one("HGET", "demos", slug)) : null;
   if (saved) return saved.borrado ? null : { ...saved, slug };
   if (!Object.prototype.hasOwnProperty.call(FILE_DEMOS, slug)) return null;
-  return { ...(localList()[slug] || {}), ...FILE_DEMOS[slug], slug, enlace: linkFor(slug), origen: "fichero" };
+  return { ...(localList()[slug] || {}), ...FILE_DEMOS[slug], slug, enlace: linkFor(slug, FILE_DEMOS[slug].pais), origen: "fichero" };
 }
 
 /** A demo as the page gets it: its message is yours if you wrote one, else the short one from its data. */
@@ -149,7 +153,7 @@ async function webCalls() {
     const mx = c.pais === "mx"; // from agendadental247.com/mx: its hour is Mexico City's, its number 10 digits
     const site = mx ? "web demo México" : "web demo";
     return {
-      t: Date.parse(c.creado) || 0, tipo: "llamada", slug: "", web: true, id: c.id,
+      t: Date.parse(c.creado) || 0, tipo: "llamada", slug: "", web: true, id: c.id, pais: mx ? "mx" : "es",
       nombre: c.clinica ? `${c.clinica} (${site})` : mx ? "Web demo México" : "Web demo",
       llamada: { nombre: c.nombre, clinica: c.clinica, whatsapp: c.whatsapp, fecha: c.inicio ? c.inicio.slice(0, 10) : "", hora: c.inicio ? c.inicio.slice(11, 16) + (mx ? " (CDMX)" : "") : "" },
       wa: digits.length === 9 && !mx ? `34${digits}` : digits.length === 10 && mx ? `52${digits}` : digits,
@@ -206,11 +210,16 @@ async function crear(res, body) {
   const sameSite = Object.values(demos).find((d) => host(d.web) === host(url));
   if (sameSite && !body.rehacer) return send(res, 409, { error: `${sameSite.nombre} already has a demo.`, slug: sameSite.slug });
 
+  // the country you chose, else the one it was made for when it is made again from its own page, else the site's
+  const pais = ["es", "mx"].includes(body.pais) ? body.pais : "";
   let d;
   try {
     d = await createDemo(url, {
       slug: text(body.slug, 60),
       whatsapp: text(body.whatsapp, 30),
+      pais,
+      // a time zone you set by hand stays, while the demo is still Mexico's
+      zona: sameSite?.zona_propia && (pais || sameSite.pais) === "mx" ? sameSite.zona : "",
       webOf: (s) => demos[s]?.web || null,
       slugOfHost: () => sameSite?.slug,
       pageTimeoutMs: 10_000,
@@ -225,12 +234,13 @@ async function crear(res, body) {
   // made again: what you set by hand stays (the number you gave, what was sent and to whom, your note)
   if (sameSite) {
     if (isGiven(sameSite.whatsapp_fuente) && !text(body.whatsapp, 30)) Object.assign(d, { whatsapp: sameSite.whatsapp, whatsapp_fuente: SOURCE.given });
+    if (d.pais === "mx" && sameSite.zona_propia && d.zona === sameSite.zona) d.zona_propia = true;
     Object.assign(d, { enviado: sameSite.enviado || null, enviado_a: sameSite.enviado_a || "", nota: sameSite.nota || "" });
     if (Array.isArray(sameSite.envios)) d.envios = sameSite.envios;
   }
   Object.assign(d, { mensaje: "", mensaje_propio: false }); // the short one, from the new data
   await putDemo(d);
-  console.log("[admin] demo", JSON.stringify({ slug: d.slug, nombre: d.nombre, paginas: d.paginas.length, usd: d.coste_usd }));
+  console.log("[admin] demo", JSON.stringify({ slug: d.slug, nombre: d.nombre, pais: d.pais, paginas: d.paginas.length, usd: d.coste_usd }));
   return send(res, 200, { ok: true, demo: withMessage({ ...d, eventos: [] }) });
 }
 
@@ -243,6 +253,14 @@ async function guardar(res, body) {
   if ("ciudad" in c) d.ciudad = text(c.ciudad, 80);
   if ("avatar" in c) { const v = text(c.avatar, 500); if (v && !/^https:\/\//.test(v)) return send(res, 400, { error: "The logo must be an https:// link." }); d.avatar = v; }
   if ("info" in c) { const v = text(c.info, 12000); if (!v) return send(res, 400, { error: "Sofía's info can't be empty." }); d.info = v; }
+  if ("pais" in c && ["es", "mx"].includes(c.pais) && c.pais !== (d.pais || "es")) {
+    // the other country: its link (and so its message) at once; a Mexican clinic gets the clock of its state
+    d.pais = c.pais;
+    d.enlace = linkFor(slug, d.pais);
+    if (d.pais === "mx") { if (!ZONES_MX.has(d.zona)) d.zona = zoneOf(d.estado, d.ciudad); }
+    else { delete d.zona; delete d.zona_propia; }
+  }
+  if ("zona" in c && d.pais === "mx" && ZONES_MX.has(c.zona) && c.zona !== d.zona) Object.assign(d, { zona: c.zona, zona_propia: true });
   if ("horario" in c && c.horario && typeof c.horario === "object") {
     const h = Object.fromEntries(DAYS.map((day) => [day, rangesOf(c.horario[day])]));
     d.horario = Object.values(h).some((v) => v.length) ? h : null;
@@ -258,7 +276,7 @@ async function guardar(res, body) {
     // demos sent before envios existed have only enviado
     let envios = Array.isArray(d.envios) ? d.envios : d.enviado ? [{ t: d.enviado, a: d.enviado_a || "" }] : [];
     if (c.enviado) {
-      const a = phoneDigits(text(c.enviado_a, 30) || d.whatsapp);
+      const a = phoneDigits(text(c.enviado_a, 30) || d.whatsapp, d.pais);
       const now = Date.now();
       if (envios[0] && envios[0].a === a && now - envios[0].t < SAME_SEND_MS) envios = envios.slice(1);
       envios = [{ t: now, a }, ...envios].slice(0, SENDS_KEPT);

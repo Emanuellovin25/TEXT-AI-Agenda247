@@ -29,7 +29,7 @@
   * { box-sizing: border-box; }
   html, body { height: 100%; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--font); -webkit-font-smoothing: antialiased; }
-  button, input, textarea { font: inherit; color: inherit; }
+  button, input, textarea, select { font: inherit; color: inherit; }
   a { color: var(--blue); }
   [hidden] { display: none !important; }
   :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
@@ -456,8 +456,33 @@ async function api(action, data = {}, { keepalive = false } = {}) {
 
 /* ------------------------------------------------------------ helpers */
 
-const digits = (s) => { let d = String(s || "").replace(/\D/g, "").replace(/^00/, ""); if (d.length === 9) d = "34" + d; return d; };
-const pretty = (s) => { const d = digits(s); return /^34\d{9}$/.test(d) ? `+34 ${d.slice(2, 5)} ${d.slice(5, 8)} ${d.slice(8)}` : d ? "+" + d : ""; };
+/** A number's digits with its country code, as wa.me wants it: Spain's 9 digits get 34; a Mexican demo's (pais "mx")
+ *  10 digits get 52 (and "+52 1…" or 044/045 lose the old mobile prefix), as phoneDigits in api/_create-demo.js. */
+const digits = (s, pais) => {
+  let d = String(s || "").replace(/\D/g, "").replace(/^00/, "");
+  if (pais === "mx") return /^521\d{10}$/.test(d) || /^04[45]\d{10}$/.test(d) ? "52" + d.slice(3) : d.length === 10 ? "52" + d : d;
+  if (d.length === 9) d = "34" + d;
+  return d;
+};
+/** "+34 612 345 678"; "+52 55 1234 5678" (Mexico City, Guadalajara, Monterrey) or "+52 998 123 4567" */
+const pretty = (s, pais) => {
+  const d = digits(s, pais);
+  if (/^34\d{9}$/.test(d)) return `+34 ${d.slice(2, 5)} ${d.slice(5, 8)} ${d.slice(8)}`;
+  if (/^52(55|56|33|81)\d{8}$/.test(d)) return `+52 ${d.slice(2, 4)} ${d.slice(4, 8)} ${d.slice(8)}`;
+  if (/^52\d{10}$/.test(d)) return `+52 ${d.slice(2, 5)} ${d.slice(5, 8)} ${d.slice(8)}`;
+  return d ? "+" + d : "";
+};
+const isMx = (d) => d?.pais === "mx";
+const PHONE_HINT = { es: "612 345 678", mx: "55 1234 5678" };
+/** A Mexican demo's events show Mexico City's hour too: "10:40 am CDMX" */
+const cdmx = (t) => `${new Date(t).toLocaleTimeString("en-US", { timeZone: "America/Mexico_City", hour: "numeric", minute: "2-digit" }).replace(/\s+/g, " ").toLowerCase()} CDMX`;
+/** A Mexican clinic's clock, for its diary (api/_create-demo.js, ZONES_MX) */
+const ZONES_MX = [
+  ["America/Mexico_City", "Central (CDMX, Guadalajara, Monterrey…)"], ["America/Cancun", "Quintana Roo (Cancún)"],
+  ["America/Mazatlan", "Pacific (Sinaloa, Nayarit, Baja California Sur)"], ["America/Hermosillo", "Sonora (Hermosillo)"],
+  ["America/Tijuana", "Baja California (Tijuana, Mexicali)"], ["America/Ciudad_Juarez", "Ciudad Juárez"],
+  ["America/Matamoros", "Northeast border (Reynosa, Matamoros, Nuevo Laredo)"],
+];
 const IPHONE = /iPhone|iPad/.test(navigator.userAgent);
 /** The chat with n in WhatsApp Business, the message written: on Android by its package, else wa.me. */
 function waLink(n, text) {
@@ -492,9 +517,11 @@ function short(t, dateOnly) {
   return dm(t);
 }
 const createdT = (d) => (d.creado ? Date.parse(`${d.creado}T12:00:00`) || 0 : 0);
-function callText(c = {}) {
+/** The call booked: name, day and hour (a Mexican demo's is Mexico City's: "(CDMX)"), WhatsApp */
+function callText(c = {}, pais) {
   const day = c.fecha ? new Date(`${c.fecha}T12:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) : "";
-  return [c.nombre, [day, c.hora].filter(Boolean).join(", "), c.whatsapp && pretty(c.whatsapp)].filter(Boolean).join(" · ");
+  const hora = c.hora && pais === "mx" && !/CDMX/.test(c.hora) ? `${c.hora} (CDMX)` : c.hora;
+  return [c.nombre, [day, hora].filter(Boolean).join(", "), c.whatsapp && pretty(c.whatsapp, pais)].filter(Boolean).join(" · ");
 }
 
 /** What was sent and to whom, newest first: [{ t, a }]. Demos sent before envios existed have only enviado. */
@@ -696,7 +723,7 @@ const FILTERS = {
 function renderList() {
   const q = S.q.trim().toLowerCase();
   const qd = q.replace(/\D/g, "");
-  const match = (d) => !q || `${d.nombre} ${d.ciudad} ${d.web}`.toLowerCase().includes(q) || (qd.length > 2 && digits(d.whatsapp).includes(qd));
+  const match = (d) => !q || `${d.nombre} ${d.ciudad} ${d.web}`.toLowerCase().includes(q) || (qd.length > 2 && digits(d.whatsapp, d.pais).includes(qd));
   for (const b of document.querySelectorAll("#chips .chip")) {
     b.setAttribute("aria-pressed", String(b.dataset.f === S.filter));
     b.querySelector("span").textContent = S.demos.filter(FILTERS[b.dataset.f]).length;
@@ -720,6 +747,7 @@ function renderList() {
       el("span", { class: "name", text: d.nombre }),
       el("span", { class: "time", text: l.t ? short(l.t, l.dateOnly) : "" }),
       el("span", { class: "sub" }, el("span", { class: `st ${st.k}`, text: st.text }), st.test ? el("span", { class: "tag", text: "test" }) : null,
+        isMx(d) ? el("span", { class: "tag", title: "Mexico", text: "MX" }) : null,
         d.ciudad ? el("span", { class: "city", text: d.ciudad }) : null));
   });
   const none = !S.demos.length ? "No demos yet." : "No clinics here.";
@@ -799,10 +827,10 @@ function chatView(slug, id) {
   return el("div", { class: "pane__in" }, back,
     el("header", { class: "chathead" },
       el("h1", { text: d.nombre }),
-      el("div", { class: "meta" }, el("span", { text: [plural(said, "message", "messages"), english(c.donde), when(c.inicio)].filter(Boolean).join(" · ") }),
+      el("div", { class: "meta" }, el("span", { text: [plural(said, "message", "messages"), english(c.donde), when(c.inicio), isMx(d) && c.inicio && cdmx(c.inicio)].filter(Boolean).join(" · ") }),
         liveNow(slug).some((x) => x.id === id) ? el("span", { class: "tag live", text: "now" }) : c.fin ? el("span", { class: "tag", text: "ended" }) : null,
         c.prueba ? el("span", { class: "tag", text: "test" }) : null),
-      c.llamada ? el("div", { class: "call", text: `Call booked: ${callText(c.llamada)}` }) : null),
+      c.llamada ? el("div", { class: "call", text: `Call booked: ${callText(c.llamada, d.pais)}` }) : null),
     el("div", { class: "chat full" }, ...bubbles(c)));
 }
 
@@ -832,7 +860,8 @@ function activityView() {
   const list = all.filter((e) => S.tests || !e.prueba).slice(0, 80);
   const rows = list.map((e) => {
     const d = find(e.slug) || { slug: e.slug, nombre: e.nombre };
-    const detail = e.tipo === "sent" ? (e.a ? `to ${pretty(e.a)}` : "") : e.tipo === "llamada" ? callText(e.llamada) : english(e.donde);
+    const said = e.tipo === "sent" ? (e.a ? `to ${pretty(e.a)}` : "") : e.tipo === "llamada" ? callText(e.llamada, e.pais || d.pais) : english(e.donde);
+    const detail = [said, !e.web && e.tipo !== "llamada" && isMx(d) && e.t && cdmx(e.t)].filter(Boolean).join(" · "); // a call has its own hour
     // a call from the site's own demo has no clinic page: it opens their WhatsApp
     const link = e.web ? { href: e.wa ? `https://wa.me/${e.wa}` : null, target: "_blank", rel: "noopener", title: "Open their WhatsApp" }
       : { href: e.id && CHAT_EV.has(e.tipo) ? chatHref(e.slug, e.id) : `#/c/${encodeURIComponent(e.slug)}` };
@@ -853,7 +882,7 @@ function activityView() {
         el("span", { class: "name", text: d.nombre }),
         el("span", { class: "t", text: hm(c.t) }),
         el("span", { class: "line" }, el("span", { class: c.fin ? "what ended" : "what live", text: c.fin ? "Chat ended" : "Chatting now" }),
-          el("span", { class: "where", text: [plural(c.n, "message", "messages"), english(c.donde)].filter(Boolean).join(" · ") }),
+          el("span", { class: "where", text: [plural(c.n, "message", "messages"), english(c.donde), isMx(d) && cdmx(c.t)].filter(Boolean).join(" · ") }),
           c.prueba ? el("span", { class: "tag", text: "test" }) : null)));
   });
   return el("div", { class: "pane__in" },
@@ -880,19 +909,21 @@ function clinicPane(slug) {
   const head = el("header", { class: "head" }, avatar(d, "lg"),
     el("div", { class: "head__txt" }, el("h1", { text: d.nombre }),
       el("div", { class: "meta" }, d.ciudad ? el("span", { text: d.ciudad }) : null,
+        isMx(d) ? el("span", { class: "tag", text: "Mexico" }) : null,
         d.web ? el("a", { href: d.web, target: "_blank", rel: "noopener noreferrer", text: shortWeb(d.web) }) : null,
         d.origen === "fichero" ? el("span", { class: "tag", title: "api/_demos.json", text: "file" }) : null)),
     pill);
 
   // the link
-  const link = d.enlace || `${location.origin}/demo?c=${slug}`;
+  const page = isMx(d) ? "/mx/demo" : "/demo"; // a Mexican demo opens on Mexico's demo page
+  const link = d.enlace || `${location.origin}${page}?c=${slug}`;
   const linkRow = el("div", { class: "linkrow" },
     el("input", { class: "input mono", type: "text", value: link, readOnly: true, "aria-label": "Demo link", onfocus: (e) => e.target.select() }),
     el("button", { class: "btn", type: "button", onclick: () => copy(link, "Link copied · tick “Mark as sent” once you've sent it", 4000) }, icon("copy"), "Copy"),
-    el("a", { class: "btn", href: `/demo?c=${encodeURIComponent(slug)}`, target: "_blank", rel: "noopener" }, icon("open"), "Open"));
+    el("a", { class: "btn", href: `${page}?c=${encodeURIComponent(slug)}`, target: "_blank", rel: "noopener" }, icon("open"), "Open"));
 
   // WhatsApp: the number, the message, what was sent
-  const wa = el("input", { class: "input", type: "tel", value: pretty(d.whatsapp), placeholder: "612 345 678", "aria-label": "WhatsApp number", autocomplete: "off" });
+  const wa = el("input", { class: "input", type: "tel", value: pretty(d.whatsapp, d.pais), placeholder: PHONE_HINT[isMx(d) ? "mx" : "es"], "aria-label": "WhatsApp number", autocomplete: "off" });
   const src = el("span", { class: "src" });
   const msg = el("textarea", { class: "msg", value: d.mensaje || "", "aria-label": "Message", spellcheck: false });
   const msgFrom = el("p", { class: "hint" }); // the short message made from the clinic's data, or your own text
@@ -906,12 +937,12 @@ function clinicPane(slug) {
   const record = el("div", { class: "record", "aria-live": "polite" });
 
   const showSrc = () => {
-    const has = digits(wa.value);
+    const has = digits(wa.value, cur().pais);
     src.className = has ? "src" : "src none";
-    src.textContent = !has ? "Not on site: add it" : has === digits(cur().whatsapp) ? english(cur().whatsapp_fuente) : "";
+    src.textContent = !has ? "Not on site: add it" : has === digits(cur().whatsapp, cur().pais) ? english(cur().whatsapp_fuente) : "";
   };
   const updateSend = () => {
-    const n = digits(wa.value);
+    const n = digits(wa.value, cur().pais);
     if (n) sendBtn.href = waLink(n, msg.value); else sendBtn.removeAttribute("href");
     sendBtn.setAttribute("aria-disabled", String(!n));
   };
@@ -943,11 +974,11 @@ function clinicPane(slug) {
   }
   async function markSent(done = "Marked as sent") {
     clearTimeout(msgTimer);
-    const c = { enviado: true, enviado_a: digits(wa.value), mensaje: msg.value };
-    if (digits(wa.value) !== digits(cur().whatsapp)) c.whatsapp = wa.value;
+    const c = { enviado: true, enviado_a: digits(wa.value, cur().pais), mensaje: msg.value };
+    if (digits(wa.value, cur().pais) !== digits(cur().whatsapp, cur().pais)) c.whatsapp = wa.value;
     try { await guardar(slug, c, { keepalive: true }); update(); toast(done); } catch (e) { toast(e.message); }
   }
-  sendBtn.addEventListener("click", (e) => { if (digits(wa.value)) toast("Sent it? Tick “Mark as sent”", 4000); else e.preventDefault(); }); // the link opens WhatsApp itself
+  sendBtn.addEventListener("click", (e) => { if (digits(wa.value, cur().pais)) toast("Sent it? Tick “Mark as sent”", 4000); else e.preventDefault(); }); // the link opens WhatsApp itself
   markBtn.addEventListener("click", () => markSent());
   async function undo() {
     try { await guardar(slug, { enviado: false }); update(); toast("Undone"); } catch (e) { toast(e.message); }
@@ -1008,7 +1039,7 @@ function clinicPane(slug) {
         el("span", { class: "t", text: when(c.actualizada || c.inicio) }),
         el("span", { class: "line" }, el("span", { class: "what conversacion", text: plural(said.length, "message", "messages") }),
           c.llamada ? el("span", { class: "what llamada", text: "call booked" }) : null,
-          c.donde ? el("span", { class: "where", text: english(c.donde) }) : null,
+          c.donde || isMx(cur()) ? el("span", { class: "where", text: [english(c.donde), isMx(cur()) && cdmx(c.actualizada || c.inicio)].filter(Boolean).join(" · ") }) : null,
           now.some((x) => x.id === c.id) ? el("span", { class: "tag live", text: "now" }) : c.fin ? el("span", { class: "tag", text: "ended" }) : null,
           c.prueba ? el("span", { class: "tag", text: "test" }) : null)));
     }));
@@ -1028,7 +1059,7 @@ function clinicPane(slug) {
       const what = CHAT_EV.has(e.tipo) && e.id
         ? el("a", { href: chatHref(slug, e.id) }, e.tipo === "conversacion" && said ? `${label} · ${plural(said, "message", "messages")}` : label, icon("next"))
         : el("span", { text: label });
-      const sub = e.tipo === "llamada" ? callText(e.llamada) : e.tipo === "sent" ? "" : english(e.donde);
+      const sub = [e.tipo === "llamada" ? callText(e.llamada, x.pais) : e.tipo === "sent" ? "" : english(e.donde), e.tipo !== "llamada" && isMx(x) && e.t && cdmx(e.t)].filter(Boolean).join(" · ");
       const ic = { sent: "send", abierta: "eye", conversacion: "chat", llamada: "phone", fin: "check" }[e.tipo] || "pulse";
       return el("li", { class: `${e.tipo}${e.prueba ? " test" : ""}${S.fresh.has(keyOf(e, slug)) ? " new" : ""}` },
         el("span", { class: "ic" }, icon(ic)),
@@ -1060,7 +1091,15 @@ function clinicPane(slug) {
     ciudad: el("input", { class: "input", type: "text", value: d.ciudad || "" }),
     avatar: el("input", { class: "input", type: "url", value: d.avatar || "", placeholder: "https://…/logo.png" }),
     info: el("textarea", { class: "info mono", value: d.info || "", spellcheck: false }),
+    pais: el("select", { class: "input", value: isMx(d) ? "mx" : "es" }, el("option", { value: "es", text: "Spain" }), el("option", { value: "mx", text: "Mexico" })),
+    zona: el("select", { class: "input" }, ...ZONES_MX.map(([z, label]) => el("option", { value: z, text: label }))),
   };
+  f.pais.value = isMx(d) ? "mx" : "es";
+  f.zona.value = d.zona || ZONES_MX[0][0];
+  const zonaRow = el("label", { class: "f", hidden: !isMx(d) }, el("span", { text: "Time zone (the demo's diary)" }), f.zona);
+  f.pais.addEventListener("change", () => { zonaRow.hidden = f.pais.value !== "mx"; });
+  const paisHint = el("p", { class: "hint", text: d.pais_por?.length ? `Found as Mexico: ${d.pais_por.join(", ")}.` : "" });
+  const USUAL_TEXT = isMx(d) ? "Mon–Fri 09:00-19:00, Sat 09:00-14:00" : "Mon–Fri 09:00-14:00, 16:00-20:00";
   const hours = Object.fromEntries(DAYS.map((day) => [day, el("input", { class: "input", type: "text", value: (d.horario?.[day] || []).map((r) => r.join("-")).join(", "), placeholder: "Closed", "aria-label": DAY_EN[day] })]));
   const dataSaved = el("span", { class: "saved", "aria-live": "polite" });
   const saveBtn = el("button", { class: "btn primary", type: "button", disabled: true, text: "Save" });
@@ -1068,18 +1107,23 @@ function clinicPane(slug) {
     d.poco_texto ? el("p", { class: "warn", text: "The site has little text: check this data." }) : null,
     d.faltan?.length ? el("p", { class: "warn", text: `Not on site: ${d.faltan.join(", ")}` }) : null,
     el("div", { class: "two" }, el("label", { class: "f" }, el("span", { text: "Name" }), f.nombre), el("label", { class: "f" }, el("span", { text: "City" }), f.ciudad)),
+    el("div", { class: "two" }, el("label", { class: "f" }, el("span", { text: "Country" }), f.pais), zonaRow),
+    paisHint,
     el("label", { class: "f" }, el("span", { text: "Logo URL" }), f.avatar),
     el("div", { class: "f", style: "display:grid;gap:8px" }, el("span", { class: "lbl", text: "Hours" }),
       el("div", { class: "hours" }, ...DAYS.map((day) => el("label", {}, DAY_EN[day], hours[day]))),
-      el("p", { class: "hint", text: d.horario ? "e.g. 09:00-14:00, 16:00-20:00. Keep the Horario line in Info the same." : "Not on site: the demo's diary uses Mon–Fri 09:00-14:00, 16:00-20:00." })),
+      el("p", { class: "hint", text: d.horario ? "e.g. 09:00-14:00, 16:00-20:00. Keep the Horario line in Info the same." : `Not on site: the demo's diary uses ${USUAL_TEXT}.` })),
     el("label", { class: "f" }, el("span", { text: "Info" }), f.info),
     el("div", { class: "row" }, saveBtn, dataSaved));
   form.addEventListener("input", () => { saveBtn.disabled = false; });
   saveBtn.addEventListener("click", async () => {
     saveBtn.disabled = true;
     try {
-      await guardar(slug, { nombre: f.nombre.value, ciudad: f.ciudad.value, avatar: f.avatar.value, info: f.info.value, horario: Object.fromEntries(DAYS.map((day) => [day, hours[day].value])) });
+      const moved = f.pais.value !== (isMx(cur()) ? "mx" : "es");
+      await guardar(slug, { nombre: f.nombre.value, ciudad: f.ciudad.value, avatar: f.avatar.value, info: f.info.value, horario: Object.fromEntries(DAYS.map((day) => [day, hours[day].value])),
+        pais: f.pais.value, ...(f.pais.value === "mx" && !moved ? { zona: f.zona.value } : {}) });
       rebuild("Saved");
+      if (moved) toast("Country changed: new link and message. Remake from site so Sofía's data is in its words.", 6000);
     } catch (e) { saveBtn.disabled = false; toast(e.message); }
   });
   const data = el("details", { class: "data", open: S.dataOpen, ontoggle: (e) => { S.dataOpen = e.target.open; } },
@@ -1096,7 +1140,7 @@ function clinicPane(slug) {
     tick();
     const iv = setInterval(tick, 1000);
     try {
-      const j = await api("crear", { url: x.web, rehacer: true });
+      const j = await api("crear", { url: x.web, rehacer: true, pais: isMx(x) ? "mx" : "es" });
       replaceDemo({ ...j.demo, eventos: cur()?.eventos || [] });
       renderList();
       rebuild();
@@ -1153,7 +1197,21 @@ function clinicPane(slug) {
 
 const NEW = (() => {
   const url = el("input", { class: "input", type: "text", inputMode: "url", placeholder: "clinica-ejemplo.es", autocomplete: "off", required: true, spellcheck: false });
-  const wa = el("input", { class: "input", type: "tel", placeholder: "612 345 678", autocomplete: "off" });
+  const wa = el("input", { class: "input", type: "tel", placeholder: PHONE_HINT.es, autocomplete: "off" });
+  // Auto: the site and the number say (a .mx domain, +52 or 10 digits, a colonia, pesos…); or Spain or Mexico by hand
+  const auto = el("option", { value: "", text: "Auto" });
+  const country = el("select", { class: "input", "aria-label": "Country" }, auto, el("option", { value: "es", text: "Spain" }), el("option", { value: "mx", text: "Mexico" }));
+  let sitePais = ""; // what the check found
+  /** the country the demo will be for: yours, else the number's (as countryOf in api/_create-demo.js), else the site's */
+  function showCountry() {
+    const d = String(wa.value).replace(/\D/g, "").replace(/^00/, "");
+    const byNumber = /^52\d{10}$|^521\d{10}$|^\d{10}$/.test(d) ? "mx" : /^34\d{9}$|^[6789]\d{8}$/.test(d) ? "es" : "";
+    const guess = byNumber || sitePais;
+    auto.textContent = guess ? `Auto (${guess === "mx" ? "Mexico" : "Spain"})` : "Auto";
+    wa.placeholder = PHONE_HINT[(country.value || guess) === "mx" ? "mx" : "es"];
+  }
+  wa.addEventListener("input", showCountry);
+  country.addEventListener("change", showCountry);
   const btn = el("button", { class: "btn primary", type: "submit", text: "Create demo" });
   const msg = el("span");
   const bar = el("i");
@@ -1162,7 +1220,9 @@ const NEW = (() => {
   const form = el("form", { class: "card" },
     el("label", { class: "f" }, el("span", { text: "Website" }), url),
     check,
-    el("label", { class: "f" }, el("span", { text: "WhatsApp (if not on the site)" }), wa),
+    el("div", { class: "two" },
+      el("label", { class: "f" }, el("span", { text: "WhatsApp (if not on the site)" }), wa),
+      el("label", { class: "f" }, el("span", { text: "Country" }), country)),
     el("div", { class: "row" }, btn),
     progress);
   const root = el("div", { class: "pane__in new" }, el("header", { class: "head" }, el("div", { class: "head__txt" }, el("h1", { text: "New demo" }))), form);
@@ -1180,9 +1240,9 @@ const NEW = (() => {
     tick();
     const iv = setInterval(tick, 1000);
     try {
-      const j = await api("crear", { url: url.value.trim(), whatsapp: wa.value.trim(), rehacer });
+      const j = await api("crear", { url: url.value.trim(), whatsapp: wa.value.trim(), rehacer, pais: country.value });
       replaceDemo({ ...j.demo, eventos: find(j.demo.slug)?.eventos || [] });
-      url.value = ""; wa.value = "";
+      url.value = ""; wa.value = ""; country.value = ""; sitePais = ""; showCountry();
       progress.hidden = true;
       check.hidden = true; checkKey = ""; checkSeq++;
       renderList();
@@ -1208,18 +1268,21 @@ const NEW = (() => {
   let checkTimer = null, checkSeq = 0, checkKey = "";
   const keyOf = (v) => v.toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/+$/, "");
   function showCheck(r) {
+    sitePais = r.pais || "";
+    showCountry();
     const ic = { si: "check", poco: "alert", no: "x" }[r.nivel] || "alert";
     check.hidden = false;
     check.className = `check ${r.nivel}`;
     check.replaceChildren(...[el("div", { class: "check__t" }, icon(ic), el("span", { text: r.texto })),
       r.notas?.length ? el("div", { class: "check__n", text: r.notas.join(" · ").replace(/\+\d+(?: \d+)+/g, (m) => m.replace(/ /g, "\u00a0")) }) : null, // a number on one line
+      r.pais === "mx" ? el("div", { class: "check__n", text: `Looks Mexican (${(r.pais_por || []).join(", ")}): the demo will be Mexico's, on /mx/demo.` }) : null,
       r.existe ? el("div", { class: "check__n" }, `${r.existe.nombre} already has a demo. `,
         el("a", { class: "linkbtn", href: `#/c/${encodeURIComponent(r.existe.slug)}`, text: "Open it" })) : null].filter(Boolean));
   }
   async function runCheck() {
     const v = url.value.trim();
     const key = keyOf(v);
-    if (!/^[^\s/]+\.[a-z]{2,}(\/\S*)?$/i.test(key)) { check.hidden = true; checkKey = ""; checkSeq++; return; }
+    if (!/^[^\s/]+\.[a-z]{2,}(\/\S*)?$/i.test(key)) { check.hidden = true; checkKey = ""; checkSeq++; sitePais = ""; showCountry(); return; }
     if (key === checkKey) return;
     checkKey = key;
     const n = ++checkSeq;

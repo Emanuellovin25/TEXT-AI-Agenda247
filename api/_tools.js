@@ -174,9 +174,10 @@ const COUNTRIES = {
 };
 const countryOf = (pais) => COUNTRIES[pais] || COUNTRIES.es;
 
-/** The system message sent with every request: the clinic's city's date and time and the dates of the next days. */
-function contextFor(pais, now = new Date()) {
-  const C = countryOf(pais);
+/** The system message sent with every request: the clinic's city's date and time and the dates of the next days.
+ *  place { tz, city }: a personalised Mexican demo whose clinic is not on Mexico City's clock (api/_demos.js, tz). */
+function contextFor(pais, now = new Date(), place = null) {
+  const C = place?.tz ? { ...countryOf(pais), tz: place.tz, city: place.city || countryOf(pais).city } : countryOf(pais);
   const w = wall(now, C.tz);
   const today = { y: w.y, m: w.m, d: w.d };
   const next = [];
@@ -717,15 +718,18 @@ const TOOLS_MX = [
 /** The tools for a country: "mx" or the site's. */
 const toolsFor = (pais) => (pais === "mx" ? TOOLS_MX : TOOLS);
 
-/** Runs one tool. Returns { result, isError }; never throws. ctx.country is "mx" or the site's. */
+/** Runs one tool. Returns { result, isError }; never throws. ctx.country is "mx" or the site's. ctx.tz: the clock of
+ *  a personalised demo's clinic, for its diary (a Mexican clinic in Cancún or Tijuana); the call with the creator
+ *  keeps the country's rules and clock. */
 async function runTool(name, input, ctx, now = new Date()) {
   try {
     const args = input && typeof input === "object" ? input : {};
     const C = countryOf(ctx?.country);
+    const clinic = ctx?.tz ? { ...C, tz: ctx.tz } : C;
     const hours = ctx?.hours || C.hours;
     let result;
-    if (name === "consultar_agenda") result = consultarAgenda(args, now, hours, C);
-    else if (name === "reservar_cita") result = reservarCita(args, now, hours, C);
+    if (name === "consultar_agenda") result = consultarAgenda(args, now, hours, clinic);
+    else if (name === "reservar_cita") result = reservarCita(args, now, hours, clinic);
     else if (name === "calcular_perdidas") result = calcularPerdidas(args, C);
     else if (name === "horarios_llamada_creador") result = await horariosLlamada(now, C);
     else if (name === "reservar_llamada") result = await reservarLlamada(args, now, ctx);

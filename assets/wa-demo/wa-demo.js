@@ -16,6 +16,7 @@
   A personalised demo (/demo?c=<slug>, see api/_demos.js): the chat is a real clinic's, its name (and its picture)
   in the header, and Sofía answers with that clinic's data. The page asks /api/chat for the name before it shows the
   phone; without it (an unknown slug, no key) it is the usual "Dental Sonrisa". Elements with data-wa-clinic get the name.
+  A Mexican clinic's demo is /mx/demo?c=<slug>: opened on the other country's page, the page goes to its own.
 
   The conversation lives only in the open page: a reload, opening the page again or coming back to it starts
   a new chat. "Empezar de nuevo" (under the phone, and ↻ in the chat's header) starts one at any time.
@@ -1037,8 +1038,13 @@
     const slug = new URLSearchParams(location.search).get("c");
     if (slug && /^[a-z0-9-]{1,60}$/i.test(slug)) {
       try {
-        const r = await fetch(`${API}?c=${encodeURIComponent(slug.toLowerCase())}`, { signal: AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined });
+        const r = await fetch(`${API}?c=${encodeURIComponent(slug.toLowerCase())}&pais=${MX ? "mx" : "es"}`, { signal: AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined });
         const j = await r.json();
+        // a Mexican clinic's demo on Spain's page (or the other way round): its own page, with its own Sofía
+        if (r.ok && j.otra && (j.pais === "mx" || j.pais === "es")) {
+          location.replace(`${j.pais === "mx" ? "/mx/demo" : "/demo"}?c=${encodeURIComponent(slug.toLowerCase())}`);
+          return;
+        }
         if (r.ok && j.ok && j.nombre) {
           DEMO = slug.toLowerCase();
           CLINIC = String(j.nombre);

@@ -24,6 +24,9 @@
 // and its opening hours. Each opening and each conversation is in the function's log with the clinic ("[demo]"),
 // and in /admin (api/_activity.js): when it was opened, the conversation, the call booked. Opened by the admin
 // (logged in to /admin), it is marked as a test.
+// A Mexican clinic's demo (pais "mx" in the demo) opens on /mx/demo?c=<slug>: GET /api/chat?c=<slug>&pais=<the page's>
+// answers { pais, otra: true } when the page is the other country's, and the page goes to its own. Sofía is then
+// Mexico's, with the clinic's data, its diary on its own clock (demo.tz) and the calls on Mexico's calendar.
 
 const crypto = require("node:crypto");
 const { Anthropic } = require("@anthropic-ai/sdk");
@@ -32,7 +35,7 @@ const { demoFor } = require("./_demos");
 const activity = require("./_activity");
 const { isAdmin } = require("./_session");
 const limits = require("./_limits");
-const { toolsFor, runTool, contextFor } = require("./_tools");
+const { toolsFor, runTool, contextFor, COUNTRIES } = require("./_tools");
 
 const MODEL = "claude-haiku-5-5";
 // a chat that has to answer fast; the flow is in the prompt and the tools (CHAT_EFFORT=medium to compare)
@@ -51,6 +54,7 @@ const PROMISE = /\bcreador\b[^.?!|\n]{0,40}\bescrib/i;
 const SAVE_NUDGE = "Le dijiste que el creador le va a escribir, pero no usaste reservar_llamada y no quedó guardado. Usa reservar_llamada ahora con los datos que ya tienes (sin fecha ni hora si no eligió una) y contéstale solo con lo que diga la herramienta.";
 const FALLBACK = { es: "Perdone, no le he entendido bien, ¿me lo explica de otra forma?", mx: "Disculpe, no le entendí bien, ¿me lo puede explicar de otra forma?" };
 const paisOf = (p) => (p === "mx" ? "mx" : "es");
+const countryOf = (p) => COUNTRIES[paisOf(p)];
 
 let client = null;
 const anthropic = () => (client ??= new Anthropic({ timeout: 30_000, maxRetries: 1 }));
@@ -206,10 +210,13 @@ module.exports = async function handler(req, res) {
     const slug = new URL(req.url || "", "http://x").searchParams.get("c");
     const demo = await demoFor(slug);
     if (!demo) return send(res, 404, { error: "demo" });
+    // a Mexican demo opened on Spain's page (or the other way round): the page goes to its own, not counted as opened
+    const asked = new URL(req.url || "", "http://x").searchParams.get("pais");
+    if (asked && paisOf(asked) !== demo.pais) return send(res, 200, { ok: true, pais: demo.pais, otra: true });
     const prueba = isAdmin(req);
     console.log("[demo] abierta", JSON.stringify({ demo: demo.slug, clinica: demo.nombre, ...(prueba ? { prueba } : {}) }));
     await activity.opened(req, demo.slug, prueba);
-    return send(res, 200, { ok: true, nombre: demo.nombre, avatar: demo.avatar });
+    return send(res, 200, { ok: true, nombre: demo.nombre, avatar: demo.avatar, pais: demo.pais });
   }
   if (req.method !== "POST") return send(res, 405, { error: "POST" });
 
@@ -238,6 +245,8 @@ module.exports = async function handler(req, res) {
   const msgs = asSeen(c.msgs);
   const opened = opensWithIntro(msgs, pais);
   const demo = body.c ? await demoFor(body.c) : null; // a personalised demo: Sofía is that clinic's receptionist
+  // a Mexican clinic's own clock (Cancún, Tijuana…), for its diary and "now"; Mexico City's needs nothing
+  const tz = demo && demo.pais === pais && demo.tz && demo.tz !== countryOf(pais).tz ? demo.tz : null;
 
   const started = Date.now();
   // the conversation so far is cached too, up to the visitor's new message: the next reply reads it instead of
@@ -251,7 +260,7 @@ module.exports = async function handler(req, res) {
       ...(m.text ? [{ role: m.role, content: m === msgs[lastUser] ? [{ type: "text", text: m.text, cache_control: { type: "ephemeral" } }] : m.text }] : []),
     ]),
     // what changes per request goes after the conversation, so the prompt and tools stay cached
-    { role: "system", content: `Contexto de este momento (no lo escribió el visitante; no lo comentes): ${contextFor(pais)}${patientLine(msgs)}` },
+    { role: "system", content: `Contexto de este momento (no lo escribió el visitante; no lo comentes): ${contextFor(pais, undefined, tz ? { tz, city: demo.ciudad || "el consultorio" } : null)}${patientLine(msgs)}` },
   ];
   const texts = [];
   const notes = [];
@@ -305,7 +314,7 @@ module.exports = async function handler(req, res) {
       const calls = response.content.filter((b) => b.type === "tool_use");
       const results = await Promise.all(
         calls.map(async (call) => {
-          const { result, isError } = await runTool(call.name, call.input, { id, history: msgs, hours: demo?.hours, demo, prueba: admin, country: pais });
+          const { result, isError } = await runTool(call.name, call.input, { id, history: msgs, hours: demo?.hours, demo, prueba: admin, country: pais, tz });
           if (call.name === "reservar_llamada" && result.ok) cta = true;
           const input = call.name === "reservar_cita" ? { paciente: call.input.paciente, telefono: call.input.telefono, ...call.input } : call.input;
           notes.push(`${call.name}(${JSON.stringify(input)}) → ${JSON.stringify(result)}`.slice(0, 400));
