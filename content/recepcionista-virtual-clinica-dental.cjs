@@ -2,7 +2,7 @@
 // Only what Sofía does today (index.html, api/_prompt.js). Build: node scripts/build-pages.cjs
 module.exports = {
   order: 1,
-  updated: "2026-12-10",
+  updated: "2026-12-14",
   title: "Recepcionista virtual para clínicas dentales · AgendaDental24/7",
   description: "Qué hace una recepcionista virtual con IA en una clínica dental, sus ventajas y límites frente a la recepción, y cómo contesta y da la cita en menos de un minuto.",
   nav: "Recepcionista virtual para clínicas dentales",
@@ -111,7 +111,7 @@ module.exports = {
 </ol>
 
 <h2 id="precio">Cuánto cuesta</h2>
-<p>AgendaDental24/7 cuesta 750 € al mes por clínica, con inversión del sujeto pasivo, el alta incluida y sin permanencia. Incluye todo lo que hace Sofía, con una garantía de 30 citas nuevas en 90 días. <a href="/#precios">Ver lo que incluye</a>.</p>
+<p>AgendaDental24/7 cuesta desde 350 € al mes por clínica, con inversión del sujeto pasivo y el alta incluida. El plan Coordinación, 750 € al mes, incluye todo lo que hace Sofía, con una garantía de 30 citas nuevas en 90 días. <a href="/#precios">Ver los tres planes</a>.</p>
 <p>Para saber si te compensa, la cuenta es sencilla: cuántos pacientes te escriben fuera de horario o mientras estás en consulta y no reciben respuesta a tiempo, y cuánto te deja de media un paciente. Sofía hace esa misma cuenta contigo, con tus números, al final de la demo.</p>
 
 <div class="g-inline-cta">

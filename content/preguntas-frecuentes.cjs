@@ -50,7 +50,7 @@ const groups = [
   {
     id: "precio", title: "Precio y puesta en marcha",
     items: [
-      { q: "¿Cuánto cuesta AgendaDental24/7?", a: "750 € al mes por clínica, con inversión del sujeto pasivo, el alta incluida y sin permanencia. Incluye todo lo que hace Sofía y los mensajes de WhatsApp, con una garantía: 30 citas nuevas en 90 días, o seguimos gratis hasta que lleguen. Lo que incluye está en <a href=\"/#precios\">Precios</a>." },
+      { q: "¿Cuánto cuesta AgendaDental24/7?", a: "Desde 350 € al mes por clínica, con inversión del sujeto pasivo y el alta incluida. Hay tres planes: Recepción, 350 € al mes, contesta y da citas las 24 horas; Coordinación, 750 € al mes, además vuelve a escribir a quien no reservó y recupera a los pacientes que dejaron de venir, con una garantía: 30 citas nuevas en 90 días, o seguimos gratis hasta que lleguen; y Captación, 2.050 € al mes, además te hacemos una web que trae pacientes y te ayudamos a salir en Google Maps, en Google y en ChatGPT. Sin permanencia, salvo Captación: mínimo 6 meses. Lo que incluye cada uno está en <a href=\"/#precios\">Precios</a>." },
       { q: "¿Cómo se pone en marcha?", a: "En tres pasos: nos pasas tu información (tratamientos, precios, financiación, horarios y dirección), conectamos tus canales, reservas en tu programa las horas de Sofía, y Sofía empieza a contestar y a dar citas." },
       { q: "¿Puedo probarla antes?", a: "Sí: en la <a href=\"/demo\">demo</a> le escribes a Sofía como si fueras un paciente. Al final, si te interesa, te propone una llamada de 15 minutos con el creador del sistema." },
     ],
@@ -64,7 +64,7 @@ const item = (it) => `  <details class="g-qa__item" name="faq">
 module.exports = {
   listed: false,
   order: 91,
-  updated: "2026-12-10",
+  updated: "2026-12-14",
   faqBand: false,
   related: ["recepcionista-virtual-clinica-dental", "whatsapp-clinica-dental", "chatbot-clinica-dental"],
   title: "Preguntas frecuentes sobre Sofía · AgendaDental24/7",
