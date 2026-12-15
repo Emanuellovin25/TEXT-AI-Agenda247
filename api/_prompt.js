@@ -196,8 +196,8 @@ const cache = new Map();
 /** Sofía's prompt for a personalised demo ({ slug, nombre, ciudad, info }, api/_demos.js), or for Dental Sonrisa.
  *  Cached by its data too: a demo changed in /admin gets its new prompt at once. pais "mx": the Mexican script
  *  (_prompt-mx.js), for agendadental247.com/mx. */
-function promptFor(demo, pais) {
-  if (pais === "mx") return MX.promptFor(demo);
+function promptFor(demo, pais, oferta = false) {
+  if (pais === "mx") return MX.promptFor(demo, oferta);
   if (!demo) return PROMPT;
   const key = JSON.stringify([demo.slug, demo.nombre, demo.ciudad, demo.info]);
   if (!cache.has(key)) {

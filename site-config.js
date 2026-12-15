@@ -29,6 +29,10 @@
             Sofía), cada uno con la página. Con localStorage.vaDebug = "1" en
             otra dirección, los eventos salen en la consola en vez de enviarse.
 
+  stripeMx  Enlace de pago de Stripe (Payment Link) del paquete de México, $2,490 MXN al mes.
+            Vacío = "Contratar ahora" (al final de la demo de /mx/prueba) abre WhatsApp y el botón de
+            pago de la página no sale. Antes de ponerlo: README, "Pago con Stripe (México)".
+
   price     Precio que verá el dentista en la pregunta "¿Cuánto cuesta?".
             Ej.: "149 € al mes por clínica, IVA incluido."
             Vacío = se muestra "Una cuota mensual fija por clínica. Escríbenos
@@ -43,6 +47,7 @@ window.AGENDA_CONFIG = {
   whatsappText: "Hola, quiero información de AgendaDental24/7 para mi clínica.",
   email: "hola@agendadental247.com",
   analyticsHost: "agendadental247.com",
+  stripeMx: "https://buy.stripe.com/7sY6oJciecfddp08j4fIs00?locale=es-419",
   price: ""
 };
 
@@ -58,6 +63,8 @@ window.AGENDA_CONFIG = {
         a.href = 'https://wa.me/' + num + (text ? '?text=' + text : '');
       });
     }
+    // the buy buttons are in the page but hidden until there is a payment link
+    if (/^https:\/\//.test(c.stripeMx || '')) document.querySelectorAll('[data-link="contratar"]').forEach(function (a) { a.href = c.stripeMx; a.hidden = false; });
     if (c.email) document.querySelectorAll('[data-link="email"]').forEach(function (a) { a.href = 'mailto:' + c.email; });
     if (c.price) {
       document.querySelectorAll('[data-fill="price"]').forEach(function (el) { el.textContent = c.price; });
@@ -103,7 +110,9 @@ window.AGENDA_CONFIG = {
     var a = e.target.closest && e.target.closest('a[href]');
     if (!a) return;
     var h = a.getAttribute('href') || '';
-    if (/^https:\/\/(wa\.me|api\.whatsapp\.com)\//.test(h) || a.getAttribute('data-link') === 'whatsapp') track('WhatsApp');
+    var stripe = (window.AGENDA_CONFIG || {}).stripeMx;
+    if (stripe && h === stripe) track('Contratar');
+    else if (/^https:\/\/(wa\.me|api\.whatsapp\.com)\//.test(h) || a.getAttribute('data-link') === 'whatsapp') track('WhatsApp');
     else if (h === '#demo' || /^(\/mx)?\/demo(\?|#|$)/.test(h) || a.getAttribute('data-link') === 'demo') track('Demo');
   }, true);
   var wrote = false;

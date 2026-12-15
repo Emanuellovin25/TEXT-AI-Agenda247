@@ -91,6 +91,9 @@
 .wa-msg--typing i:nth-child(2) { animation-delay: .15s; } .wa-msg--typing i:nth-child(3) { animation-delay: .3s; }
 .wa-msg--err { align-self: center; background: #3a1d1f; color: #ffb4ab; font-size: calc(11 * var(--u)); text-align: center; }
 .wa-cta { display: flex; align-items: center; justify-content: center; gap: calc(6 * var(--u)); margin-top: calc(7 * var(--u)); padding: calc(8 * var(--u)); border-top: 1px solid rgb(255 255 255 / .08); color: #53bdeb; font-weight: 600; text-decoration: none; }
+button.wa-cta { width: 100%; border-width: 1px 0 0; background: none; font: inherit; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button.wa-cta:disabled { opacity: .55; cursor: default; }
+.wa-cta + .wa-cta { margin-top: 0; }
 .wa-cta svg { width: calc(15 * var(--u)); height: calc(15 * var(--u)); }
 @keyframes wa-in { from { opacity: 0; transform: translateY(calc(6 * var(--u))) scale(.98); } }
 @keyframes wa-dot { 0%, 60%, 100% { opacity: .35; transform: none; } 30% { opacity: 1; transform: translateY(calc(-2 * var(--u))); } }

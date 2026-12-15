@@ -16,3 +16,5 @@ mockup-*.html
 .github/
 # /admin on this Mac: its store (api/_store.js)
 .data/
+# Images for the Stripe account (name, logo), not for the site
+stripe/

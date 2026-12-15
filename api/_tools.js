@@ -503,12 +503,15 @@ async function reservarLlamada(input, now, ctx) {
     `Clínica: ${clinica || "No se le preguntó"}`,
     `WhatsApp: ${whatsapp} · https://wa.me/${waDigits.length === C.phoneDigits ? `${C.waPrefix}${waDigits}` : waDigits}`,
     `Horario: ${horario}`,
+    // /mx/prueba shows the package and its price, and asks none of this
+    ...(ctx?.oferta ? ["Ya vio el paquete de $2,490 MXN al mes"] : [
     `Mensajes de WhatsApp al día: ${perDay ?? "No lo mencionó"}`,
     `Valor medio de un paciente: ${value ? C.money(value) : "No lo mencionó"}`,
     `¿No llegan a contestar a todos a tiempo?: ${said(input.no_contestan_a_todos)}`,
     `Pérdida estimada (1 de cada ${UNANSWERED} sin respuesta a tiempo): ${loss ? [`${loss.pacientes_por_mes} pacientes/mes`, loss[C.moneyKey] ? `${loss[C.moneyKey]}/mes` : null].filter(Boolean).join(" · ") : "No se calculó"}`,
     `¿Quiere recuperarlos?: ${said(input.quiere_recuperarlos)}`,
-    ctx?.demo ? `Origen: demo personalizada de ${ctx.demo.nombre} (agendadental247.com${C.demoPath}?c=${ctx.demo.slug})` : `Origen: ${C.origin}`,
+    ]),
+    ctx?.demo ? `Origen: demo personalizada de ${ctx.demo.nombre} (agendadental247.com${C.demoPath}?c=${ctx.demo.slug})` : `Origen: ${ctx?.oferta ? "agendadental247.com/mx/prueba" : C.origin}`,
   ].join("\n");
 
   const lead = {
@@ -715,8 +718,11 @@ const TOOLS_MX = [
   },
 ];
 
-/** The tools for a country: "mx" or the site's. */
-const toolsFor = (pais) => (pais === "mx" ? TOOLS_MX : TOOLS);
+/** /mx/prueba, the page with the package: its end of the demo doesn't count lost patients. */
+const TOOLS_OFERTA = TOOLS_MX.filter((t) => t.name !== "calcular_perdidas");
+
+/** The tools for a country: "mx" or the site's. `oferta`: Mexico's page with the package (/mx/prueba). */
+const toolsFor = (pais, oferta = false) => (pais !== "mx" ? TOOLS : oferta ? TOOLS_OFERTA : TOOLS_MX);
 
 /** Runs one tool. Returns { result, isError }; never throws. ctx.country is "mx" or the site's. ctx.tz: the clock of
  *  a personalised demo's clinic, for its diary (a Mexican clinic in Cancún or Tijuana); the call with the creator

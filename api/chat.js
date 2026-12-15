@@ -28,6 +28,11 @@
 // answers { pais, otra: true } when the page is the other country's, and the page goes to its own. Sofía is then
 // Mexico's, with the clinic's data, its diary on its own clock (demo.tz) and the calls on Mexico's calendar.
 
+//
+// Mexico's page with the package (/mx/prueba): it sends `oferta: true`. Sofía then knows the package and its price, and
+// ends the demo asking "una llamada o contratar". The answer's `botones` tells the page which buttons go under her last
+// bubble: "final" (call, buy, the list), "contratar" (buy) or "contacto" (write to the creator).
+
 const crypto = require("node:crypto");
 const { Anthropic } = require("@anthropic-ai/sdk");
 const { promptFor } = require("./_prompt");
@@ -52,6 +57,13 @@ const NUDGE = "No escribas nunca el nombre de una herramienta: si necesitas una,
 // "el creador le escribe por WhatsApp…" is a promise only a saved call keeps (see the loop below)
 const PROMISE = /\bcreador\b[^.?!|\n]{0,40}\bescrib/i;
 const SAVE_NUDGE = "Le dijiste que el creador le va a escribir, pero no usaste reservar_llamada y no quedó guardado. Usa reservar_llamada ahora con los datos que ya tienes (sin fecha ni hora si no eligió una) y contéstale solo con lo que diga la herramienta.";
+// what she offers decides the buttons, read from her own words (api/_prompt-mx.js, FINAL_OFERTA)
+function botonesDe(text) {
+  if (/\bllamada\b[^?\n]*\bcontratar\b[^?\n]*\?/i.test(text)) return "final";
+  if (/\bbot[oó]n\b/i.test(text) && /\bcontrat/i.test(text)) return "contratar";
+  if (/\$\s?2,?490\b|\bal creador\b|\baquí abajo\b/i.test(text) || (/\bcreador\b/i.test(text) && /\bWhatsApp\b/i.test(text))) return "contacto";
+  return null;
+}
 const FALLBACK = { es: "Perdone, no le he entendido bien, ¿me lo explica de otra forma?", mx: "Disculpe, no le entendí bien, ¿me lo puede explicar de otra forma?" };
 const paisOf = (p) => (p === "mx" ? "mx" : "es");
 const countryOf = (p) => COUNTRIES[paisOf(p)];
@@ -142,7 +154,7 @@ const patientLine = (msgs) => {
 
 // Sofía now and then writes what she is doing ("repito la pregunta", "cuando dice que no…") before the reply
 // itself: those sentences never reach the phone.
-const META = /\b(repito|repetir|vuelvo a (hacer|preguntar))\b.{0,25}\bpregunta|\bpregunta (siguiente|que toca)|\bsiguiente pregunta|\b(cuando|si) (dice|contesta|responde) (que|otra)|\bpaso \d|\b(mis|las) instrucciones\b|\bel (usuario|visitante)\b|\bmensajes? (previos?|anteriores?)\b|\bno (veo|puedo ver)\b[^.?!]{0,30}\bmensaje|\bmensaje de sistema\b|\bya (lo )?podemos calcular|\bbuena base para calcular|\bstep \d|\bla siguiente es\b|\b(consultar_agenda|reservar_cita|calcular_perdidas|horarios_llamada_creador|reservar_llamada)\b/i; // "Step 2 of final: …": a note of hers in English, seen once
+const META = /\b(repito|repetir|vuelvo a (hacer|preguntar))\b.{0,25}\bpregunta|\bpregunta (siguiente|que toca)|\bsiguiente pregunta|\b(cuando|si) (dice|contesta|responde) (que|otra)|\bpaso \d|\b(mis|las) instrucciones\b|\bel (usuario|visitante)\b|\bmensajes? (previos?|anteriores?)\b|\bno (veo|puedo ver)\b[^.?!]{0,30}\bmensaje|\bmensaje de sistema\b|\bya (lo )?podemos calcular|\bbuena base para calcular|\bstep \d|\bes (un |una |el |la )?(dueñ[oa]|doctora?|dentista|paciente)\b[^.?!\n]{0,50}\bpregunt|\basí que (le )?contesto\b|\blo canalizo\b|\bla siguiente es\b|\b(consultar_agenda|reservar_cita|calcular_perdidas|horarios_llamada_creador|reservar_llamada)\b/i; // "Step 2 of final: …": a note of hers in English, seen once
 // "Gracias, Dental Smile.", "Perfecto, lo apunto.", "Perfecto, Emanuel." before the next question: the visitor
 // only answered, so the reply goes straight to the question
 const ACK = /^(perfecto|muy bien|vale|genial|estupendo|de acuerdo|entendido|anotado|apuntado)\b/i;
@@ -233,6 +245,7 @@ module.exports = async function handler(req, res) {
   const c = clean(body);
   if (typeof c === "string") return send(res, 400, { error: c });
   const { id, pais } = c;
+  const oferta = pais === "mx" && body.oferta === true;
 
   if (c.msgs.filter((m) => m.role === "user").length > MAX_USER_MESSAGES) {
     return send(res, 429, { error: "Has llegado al límite de mensajes de esta demo." });
@@ -276,8 +289,8 @@ module.exports = async function handler(req, res) {
       const response = await anthropic().messages.create({
         model: MODEL,
         max_tokens: MAX_TOKENS,
-        system: [{ type: "text", text: promptFor(demo, pais), cache_control: { type: "ephemeral" } }],
-        tools: toolsFor(pais),
+        system: [{ type: "text", text: promptFor(demo, pais, oferta), cache_control: { type: "ephemeral" } }],
+        tools: toolsFor(pais, oferta),
         output_config: { effort: EFFORT },
         messages,
       });
@@ -296,7 +309,7 @@ module.exports = async function handler(req, res) {
       // last system message, or after the tools' results)
       const nudge = response.stop_reason === "tool_use" || nudged ? null
         : said.some((t) => TOOL_NAME.test(t)) ? NUDGE
-        : said.some((t) => PROMISE.test(t)) && !callSaved() ? SAVE_NUDGE
+        : said.some((t) => PROMISE.test(t) && !(oferta && botonesDe(t) === "contratar")) && !callSaved() ? SAVE_NUDGE
         : null;
       if (nudge) {
         nudged = true;
@@ -314,7 +327,7 @@ module.exports = async function handler(req, res) {
       const calls = response.content.filter((b) => b.type === "tool_use");
       const results = await Promise.all(
         calls.map(async (call) => {
-          const { result, isError } = await runTool(call.name, call.input, { id, history: msgs, hours: demo?.hours, demo, prueba: admin, country: pais, tz });
+          const { result, isError } = await runTool(call.name, call.input, { id, history: msgs, hours: demo?.hours, demo, prueba: admin, country: pais, tz, oferta });
           if (call.name === "reservar_llamada" && result.ok) cta = true;
           const input = call.name === "reservar_cita" ? { paciente: call.input.paciente, telefono: call.input.telefono, ...call.input } : call.input;
           notes.push(`${call.name}(${JSON.stringify(input)}) → ${JSON.stringify(result)}`.slice(0, 400));
@@ -350,9 +363,10 @@ module.exports = async function handler(req, res) {
 
   const note = notes.join("\n").slice(0, MAX_NOTE_CHARS);
   const history = [...msgs, note ? { role: "assistant", text, note } : { role: "assistant", text }];
-  console.log("[chat]", JSON.stringify({ id: id.slice(0, 8), ...(pais === "es" ? {} : { pais }), ...(demo ? { demo: demo.slug } : {}), turn: history.filter((m) => m.role === "user").length, ms: Date.now() - started, effort: EFFORT, ...usage, tools: notes.map((n) => n.split("(")[0]), refused }));
+  console.log("[chat]", JSON.stringify({ id: id.slice(0, 8), ...(pais === "es" ? {} : { pais }), ...(oferta ? { oferta } : {}), ...(demo ? { demo: demo.slug } : {}), turn: history.filter((m) => m.role === "user").length, ms: Date.now() - started, effort: EFFORT, ...usage, tools: notes.map((n) => n.split("(")[0]), refused }));
   // the demo is over once Sofía says goodbye (with the call booked, the page shows the WhatsApp button)
   const fin = cta || /que tenga (un )?(buen|excelente) d[ií]a/i.test(text);
   if (demo) await activity.saveConversation(req, { id, slug: demo.slug, history, prueba: admin, fin });
-  return send(res, 200, { ok: true, text, ...(note ? { note } : {}), sig: sign(id, history, pais), cta, hist: history });
+  const botones = oferta && !cta ? botonesDe(text) : null;
+  return send(res, 200, { ok: true, text, ...(note ? { note } : {}), sig: sign(id, history, pais), cta, ...(botones ? { botones } : {}), hist: history });
 };

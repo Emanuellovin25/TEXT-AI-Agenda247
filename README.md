@@ -157,9 +157,19 @@ Dacă Google nu răspunde, Sofía oferă orele după reguli, iar o programare pe
 
 Apelurile de 15 minute din Mexic intră în calendarul lor, **AgendaDental247 (MX)** (`GOOGLE_CALENDAR_ID_MX`; fără ea, ID-ul din `api/_tools.js`), cu același cont de serviciu: calendarul trebuie partajat cu adresa contului de serviciu, cu **Make changes to events**, ca la pasul 3 de mai sus. Orele sunt în ora României: duminică–joi de la 6:00 până se termină apelul la 23:00, vineri de la 6:00 cu ultimul apel la 16:00, sâmbăta nu. Sofía le oferă în ora Mexicului și doar între 7:00 am și 10:00 pm acolo. În eveniment apar ambele ore.
 
+`mx/prueba.html` (`agendadental247.com/mx/prueba`) e pagina simplă de demo, de trimis prin link, făcută întâi pentru mobil: același telefon cu Sofía mexicană și același calendar, iar sub el lista „Todo lo que recibes” (câte un `<li>` pentru fiecare lucru), prețul (**$2,490 MXN** pe lună, fără altă mențiune), butonul de WhatsApp și trei întrebări. Aici Sofía știe pachetul și prețul, îi recomandă medicului să scrie pe WhatsApp, iar la final întreabă „¿Prefiere una llamada de 15 minutos o ya quiere contratar?”, cu butoane (`data-wa-oferta`, `PAQUETE` și `FINAL_OFERTA` în `api/_prompt-mx.js`). Aceleași date sunt în trei locuri, de schimbat împreună: pagina, `PAQUETE` și `mx/condiciones.html`. Nu are link spre `/mx`, unde prețul e altul, e `noindex` și nu e în `sitemap.xml`.
+
 Demo-urile personalizate pentru clinici din Mexic se fac tot din `/admin` și se deschid la `/mx/demo?c=<slug>` (vezi „Clinici din Mexic” la „Demo personalizat pentru o clinică”).
 
 Prețul din `/mx` e $3,500 MXN pe lună, „más IVA, si aplica”. Apare în trei locuri, de schimbat împreună: `#precios`, `#faq` și blocul FAQPage din `<head>`.
+
+### Pago con Stripe (México)
+
+„Contratar ahora” deschide WhatsApp cât timp `stripeMx` din `site-config.js` e gol. Când există linkul de plată (Payment Link, abonament lunar de 2,490 MXN):
+
+1. În Stripe: numele public AgendaDental247, imaginile din `stripe/`, linkurile `https://agendadental247.com/mx/condiciones` și `https://agendadental247.com/privacidad`; în Payment Link: telefon obligatoriu, câmp pentru numele cabinetului, acceptarea condițiilor.
+2. Linkul se pune la `stripeMx`. Butonul de plată apare singur în pagină și în chat.
+3. În aceeași publicare: `aviso-legal.html` nu mai poate spune „Esta web no vende nada en línea”, iar `privacidad.html` trebuie să-l numească pe Stripe la „Con quién los compartimos”.
 
 ## Pentru WhatsApp-ul real al clinicilor
 

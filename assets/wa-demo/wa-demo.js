@@ -29,6 +29,10 @@
   Mexico (agendadental247.com/mx): data-wa-demo="mx". The page sends pais "mx" with every message and Sofía answers as
   the Mexico City clinic's receptionist (api/_prompt-mx.js); the opening, the examples in the field and the times are
   Mexico's, and there is no built-in flow (it only knows Spain's prices): without /api/chat it says so.
+
+  Mexico's page with the package (/mx/prueba): data-wa-oferta="#id", the part of the page with the package. The page sends
+  oferta with every message; Sofía knows the price and ends asking "una llamada o contratar", and the server says which
+  buttons go under her last bubble (OFFER_CTA). "Contratar ahora" opens AGENDA_CONFIG.stripeMx, or WhatsApp while it is empty.
 */
 (function () {
   "use strict";
@@ -38,6 +42,7 @@
   let DEMO = null;  // a personalised demo: the clinic's slug, sent with every message
   const mountEl = document.querySelector("[data-wa-demo]");
   const MX = Boolean(mountEl && mountEl.getAttribute("data-wa-demo") === "mx"); // agendadental247.com/mx
+  const OFFER = MX ? mountEl.getAttribute("data-wa-oferta") : null; // /mx/prueba
   // The opening: Sofía writes first, two bubbles, once the phone is in view, so the chat never opens empty and the
   // visitor sees at once that they are to write. The same message, word for word, is INTROS in api/chat.js, which takes
   // it without a signature: change it in both.
@@ -532,7 +537,7 @@
       </div>
       <div class="wa-head">
         <button class="wa-back" type="button" aria-label="Volver a la página" aria-hidden="true" tabindex="-1">${ICON.back}</button>
-        <span class="wa-av">${AVATAR ? `<img src="${esc(AVATAR)}" alt="" width="218" height="192" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/img/logo.webp'">` : `<img src="assets/img/logo.webp" alt="" width="218" height="192" decoding="async">`}</span>
+        <span class="wa-av">${AVATAR ? `<img src="${esc(AVATAR)}" alt="" width="218" height="192" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/assets/img/logo.webp'">` : `<img src="/assets/img/logo.webp" alt="" width="218" height="192" decoding="async">`}</span>
         <span class="wa-who"><span class="wa-name">${esc(CLINIC)}</span><span class="wa-presence">en línea</span></span>
         <span class="wa-icons"><span aria-hidden="true">${ICON.call}</span><button class="wa-reset" type="button" title="Empezar de nuevo" aria-label="Empezar de nuevo" disabled>${ICON.reset}</button></span>
       </div>
@@ -587,7 +592,17 @@
       if (m.who === "out" && m.read) el.classList.add("is-read");
       if (!animate) el.style.animation = "none";
       el.innerHTML = `${rich(m.text)}<span class="wa-meta">${esc(m.at)}${m.who === "out" ? ICON.ticks : ""}</span>`;
-      if (m.cta) el.insertAdjacentHTML("beforeend", `<a class="wa-cta" href="${esc(m.cta.href)}" target="_blank" rel="noopener">${ICON.wa}${esc(m.cta.label)}</a>`);
+      // the buttons under a bubble: a link that opens, words the visitor sends with a tap (say), or a part of the page (to)
+      for (const c of [].concat(m.cta || [])) {
+        el.insertAdjacentHTML("beforeend", c.href
+          ? `<a class="wa-cta" href="${esc(c.href)}" target="_blank" rel="noopener">${c.plain ? "" : ICON.wa}${esc(c.label)}</a>`
+          : `<button class="wa-cta" type="button">${esc(c.label)}</button>`);
+        if (!c.href) el.lastElementChild.addEventListener("click", (e) => {
+          if (c.to) return goTo(c.to);
+          e.currentTarget.disabled = true;
+          send(c.say);
+        });
+      }
       body.insertBefore(el, typingEl);
       body.scrollTop = body.scrollHeight;
       return el;
@@ -737,6 +752,16 @@
       ? { label: "Escribirnos por WhatsApp", href: waLink("Hola, acabo de agendar la llamada de 15 minutos en la demo de WhatsApp de Sofía (México).") }
       : { label: "Escribirnos por WhatsApp", href: waLink("Hola, acabo de reservar la llamada de 15 minutos en la demo de WhatsApp de Sofía.") };
 
+    // /mx/prueba: the buttons the server asks for (api/chat.js, botones)
+    const BUY = CFG.stripeMx
+      ? { label: "Contratar ahora", href: CFG.stripeMx, plain: true }
+      : { label: "Contratar ahora", href: waLink("Hola, quiero contratar AgendaDental24/7 para mi consultorio: $2,490 MXN al mes.") };
+    const OFFER_CTA = {
+      final: [{ label: "Quiero una llamada", say: "Prefiero una llamada" }, BUY, { label: "Ver todo lo que recibo", to: OFFER }],
+      contratar: BUY,
+      contacto: { label: "Escribirle por WhatsApp", href: waLink("Hola, probé la demo de Sofía y tengo una pregunta sobre AgendaDental24/7 para mi consultorio (México).") },
+    };
+
     async function ask() {
       const conv = S.id;
       busy = true;
@@ -748,7 +773,7 @@
         r = await fetch(API, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: S.id, messages: S.hist, sig: S.sig, ...(DEMO ? { c: DEMO } : {}), ...(MX ? { pais: "mx" } : {}) }),
+          body: JSON.stringify({ id: S.id, messages: S.hist, sig: S.sig, ...(DEMO ? { c: DEMO } : {}), ...(MX ? { pais: "mx" } : {}), ...(OFFER ? { oferta: true } : {}) }),
           signal: AbortSignal.timeout ? AbortSignal.timeout(WAIT_MS) : undefined,
         });
         j = await r.json().catch(() => ({}));
@@ -772,7 +797,7 @@
           ask();
           return;
         }
-        show(bubbles(j.text, j.cta ? CALL_CTA : undefined), entry);
+        show(bubbles(j.text, j.cta ? CALL_CTA : OFFER ? OFFER_CTA[j.botones] : undefined), entry);
         return;
       }
       // a personalised demo, or Mexico's, never falls back to the built-in flow: it only knows Spain's Dental Sonrisa
@@ -942,7 +967,20 @@
     const phone = $(".wa-phone"), under = $(".wa-under"), back = $(".wa-back");
     const phoneMQ = matchMedia("(max-width: 639px), (pointer: coarse) and (max-height: 500px)");
     const vv = window.visualViewport;
-    let full = null, closing = false;
+    let full = null, closing = false, goAfter = null;
+    // a button in the chat that leads to a part of the page: out of the full screen first, then there
+    function goTo(to) {
+      const el = document.querySelector(to);
+      if (!el) return;
+      const go = () => {
+        el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+        const h = el.querySelector("h2");
+        if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+      };
+      if (!full) return go();
+      goAfter = go;
+      closeFull();
+    }
     // a phone's keyboard shrinks the visible part of the page, not the page: the layer follows the visible part
     function fit() {
       if (!full || !full.phoneMode || !vv) return;
@@ -1000,6 +1038,7 @@
       if (f.opener && document.contains(f.opener) && !phone.contains(f.opener)) f.opener.focus({ preventScroll: true });
       closing = false;
       body.scrollTop = body.scrollHeight;
+      if (goAfter) { const go = goAfter; goAfter = null; requestAnimationFrame(go); }
     }
     const enter = (opener) => { openFull(opener); input.focus({ preventScroll: true }); };
     window.addEventListener("popstate", () => { if (full) closeFull(true); });
