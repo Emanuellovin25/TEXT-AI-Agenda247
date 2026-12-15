@@ -9,7 +9,7 @@
 
 // /mx/prueba (the page sends `oferta: true`): the same receptionist, who also knows the package of that page, and ends the
 // demo asking whether the owner wants the 15-minute call or to buy it now. The page shows the buttons (api/chat.js,
-// `botones`). The facts are the page's (mx/prueba.html, "Todo lo que recibes"): change them in both, and in mx/condiciones.html.
+// `botones`). The facts are the page's (mx/prueba.html, "Todo lo que recibe"): change them in both, and in mx/condiciones.html.
 const PAQUETE = `# El paquete (solo para el dueño o doctor que pregunta por el sistema, nunca para un paciente)
 - Precio: $2,490 MXN al mes, un solo paquete con todo incluido. Sin permanencia: cancela cuando quiera.
 - Sofía contesta los mensajes de WhatsApp, Instagram y Messenger las 24 horas.

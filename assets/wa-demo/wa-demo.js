@@ -43,6 +43,7 @@
   const mountEl = document.querySelector("[data-wa-demo]");
   const MX = Boolean(mountEl && mountEl.getAttribute("data-wa-demo") === "mx"); // agendadental247.com/mx
   const OFFER = MX ? mountEl.getAttribute("data-wa-oferta") : null; // /mx/prueba
+  const SPEED_HINT = OFFER ? "Escríbale y mida cuánto tarda" : "Escríbele y mide cuánto tarda"; // /mx/prueba speaks with usted
   // The opening: Sofía writes first, two bubbles, once the phone is in view, so the chat never opens empty and the
   // visitor sees at once that they are to write. The same message, word for word, is INTROS in api/chat.js, which takes
   // it without a signature: change it in both.
@@ -547,14 +548,14 @@
     </div>
     <form class="wa-bar" autocomplete="off">
       ${ICON.plus}
-      <label class="wa-field"><input type="text" name="m" maxlength="500" enterkeyhint="send" placeholder="Mensaje" aria-label="Escribe un mensaje a ${esc(CLINIC)}"></label>
+      <label class="wa-field"><input type="text" name="m" maxlength="500" enterkeyhint="send" placeholder="Mensaje" aria-label="${OFFER ? "Escriba" : "Escribe"} un mensaje a ${esc(CLINIC)}"></label>
       <button class="wa-send" type="submit" aria-label="Enviar" disabled>${ICON.send}${ICON.mic}</button>
     </form>
     <span class="wa-home" aria-hidden="true"></span>
   </div>
 </div>
 <div class="wa-under">
-  <span class="wa-speed" aria-live="polite">Escríbele y mide cuánto tarda</span>
+  <span class="wa-speed" aria-live="polite">${SPEED_HINT}</span>
   <button class="wa-again" type="button" hidden>${ICON.reset}Empezar de nuevo</button>
 </div>`;
   }
@@ -637,7 +638,7 @@
       presence.textContent = on ? "escribiendo…" : "en línea";
     }
     function showSpeed(fresh) {
-      if (S.speed == null) { speed.textContent = "Escríbele y mide cuánto tarda"; return; }
+      if (S.speed == null) { speed.textContent = SPEED_HINT; return; }
       const s = S.speed, txt = s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`;
       speed.innerHTML = `Sofía ha contestado en <b>${txt}</b>`;
       if (fresh) { speed.classList.remove("is-live"); void speed.offsetWidth; speed.classList.add("is-live"); }
@@ -803,7 +804,7 @@
       // a personalised demo, or Mexico's, never falls back to the built-in flow: it only knows Spain's Dental Sonrisa
       if (S.mode === "ai" || DEMO || MX) {
         typing(false);
-        error((j && j.error) || (MX ? "No se pudo enviar el mensaje. Inténtalo de nuevo." : "No se ha podido enviar el mensaje. Inténtalo de nuevo."));
+        error((j && j.error) || (MX ? `No se pudo enviar el mensaje. ${OFFER ? "Inténtelo" : "Inténtalo"} de nuevo.` : "No se ha podido enviar el mensaje. Inténtalo de nuevo."));
         return; // what was sent stays in hist and goes again with the next message
       }
       // no key set (or no /api here): the built-in flow, from this message on
