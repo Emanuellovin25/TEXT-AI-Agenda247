@@ -335,14 +335,16 @@ function googleConfig(C = COUNTRIES.es) {
   }
 }
 
-let token = null; // { email, value, until }: an access token lasts an hour, so warm instances reuse it
+const CALENDAR = "https://www.googleapis.com/auth/calendar";
+const tokens = {}; // scope → { email, value, until }: an access token lasts an hour, so warm instances reuse it
 
 /** An access token for the service account (a signed JWT exchanged at Google, no library needed). */
-async function googleToken(g) {
+async function googleToken(g, scope = CALENDAR) {
+  const token = tokens[scope];
   if (token && token.email === g.email && token.until > Date.now() + 60000) return token.value;
   const now = Math.floor(Date.now() / 1000);
   const part = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
-  const claims = { iss: g.email, scope: "https://www.googleapis.com/auth/calendar", aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3600 };
+  const claims = { iss: g.email, scope, aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3600 };
   const unsigned = `${part({ alg: "RS256", typ: "JWT" })}.${part(claims)}`;
   const signature = crypto.createSign("RSA-SHA256").update(unsigned).sign(g.key, "base64url");
   const r = await fetch("https://oauth2.googleapis.com/token", {
@@ -353,8 +355,8 @@ async function googleToken(g) {
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.access_token) throw new Error(`token ${r.status} ${j.error_description || j.error || ""}`.trim());
-  token = { email: g.email, value: j.access_token, until: Date.now() + (j.expires_in || 3600) * 1000 };
-  return token.value;
+  tokens[scope] = { email: g.email, value: j.access_token, until: Date.now() + (j.expires_in || 3600) * 1000 };
+  return j.access_token;
 }
 
 async function calendarApi(g, path, body) {
@@ -747,4 +749,4 @@ async function runTool(name, input, ctx, now = new Date()) {
   }
 }
 
-module.exports = { TOOLS, TOOLS_MX, toolsFor, runTool, madridContext, contextFor, COUNTRIES, _test: { consultarAgenda, reservarCita, calcularPerdidas, horariosLlamada, callDays, freeSlots, iso, wall, parseTime, countryOf } };
+module.exports = { googleToken, TOOLS, TOOLS_MX, toolsFor, runTool, madridContext, contextFor, COUNTRIES, _test: { consultarAgenda, reservarCita, calcularPerdidas, horariosLlamada, callDays, freeSlots, iso, wall, parseTime, countryOf } };

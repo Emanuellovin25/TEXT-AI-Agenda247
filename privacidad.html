@@ -40,6 +40,7 @@
   <p><b>Llamada reservada desde la demo.</b> Si al final de la demostración reservas una llamada con nosotros, recibimos tu nombre, el nombre de tu clínica, tu número de WhatsApp, la hora elegida, la estimación de pacientes que pierdes calculada en la demo y la conversación, para llamarte y presentarte el servicio. Guardamos la cita de la llamada (sin la conversación) en nuestra base de datos, para no perderla aunque falle el calendario.</p>
   <p><b>Mensajes por WhatsApp o correo.</b> Si nos escribes, usamos tus datos para contestarte y, si lo pides, para prepararte una propuesta.</p>
   <p><b>Contratación y pago en línea.</b> Si contratas el paquete de México, Stripe nos facilita tu nombre, el de tu consultorio, tu correo, tu teléfono, tu dirección de facturación, tu identificación fiscal si la indicas y el estado de tus pagos, para darte el servicio, cobrarlo y facturarlo. No recibimos el número completo de tu tarjeta.</p>
+  <p><b>Formulario de alta.</b> Si contratas, en el formulario nos das la información de tu consultorio (contacto, horarios, tratamientos, precios, agenda y cuentas de mensajería) para configurar el servicio. Te pedimos que no escribas contraseñas ni datos de pacientes. Mientras lo rellenas, el borrador se guarda solo en tu dispositivo y se borra al enviarlo.</p>
   <p><b>Datos técnicos.</b> Al visitar la web, nuestro proveedor de alojamiento registra datos técnicos como la dirección IP, el navegador y las páginas pedidas, para que la web funcione y sea segura. Para evitar abusos de la demo, contamos cuántos mensajes llegan desde cada dirección IP; ese contador se borra solo en 24 horas.</p>
   <p><b>Estadísticas de visitas.</b> Contamos las visitas con Vercel Web Analytics, del mismo proveedor de alojamiento, para saber qué páginas se leen, de dónde llegan los visitantes (un buscador, un enlace, un anuncio) y cuántos pulsan «Prueba la demo», un enlace a WhatsApp o le escriben a Sofía. No usa cookies: identifica las visitas con un código que cambia cada día, así que no puede seguirte de un día a otro ni de una web a otra. Las estadísticas son anónimas y no se vinculan a ninguna persona ni dirección IP.</p>
 
@@ -54,6 +55,7 @@
   <h2>Cuánto tiempo los guardamos</h2>
   <ul>
     <li>La conversación de la demo de esta web no se guarda: desaparece al cerrar o recargar la página. La de una demo personalizada, con la hora en que se abrió, el dispositivo y la ciudad aproximada, se borra a los 90 días.</li>
+    <li>El formulario de alta se borra de nuestra base de datos a los 12 meses; la copia de nuestra hoja de cálculo la conservamos mientras seas cliente y como máximo 12 meses después. Puedes pedirnos que los borremos antes.</li>
     <li>Los registros técnicos se borran automáticamente en un plazo máximo de 30 días.</li>
     <li>Las estadísticas de visitas no identifican a nadie: se guardan como cifras agregadas en nuestro panel de Vercel.</li>
     <li>Los datos de una llamada reservada o de un contacto, mientras dure la relación comercial; si no llegamos a trabajar juntos, como máximo 12 meses desde el último contacto. Después los borramos, salvo lo que la ley nos obligue a conservar, como las facturas.</li>
@@ -63,9 +65,9 @@
   <p>Con los proveedores que necesitamos para que la web funcione, que tratan los datos por cuenta nuestra y solo para eso:</p>
   <ul>
     <li>Vercel Inc., alojamiento de la web y del servidor de la demostración, y las estadísticas de visitas.</li>
-    <li>Upstash Inc., la base de datos, en la Unión Europea, en la que guardamos las demos personalizadas y lo que pasa en ellas, las llamadas reservadas desde la demo y, durante 24 horas, el contador de mensajes de cada dirección IP.</li>
+    <li>Upstash Inc., la base de datos, en la Unión Europea, en la que guardamos las demos personalizadas y lo que pasa en ellas, las llamadas reservadas desde la demo, los formularios de alta y, durante 24 horas, el contador de mensajes de cada dirección IP.</li>
     <li>Anthropic PBC, el modelo de inteligencia artificial que genera las respuestas de la demo.</li>
-    <li>Google (Google Calendar), el calendario en el que apuntamos las llamadas reservadas desde la demo.</li>
+    <li>Google (Google Calendar y Google Sheets), el calendario en el que apuntamos las llamadas reservadas desde la demo y la hoja en la que guardamos los formularios de alta.</li>
     <li>Si la usamos, la herramienta de automatización que nos avisa de cada llamada reservada.</li>
     <li>WhatsApp (Meta), si nos escribes por WhatsApp.</li>
   </ul>

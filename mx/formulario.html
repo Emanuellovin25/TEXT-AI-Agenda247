@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Formulario para tu consultorio · AgendaDental24/7</title>
+<meta name="description" content="Lo que necesitamos de tu consultorio para dejar lista a Sofía.">
+<!-- for clients only, sent by link or opened by Stripe after the payment -->
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://agendadental247.com/mx/formulario">
+<meta property="og:title" content="Cuéntanos de tu consultorio">
+<meta property="og:description" content="Con esto dejamos lista a Sofía en máximo 3 días.">
+<meta property="og:image" content="https://agendadental247.com/share.jpg">
+<meta name="theme-color" content="#f7f9f8">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/fonts/fonts.css">
+<link rel="stylesheet" href="/assets/legal/legal.css">
+<script src="/site-config.js" defer></script>
+<style>
+  /* the colours and the column of /mx/condiciones (legal.css), and the fields */
+  :root { --ink: #06525c; --muted: #2f737d; --line: #7f9fa4; --action: #0a6ee0; --err: #b3261e; }
+  [hidden] { display: none !important; }
+  .page, .top__in, .foot__in { max-width: 640px; }
+  .page { padding-block: 40px 64px; }
+  h1 { font-size: clamp(32px, 6vw, 44px); }
+  .lead { margin: 0 0 28px; }
+  .prog { position: sticky; top: 0; z-index: 1; margin: 0 -24px; padding: 12px 24px; background: #f7f9f8; font-size: 15px; color: var(--muted); }
+  .prog__bar { height: 6px; margin-top: 8px; border-radius: 3px; background: rgb(6 82 92 / .12); overflow: hidden; }
+  .prog__bar i { display: block; height: 100%; border-radius: 3px; background: var(--action); transition: width .25s ease; }
+  h2 { line-height: 1.15; }
+  .step h2 { margin: 24px 0 20px; font-size: 26px; scroll-margin-top: 80px; }
+  .step h2:focus { outline: none; }
+  .f { margin: 0 0 24px; padding: 0; border: 0; min-width: 0; scroll-margin-top: 90px; }
+  .f > label, .f > legend { display: block; padding: 0; font-weight: 500; line-height: 1.4; }
+  .opt { color: var(--muted); font-weight: 400; font-size: 15px; }
+  .hint { margin: 2px 0 0; color: var(--muted); font-size: 15px; line-height: 1.45; }
+  .hint.after { margin: -10px 0 24px; }
+  .f input:not([type=radio]):not([type=checkbox]), .f textarea { display: block; width: 100%; min-height: 50px; margin-top: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: #0b2f35; font: inherit; line-height: 1.45; }
+  .f textarea { resize: vertical; }
+  .f ::placeholder { color: #5f7f85; opacity: 1; }
+  .f input:hover, .f textarea:hover { border-color: var(--ink); }
+  :focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+  .bad input:not([type=radio]):not([type=checkbox]), .bad textarea { border-color: var(--err); }
+  .err { margin: 6px 0 0; color: var(--err); font-size: 15px; }
+  .picks { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+  .pick { position: relative; cursor: pointer; }
+  .pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .pick span { display: flex; align-items: center; min-height: 48px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 10px; background: #fff; line-height: 1.3; transition: background-color .15s ease; }
+  .pick:hover span { border-color: var(--ink); }
+  .pick input:checked + span { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .pick input:focus-visible + span { outline: 2px solid var(--action); outline-offset: 2px; }
+  .hrow { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 6px; }
+  .hrow label { color: var(--muted); font-size: 15px; min-width: 0; }
+  .hrow input { margin-top: 2px !important; min-width: 0; -webkit-appearance: none; appearance: none; }
+  .trap { position: absolute; left: -9999px; }
+  .nav { display: flex; gap: 12px; margin-top: 32px; }
+  .b { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 24px; border: 1px solid transparent; border-radius: 12px; background: var(--action); color: #fff; font: 500 17px/1.2 "Geist", system-ui, sans-serif; text-decoration: none; cursor: pointer; transition: background-color .15s ease, transform .12s ease; }
+  .b:hover { background: #0862c9; } .b:active { transform: scale(.98); } .b:disabled { opacity: .6; cursor: default; }
+  .b.alt { background: none; border-color: var(--line); color: var(--ink); } .b.alt:hover { background: rgb(6 82 92 / .06); }
+  .nav .go { flex: 1; }
+  .small { margin: 16px 0 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
+  .fail { margin-top: 24px; padding: 16px; border: 1px solid var(--err); border-radius: 12px; }
+  .fail p { margin: 0 0 12px; } .fail div { display: flex; flex-wrap: wrap; gap: 10px; }
+  .done h2 { font-size: 32px; margin-top: 8px; }
+  .done h2:focus { outline: none; }
+  .done .b { margin-top: 12px; }
+  @media (prefers-reduced-motion: reduce) { .prog__bar i, .b, .pick span { transition: none; } }
+</style>
+</head>
+<body>
+<!-- MEXICO: what a new client tells us to set Sofía up. The answers go to /api/formulario and show up in /admin, under
+     Activity; the last screen opens WhatsApp with a short notice for us. A question is any element with data-q (its text is
+     what /admin shows): add or take one out here and nothing else changes. data-key: consultorio, nombre and whatsapp,
+     the three the API needs. No passwords, no patients' data. -->
+<header class="top"><div class="top__in"><span class="brand"><img src="/assets/img/logo.webp" alt="" width="218" height="192">AgendaDental24/7</span></div></header>
+<main class="page">
+  <div id="intro">
+    <h1>Cuéntanos de tu consultorio</h1>
+    <p class="lead">Con esta información dejamos lista a Sofía en máximo 3 días. Son 6 pasos y puedes seguir después: lo que escribes se guarda en este dispositivo. <strong>No escribas contraseñas ni datos de pacientes.</strong></p>
+  </div>
+  <noscript><p>Activa JavaScript para llenar el formulario, o <a href="https://wa.me/34663291101">mándanos la información por WhatsApp</a>.</p></noscript>
+  <form id="form" novalidate hidden>
+    <div class="prog"><span id="prog-t" aria-live="polite"></span><div class="prog__bar"><i id="prog-i"></i></div></div>
+    <section class="step" data-step="Tu consultorio" aria-labelledby="s1">
+      <h2 id="s1" tabindex="-1">Tu consultorio</h2>
+      <div class="f"><label for="f1">Nombre del consultorio</label><input type="text" id="f1" name="f1" data-key="consultorio" data-q="Nombre del consultorio" required autocomplete="organization" maxlength="300"><p class="err" id="f1e" hidden></p></div>
+      <div class="f"><label for="f2">Tu nombre</label><input type="text" id="f2" name="f2" data-key="nombre" data-q="Tu nombre" required autocomplete="name" maxlength="300"><p class="err" id="f2e" hidden></p></div>
+      <div class="f"><label for="f3">Tu WhatsApp, para escribirte nosotros</label><p class="hint" id="f3h">10 dígitos. No es el que contesta Sofía: ese va en el paso 5.</p><input type="tel" id="f3" name="f3" data-key="whatsapp" data-q="Tu WhatsApp, para escribirte nosotros" aria-describedby="f3h" required placeholder="55 1234 5678" autocomplete="tel" maxlength="300"><p class="err" id="f3e" hidden></p></div>
+      <div class="f"><label for="f4">Correo <span class="opt">(opcional)</span></label><input type="email" id="f4" name="f4" data-q="Correo" autocomplete="email" maxlength="300"><p class="err" id="f4e" hidden></p></div>
+      <div class="f"><label for="f5">Dirección</label><p class="hint" id="f5h">Calle, número, colonia y ciudad. Sofía se la da a los pacientes.</p><input type="text" id="f5" name="f5" data-key="direccion" data-q="Dirección" aria-describedby="f5h" required autocomplete="street-address" maxlength="300"><p class="err" id="f5e" hidden></p></div>
+      <div class="f"><label for="f6">Enlace de Google Maps <span class="opt">(opcional)</span></label><input type="text" id="f6" name="f6" data-q="Enlace de Google Maps" placeholder="https://maps.app.goo.gl/…" inputmode="url" maxlength="300"><p class="err" id="f6e" hidden></p></div>
+      <div class="f"><label for="f7">Cómo llegar y dónde estacionarse <span class="opt">(opcional)</span></label><textarea id="f7" name="f7" data-q="Cómo llegar y dónde estacionarse" rows="2" maxlength="5000"></textarea><p class="err" id="f7e" hidden></p></div>
+      <div class="f"><label for="f8">Dentistas que atienden <span class="opt">(opcional)</span></label><p class="hint" id="f8h">Nombre, especialidad y días.</p><textarea id="f8" name="f8" data-q="Dentistas que atienden" aria-describedby="f8h" placeholder="Dra. Laura Méndez, ortodoncia, martes y jueves" rows="3" maxlength="5000"></textarea><p class="err" id="f8e" hidden></p></div>
+    </section>
+    <section class="step" data-step="Horarios y citas" aria-labelledby="s2" hidden>
+      <h2 id="s2" tabindex="-1">Horarios y citas</h2>
+      <fieldset class="f hours" id="f9" data-q="Horario de lunes a viernes" data-hours><legend>Horario de lunes a viernes</legend><div class="hrow"><label>De<input type="time" name="f9a"></label><label>A<input type="time" name="f9b"></label></div><p class="err" id="f9e" hidden></p></fieldset>
+      <fieldset class="f hours" id="f10" data-q="Horario del sábado" data-hours><legend>Horario del sábado</legend><div class="hrow"><label>De<input type="time" name="f10a"></label><label>A<input type="time" name="f10b"></label></div><p class="err" id="f10e" hidden></p></fieldset>
+      <fieldset class="f hours" id="f11" data-q="Horario del domingo" data-hours><legend>Horario del domingo</legend><div class="hrow"><label>De<input type="time" name="f11a"></label><label>A<input type="time" name="f11b"></label></div><p class="err" id="f11e" hidden></p></fieldset>
+      <p class="hint after">Deja vacíos los días en que cierras.</p>
+      <div class="f"><label for="f12">Pausa para comer o días con otro horario <span class="opt">(opcional)</span></label><textarea id="f12" name="f12" data-q="Pausa para comer o días con otro horario" placeholder="De 2 a 4 cerramos. Los miércoles abrimos a las 11." rows="2" maxlength="5000"></textarea><p class="err" id="f12e" hidden></p></div>
+      <div class="f"><label for="f13">¿En qué días y horas puede agendar Sofía?</label><p class="hint" id="f13h">Solo dará citas en esos horarios.</p><textarea id="f13" name="f13" data-q="¿En qué días y horas puede agendar Sofía?" aria-describedby="f13h" required placeholder="Lunes a viernes de 9 a 1 y de 4 a 7" rows="2" maxlength="5000"></textarea><p class="err" id="f13e" hidden></p></div>
+      <fieldset class="f" id="f14" data-q="¿Dónde llevas tu agenda?" data-req><legend>¿Dónde llevas tu agenda?</legend><div class="picks"><label class="pick"><input type="radio" name="f14" value="Google Calendar"><span>Google Calendar</span></label><label class="pick"><input type="radio" name="f14" value="Dentalink"><span>Dentalink</span></label><label class="pick"><input type="radio" name="f14" value="Doctoralia"><span>Doctoralia</span></label><label class="pick"><input type="radio" name="f14" value="Otro programa"><span>Otro programa</span></label><label class="pick"><input type="radio" name="f14" value="En papel"><span>En papel</span></label></div><p class="err" id="f14e" hidden></p></fieldset>
+      <div class="f" data-if="Otro programa" hidden><label for="f15">¿Qué otro programa? <span class="opt">(opcional)</span></label><input type="text" id="f15" name="f15" data-q="¿Qué otro programa?" maxlength="300"><p class="err" id="f15e" hidden></p></div>
+      <div class="f"><label for="f16">¿Cuánto dura una cita normal? <span class="opt">(opcional)</span></label><input type="text" id="f16" name="f16" data-q="¿Cuánto dura una cita normal?" placeholder="30 minutos; la primera visita, 45" maxlength="300"><p class="err" id="f16e" hidden></p></div>
+      <div class="f"><label for="f17">¿Con cuánta anticipación se puede agendar? <span class="opt">(opcional)</span></label><input type="text" id="f17" name="f17" data-q="¿Con cuánta anticipación se puede agendar?" placeholder="Mínimo 2 horas antes" maxlength="300"><p class="err" id="f17e" hidden></p></div>
+      <div class="f"><label for="f18">¿Qué dices si alguien cancela o no llega? <span class="opt">(opcional)</span></label><textarea id="f18" name="f18" data-q="¿Qué dices si alguien cancela o no llega?" rows="2" maxlength="5000"></textarea><p class="err" id="f18e" hidden></p></div>
+    </section>
+    <section class="step" data-step="Tratamientos y precios" aria-labelledby="s3" hidden>
+      <h2 id="s3" tabindex="-1">Tratamientos y precios</h2>
+      <div class="f"><label for="f19">Tratamientos y precios</label><p class="hint" id="f19h">Uno por línea. Si ya tienes la lista, escribe “la mando por WhatsApp” y nos la mandas ahí.</p><textarea id="f19" name="f19" data-q="Tratamientos y precios" aria-describedby="f19h" required placeholder="Limpieza, $700
+Resina, desde $800
+Implante con corona, desde $22,000" rows="8" maxlength="5000"></textarea><p class="err" id="f19e" hidden></p></div>
+      <div class="f"><label for="f20">Costo de la primera consulta o valoración <span class="opt">(opcional)</span></label><input type="text" id="f20" name="f20" data-q="Costo de la primera consulta o valoración" placeholder="$500, o gratis" maxlength="300"><p class="err" id="f20e" hidden></p></div>
+      <div class="f"><label for="f21">Promociones de este mes <span class="opt">(opcional)</span></label><p class="hint" id="f21h">Con la fecha en que terminan.</p><textarea id="f21" name="f21" data-q="Promociones de este mes" aria-describedby="f21h" rows="2" maxlength="5000"></textarea><p class="err" id="f21e" hidden></p></div>
+      <fieldset class="f" id="f22" data-q="Formas de pago"><legend>Formas de pago <span class="opt">(opcional)</span></legend><div class="picks"><label class="pick"><input type="checkbox" name="f22" value="Efectivo"><span>Efectivo</span></label><label class="pick"><input type="checkbox" name="f22" value="Tarjeta"><span>Tarjeta</span></label><label class="pick"><input type="checkbox" name="f22" value="Transferencia"><span>Transferencia</span></label><label class="pick"><input type="checkbox" name="f22" value="Meses sin intereses"><span>Meses sin intereses</span></label></div><p class="err" id="f22e" hidden></p></fieldset>
+      <div class="f"><label for="f23">¿Aceptas seguros dentales? ¿Cuáles? <span class="opt">(opcional)</span></label><input type="text" id="f23" name="f23" data-q="¿Aceptas seguros dentales? ¿Cuáles?" maxlength="300"><p class="err" id="f23e" hidden></p></div>
+      <div class="f"><label for="f24">Tratamientos que no haces <span class="opt">(opcional)</span></label><p class="hint" id="f24h">Para que Sofía no los ofrezca.</p><textarea id="f24" name="f24" data-q="Tratamientos que no haces" aria-describedby="f24h" rows="2" maxlength="5000"></textarea><p class="err" id="f24e" hidden></p></div>
+    </section>
+    <section class="step" data-step="Cómo contesta Sofía" aria-labelledby="s4" hidden>
+      <h2 id="s4" tabindex="-1">Cómo contesta Sofía</h2>
+      <fieldset class="f" id="f25" data-q="¿Cómo les habla a tus pacientes?" data-req><legend>¿Cómo les habla a tus pacientes?</legend><div class="picks"><label class="pick"><input type="radio" name="f25" value="De usted"><span>De usted</span></label><label class="pick"><input type="radio" name="f25" value="De tú"><span>De tú</span></label></div><p class="err" id="f25e" hidden></p></fieldset>
+      <div class="f"><label for="f26">Preguntas que más te hacen, con su respuesta <span class="opt">(opcional)</span></label><textarea id="f26" name="f26" data-q="Preguntas que más te hacen, con su respuesta" placeholder="¿Duele la endodoncia? No, usamos anestesia." rows="6" maxlength="5000"></textarea><p class="err" id="f26e" hidden></p></div>
+      <div class="f"><label for="f27">¿Qué hace con una urgencia?</label><p class="hint" id="f27h">Dolor fuerte, golpe o sangrado.</p><textarea id="f27" name="f27" data-q="¿Qué hace con una urgencia?" aria-describedby="f27h" required placeholder="Que llamen al 55 1234 5678" rows="2" maxlength="5000"></textarea><p class="err" id="f27e" hidden></p></div>
+      <div class="f"><label for="f28">¿A quién le avisa cuando un paciente pide hablar con una persona?</label><p class="hint" id="f28h">Nombre y WhatsApp.</p><input type="text" id="f28" name="f28" data-q="¿A quién le avisa cuando un paciente pide hablar con una persona?" aria-describedby="f28h" required placeholder="Ana, recepción, 55 1234 5678" maxlength="300"><p class="err" id="f28e" hidden></p></div>
+      <div class="f"><label for="f29">¿Hay algo que no deba decir? <span class="opt">(opcional)</span></label><textarea id="f29" name="f29" data-q="¿Hay algo que no deba decir?" rows="2" maxlength="5000"></textarea><p class="err" id="f29e" hidden></p></div>
+    </section>
+    <section class="step" data-step="WhatsApp, Instagram y Messenger" aria-labelledby="s5" hidden>
+      <h2 id="s5" tabindex="-1">WhatsApp, Instagram y Messenger</h2>
+      <fieldset class="f" id="f30" data-q="¿Dónde quieres que conteste?" data-req><legend>¿Dónde quieres que conteste?</legend><div class="picks"><label class="pick"><input type="checkbox" name="f30" value="WhatsApp"><span>WhatsApp</span></label><label class="pick"><input type="checkbox" name="f30" value="Instagram"><span>Instagram</span></label><label class="pick"><input type="checkbox" name="f30" value="Messenger"><span>Messenger</span></label></div><p class="err" id="f30e" hidden></p></fieldset>
+      <div class="f"><label for="f31">Número de WhatsApp que usan tus pacientes <span class="opt">(opcional)</span></label><input type="tel" id="f31" name="f31" data-q="Número de WhatsApp que usan tus pacientes" placeholder="55 1234 5678" maxlength="300"><p class="err" id="f31e" hidden></p></div>
+      <fieldset class="f" id="f32" data-q="¿Qué aplicación usas con ese número?"><legend>¿Qué aplicación usas con ese número? <span class="opt">(opcional)</span></legend><div class="picks"><label class="pick"><input type="radio" name="f32" value="WhatsApp Business"><span>WhatsApp Business</span></label><label class="pick"><input type="radio" name="f32" value="WhatsApp normal"><span>WhatsApp normal</span></label><label class="pick"><input type="radio" name="f32" value="Todavía no tengo número"><span>Todavía no tengo número</span></label></div><p class="err" id="f32e" hidden></p></fieldset>
+      <fieldset class="f" id="f33" data-q="¿Ese número también es tu número personal?"><legend>¿Ese número también es tu número personal? <span class="opt">(opcional)</span></legend><p class="hint">Si es personal, te recomendamos uno aparte, para que Sofía no le conteste a tu familia.</p><div class="picks"><label class="pick"><input type="radio" name="f33" value="No, es solo del consultorio"><span>No, es solo del consultorio</span></label><label class="pick"><input type="radio" name="f33" value="Sí, también es personal"><span>Sí, también es personal</span></label></div><p class="err" id="f33e" hidden></p></fieldset>
+      <div class="f"><label for="f34">Usuario de Instagram <span class="opt">(opcional)</span></label><input type="text" id="f34" name="f34" data-q="Usuario de Instagram" placeholder="@tuconsultorio" maxlength="300"><p class="err" id="f34e" hidden></p></div>
+      <div class="f"><label for="f35">Página de Facebook <span class="opt">(opcional)</span></label><input type="text" id="f35" name="f35" data-q="Página de Facebook" placeholder="facebook.com/tuconsultorio" inputmode="url" maxlength="300"><p class="err" id="f35e" hidden></p></div>
+      <fieldset class="f" id="f36" data-q="¿Eres administrador de esa página de Facebook?"><legend>¿Eres administrador de esa página de Facebook? <span class="opt">(opcional)</span></legend><p class="hint">Lo necesitamos para conectar Instagram y Messenger.</p><div class="picks"><label class="pick"><input type="radio" name="f36" value="Sí"><span>Sí</span></label><label class="pick"><input type="radio" name="f36" value="No, la maneja otra persona"><span>No, la maneja otra persona</span></label><label class="pick"><input type="radio" name="f36" value="No sé"><span>No sé</span></label></div><p class="err" id="f36e" hidden></p></fieldset>
+    </section>
+    <section class="step" data-step="Tu página web" aria-labelledby="s6" hidden>
+      <h2 id="s6" tabindex="-1">Tu página web</h2>
+      <fieldset class="f" id="f37" data-q="¿Ya tienes página web?" data-req><legend>¿Ya tienes página web?</legend><div class="picks"><label class="pick"><input type="radio" name="f37" value="No"><span>No</span></label><label class="pick"><input type="radio" name="f37" value="Sí, y quiero una nueva"><span>Sí, y quiero una nueva</span></label><label class="pick"><input type="radio" name="f37" value="Sí, y la quiero conservar"><span>Sí, y la quiero conservar</span></label></div><p class="err" id="f37e" hidden></p></fieldset>
+      <div class="f"><label for="f38">Dirección de tu página o dominio <span class="opt">(opcional)</span></label><p class="hint" id="f38h">Si tienes un dominio comprado, escríbelo aquí.</p><input type="text" id="f38" name="f38" data-q="Dirección de tu página o dominio" aria-describedby="f38h" placeholder="tuconsultorio.mx" inputmode="url" maxlength="300"><p class="err" id="f38e" hidden></p></div>
+      <div class="f"><label for="f39">¿Qué quieres que cuente la página? <span class="opt">(opcional)</span></label><textarea id="f39" name="f39" data-q="¿Qué quieres que cuente la página?" placeholder="Que somos especialistas en ortodoncia, con 15 años en la colonia" rows="3" maxlength="5000"></textarea><p class="err" id="f39e" hidden></p></div>
+      <div class="f"><label for="f40">Colores o una página que te guste <span class="opt">(opcional)</span></label><input type="text" id="f40" name="f40" data-q="Colores o una página que te guste" maxlength="300"><p class="err" id="f40e" hidden></p></div>
+      <fieldset class="f" id="f41" data-q="¿Tienes logo y fotos del consultorio?"><legend>¿Tienes logo y fotos del consultorio? <span class="opt">(opcional)</span></legend><p class="hint">Solo fotos tuyas o con permiso de quien aparece.</p><div class="picks"><label class="pick"><input type="radio" name="f41" value="Sí, los mando por WhatsApp"><span>Sí, los mando por WhatsApp</span></label><label class="pick"><input type="radio" name="f41" value="Solo logo"><span>Solo logo</span></label><label class="pick"><input type="radio" name="f41" value="Todavía no"><span>Todavía no</span></label></div><p class="err" id="f41e" hidden></p></fieldset>
+      <fieldset class="f" id="f42" data-q="¿Tienes aviso de privacidad para tus pacientes?"><legend>¿Tienes aviso de privacidad para tus pacientes? <span class="opt">(opcional)</span></legend><div class="picks"><label class="pick"><input type="radio" name="f42" value="Sí"><span>Sí</span></label><label class="pick"><input type="radio" name="f42" value="No"><span>No</span></label><label class="pick"><input type="radio" name="f42" value="No sé"><span>No sé</span></label></div><p class="err" id="f42e" hidden></p></fieldset>
+      <div class="f"><label for="f43">Algo más que debamos saber <span class="opt">(opcional)</span></label><textarea id="f43" name="f43" data-q="Algo más que debamos saber" rows="3" maxlength="5000"></textarea><p class="err" id="f43e" hidden></p></div>
+    </section>
+    <div class="trap" aria-hidden="true"><label>No llenar<input type="text" id="web" tabindex="-1" autocomplete="off"></label></div>
+    <div class="nav"><button class="b alt" type="button" id="back">Atrás</button><button class="b go" type="submit" id="next">Siguiente</button></div>
+    <p class="small" id="legal" hidden>REFLUXE LOIAL SRL (AgendaDental24/7) usa estos datos para configurar tu servicio. Más información y tus derechos, en la <a href="/privacidad" target="_blank" rel="noopener">política de privacidad</a>.</p>
+    <div class="fail" id="fail" role="alert" hidden><p>No se pudo enviar. Tus respuestas siguen aquí: intenta otra vez, o cópialas y pégalas en nuestro WhatsApp.</p><div><button class="b alt" type="button" id="copy">Copiar respuestas</button><a class="b alt" href="https://wa.me/34663291101" data-link="whatsapp" data-wa-text="Hola, aquí va la información de mi consultorio (México):" target="_blank" rel="noopener">Abrir WhatsApp</a></div></div>
+  </form>
+  <section class="done" id="done" hidden>
+    <h2 tabindex="-1">Recibimos tu información</h2>
+    <p>Avísanos por WhatsApp para empezar. Ahí mismo nos mandas tu logo, tus fotos y tu lista de precios, si los tienes a la mano.</p>
+    <a class="b" id="notify" href="https://wa.me/34663291101" target="_blank" rel="noopener">Avisar por WhatsApp</a>
+    <p class="small">Revisamos todo y te escribimos si falta algo. Los accesos los vemos contigo paso a paso, sin que nos mandes contraseñas.</p>
+  </section>
+</main>
+<footer class="foot"><div class="foot__in"><span>&copy; 2026 REFLUXE LOIAL SRL · AgendaDental24/7</span><a href="/mx/condiciones">Condiciones</a><a href="/aviso-legal">Aviso legal</a><a href="/privacidad">Privacidad</a></div></footer>
+<script>
+(function () {
+  var KEY = 'mx-formulario', form = document.getElementById('form'), $ = function (id) { return document.getElementById(id); };
+  var steps = [].slice.call(form.querySelectorAll('.step')), at = 0, draft = {};
+  try { draft = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+  function uuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    var b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128;
+    var h = [].map.call(b, function (x) { return (x + 256).toString(16).slice(1); }).join('');
+    return [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join('-');
+  }
+  var id = draft.id || uuid();
+
+  // the draft: kept by the question's text, so it survives a change in the form's order
+  function inputs(q) { return q.matches('fieldset') ? [].slice.call(q.querySelectorAll('input')) : [q]; }
+  function raw(q) {
+    return inputs(q).map(function (i) { return /radio|checkbox/.test(i.type) ? (i.checked ? i.value : '') : i.value.trim(); });
+  }
+  function questions(root) { return [].slice.call((root || form).querySelectorAll('[data-q]')); }
+  function save() {
+    var v = {}; questions().forEach(function (q) { var r = raw(q); if (r.some(Boolean)) v[q.dataset.q] = r; });
+    try { localStorage.setItem(KEY, JSON.stringify({ id: id, at: at, v: v })); } catch (e) {}
+  }
+  questions().forEach(function (q) {
+    var r = (draft.v || {})[q.dataset.q]; if (!r) return;
+    inputs(q).forEach(function (i, n) { if (/radio|checkbox/.test(i.type)) i.checked = r.indexOf(i.value) >= 0; else i.value = r[n] || ''; });
+  });
+  function conditional() {
+    form.querySelectorAll('[data-if]').forEach(function (b) {
+      b.hidden = !form.querySelector('input[value="' + b.dataset.if + '"]:checked');
+    });
+  }
+  function answer(q) {
+    if (q.closest('[hidden][data-if]')) return '';
+    var r = raw(q);
+    if ('hours' in q.dataset) return r[0] && r[1] ? 'De ' + r[0] + ' a ' + r[1] : 'Cerrado';
+    return r.filter(Boolean).join(', ');
+  }
+  function all(empty) {
+    var out = [];
+    steps.forEach(function (s) { questions(s).forEach(function (q) { var a = answer(q); if (a || empty) out.push({ s: s.dataset.step, q: q.dataset.q, a: a }); }); });
+    return out;
+  }
+  function problem(q) {
+    var a = answer(q), r = raw(q);
+    if ('hours' in q.dataset) {
+      if (!r[0] !== !r[1]) return 'Pon la hora en que abres y la hora en que cierras.';
+      return r[0] && r[0] >= r[1] ? 'La hora de cierre va después de la de apertura.' : '';
+    }
+    if (!a && (q.required || 'req' in q.dataset)) return q.matches('fieldset') ? 'Elige una opción.' : 'Escribe este dato para continuar.';
+    if (a && q.type === 'tel' && a.replace(/\D/g, '').length < 10) return 'Escribe el número con sus 10 dígitos.';
+    if (a && q.type === 'email' && !/^\S+@\S+\.\S+$/.test(a)) return 'Revisa el correo: le falta algo.';
+    return '';
+  }
+  function mark(q) {
+    var m = problem(q), e = $(q.id + 'e'), f = q.closest('.f');
+    e.textContent = m; e.hidden = !m; f.classList.toggle('bad', !!m);
+    inputs(q).forEach(function (i) {
+      if (m) i.setAttribute('aria-invalid', 'true'); else i.removeAttribute('aria-invalid');
+      var d = (i.getAttribute('aria-describedby') || '').split(' ').filter(function (x) { return x && x !== e.id; });
+      if (m) d.push(e.id);
+      if (d.length) i.setAttribute('aria-describedby', d.join(' ')); else i.removeAttribute('aria-describedby');
+    });
+    return !m;
+  }
+  function show(n, move) {
+    at = Math.max(0, Math.min(steps.length - 1, n));
+    steps.forEach(function (s, i) { s.hidden = i !== at; });
+    $('intro').hidden = at > 0;
+    $('prog-t').textContent = 'Paso ' + (at + 1) + ' de ' + steps.length;
+    $('prog-i').style.width = (at + 1) / steps.length * 100 + '%';
+    $('back').hidden = at === 0;
+    var last = at === steps.length - 1;
+    $('next').textContent = last ? 'Enviar información' : 'Siguiente';
+    $('legal').hidden = !last; $('fail').hidden = true;
+    if (move) { scrollTo(0, 0); steps[at].querySelector('h2').focus({ preventScroll: true }); }
+  }
+  form.addEventListener('input', function (e) {
+    conditional(); save();
+    var q = e.target.closest('[data-q]'); if (q && q.closest('.f').classList.contains('bad')) mark(q);
+  });
+  $('back').onclick = function () { show(at - 1, true); save(); };
+  $('copy').onclick = function () {
+    var b = this, t = all().map(function (r) { return r.q + '\n' + r.a; }).join('\n\n');
+    navigator.clipboard.writeText(t).then(function () { b.textContent = 'Copiadas'; }, function () { b.textContent = 'No se pudieron copiar'; });
+  };
+  var sending = false;
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (sending) return;
+    var bad = questions(steps[at]).filter(function (q) { return !mark(q); });
+    if (bad.length) { inputs(bad[0])[0].focus(); bad[0].closest('.f').scrollIntoView({ block: 'center' }); return; }
+    if (at < steps.length - 1) { show(at + 1, true); save(); return; }
+    var v = function (k) { return form.querySelector('[data-key="' + k + '"]').value.trim(); };
+    for (var i = 0; i < steps.length; i++) if (questions(steps[i]).some(problem)) { // a draft from before a change in the form
+      show(i, true); questions(steps[i]).forEach(mark); return;
+    }
+    sending = true; $('fail').hidden = true; $('next').disabled = true; $('next').textContent = 'Enviando…';
+    var stop = window.AbortController ? new AbortController() : null, timer = stop && setTimeout(function () { stop.abort(); }, 15000);
+    fetch('/api/formulario', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: stop ? stop.signal : undefined,
+      body: JSON.stringify({ id: id, consultorio: v('consultorio'), nombre: v('nombre'), whatsapp: v('whatsapp'), respuestas: all(true), web: $('web').value }) })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) {
+        if (!j.ok) throw new Error('no');
+        var wa = String((window.AGENDA_CONFIG || {}).whatsapp || '34663291101').replace(/\D/g, '');
+        $('notify').href = 'https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola, soy ' + v('nombre') + '. Ya llené el formulario de ' + v('consultorio') + '.');
+        try { localStorage.removeItem(KEY); } catch (e) {}
+        form.hidden = true; $('done').hidden = false; scrollTo(0, 0); $('done').querySelector('h2').focus({ preventScroll: true });
+      })
+      .catch(function () { $('fail').hidden = false; })
+      .then(function () { clearTimeout(timer); sending = false; $('next').disabled = false; $('next').textContent = 'Enviar información'; });
+  });
+  conditional(); show(draft.at || 0); form.hidden = false;
+})();
+</script>
+</body>
+</html>

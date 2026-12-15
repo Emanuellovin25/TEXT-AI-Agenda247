@@ -15,6 +15,7 @@
 //     when they change. A text of your own is kept instead (mensaje_propio); "" goes back to the short one.
 //     enviado: true records a send now, to enviado_a (the number, else the demo's whatsapp); false takes the last one
 //     back. The demo keeps envios [{ t, a }] (newest first), and enviado (ms) and enviado_a (digits) of the last.
+//   formulario { id } → { formulario }: a new client's form                  borrar_formulario { id }
 //   borrar { slug }                                                         conversaciones { slug } → { conversaciones }
 //
 // Everything but login and estado needs the session. Needs ADMIN_PASSWORD; the demos are kept in the store
@@ -162,6 +163,31 @@ async function webCalls() {
   });
 }
 
+/** The forms of the new clients (mx/formulario.html, api/formulario.js), for Activity; the answers come with formulario. */
+async function forms() {
+  const ids = await store.one("LRANGE", "formularios", 0, 59);
+  if (!ids.length) return [];
+  const [raws] = await store.run([["MGET", ...ids.map((id) => `formulario:${id}`)]]);
+  return raws.map(store.json).filter(Boolean).map((f) => ({
+    t: Date.parse(f.creado) || 0, tipo: "formulario", slug: "", form: true, id: f.id, pais: "mx",
+    nombre: f.consultorio, persona: f.nombre, prueba: Boolean(f.prueba),
+  }));
+}
+
+async function formulario(res, body) {
+  const id = text(body.id, 40);
+  const f = /^[0-9a-f-]{36}$/.test(id) ? store.json(await store.one("GET", `formulario:${id}`)) : null;
+  return f ? send(res, 200, { ok: true, formulario: f }) : send(res, 404, { error: "This form is not kept any more." });
+}
+
+/** For good: a client can ask for it (privacidad.html). */
+async function borrarFormulario(res, body) {
+  const id = text(body.id, 40);
+  if (!/^[0-9a-f-]{36}$/.test(id)) return send(res, 404, { error: "This form is not kept any more." });
+  await store.run([["DEL", `formulario:${id}`], ["LREM", "formularios", 0, id], store.BUMP]);
+  return send(res, 200, { ok: true });
+}
+
 async function lista(res) {
   // the number first: a change while this loads moves it again, so the page loads once more
   const rev = store.ready ? await revNow() : 0;
@@ -180,6 +206,7 @@ async function lista(res) {
   });
   rows.sort((a, b) => String(b.creado || "").localeCompare(String(a.creado || "")) || String(a.nombre).localeCompare(String(b.nombre)));
   if (store.ready) actividad.push(...(await webCalls().catch((e) => { console.error("[admin] calls:", e.message); return []; })));
+  if (store.ready) actividad.push(...(await forms().catch((e) => { console.error("[admin] forms:", e.message); return []; })));
   actividad.sort((a, b) => b.t - a.t);
   return send(res, 200, { ok: true, rev, vivo, demos: rows, actividad: actividad.slice(0, 60) });
 }
@@ -342,6 +369,8 @@ module.exports = async function handler(req, res) {
     if (action === "guardar") return await guardar(res, body);
     if (action === "borrar") return await borrar(res, body);
     if (action === "conversaciones") return await conversaciones(res, body);
+    if (action === "formulario") return await formulario(res, body);
+    if (action === "borrar_formulario") return await borrarFormulario(res, body);
     return send(res, 400, { error: "action" });
   } catch (e) {
     console.error("[admin]", action, e);

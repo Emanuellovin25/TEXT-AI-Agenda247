@@ -258,6 +258,9 @@
   @keyframes fresh { 0%, 35% { background: var(--green-soft); } 100% { background: transparent; } }
   @media (prefers-reduced-motion: reduce) { .st.live::before, .side__foot .live::before, .feed li.new, .tl > li.new { animation: none; } }
   .feed .test { opacity: .6; }
+  .feed .line .what.formulario { color: var(--green); }
+  .formbtns { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 20px; }
+  .answers { margin: 10px 0 0; } .answers dt { color: var(--muted); font-size: 13px; } .answers dd { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   .feed .none { padding: 26px 14px; text-align: center; }
 
   /* ---------------------------------------------------------------- new demo */
@@ -641,7 +644,7 @@ async function refresh(quiet) {
 /* ------------------------------------------------------------ live */
 
 const TITLE = document.title;
-const NEWS = { abierta: "opened the demo", conversacion: "is chatting with Sofía", llamada: "booked a call", fin: "finished the demo" };
+const NEWS = { formulario: "sent the form", abierta: "opened the demo", conversacion: "is chatting with Sofía", llamada: "booked a call", fin: "finished the demo" };
 /** What came in since the last load: lit for a moment, said in a toast, and counted in the tab's title if hidden. */
 function announce(news) {
   if (!news.length) return;
@@ -694,6 +697,7 @@ function parseRoute() {
       return kind === "chat" && id ? { view: "chat", slug, id } : { view: "clinic", slug };
     } catch { return { view: "home" }; }
   }
+  if (h.startsWith("form/")) return { view: "form", id: h.slice(5) };
   if (h === "new") return { view: "new" };
   if (h === "activity") return { view: "activity" };
   return { view: "home" };
@@ -772,6 +776,11 @@ function renderPane(keep) {
     title = "Conversation";
     // a chat going on now opens at its last message, and stays there while messages come in
     toBottom = keep ? atBottom : liveNow(r.slug).some((c) => c.id === r.id);
+  } else if (r.view === "form") {
+    S.pane = null;
+    // the same form on screen stays as it is while the rest loads again
+    if (S.paneKey !== `form/${r.id}`) { S.paneKey = `form/${r.id}`; body.replaceChildren(formView(r.id)); }
+    title = "Form";
   } else if (r.view === "clinic") {
     const d = find(r.slug);
     const key = `c/${r.slug}`;
@@ -834,6 +843,34 @@ function chatView(slug, id) {
     el("div", { class: "chat full" }, ...bubbles(c)));
 }
 
+/** A new client's form (mx/formulario.html): its answers, to copy whole, and their WhatsApp. */
+function formView(id) {
+  const root = el("div", { class: "pane__in" }, el("p", { class: "muted", text: "Loading…" }));
+  api("formulario", { id }).then(({ formulario: f }) => {
+    const groups = [];
+    for (const r of f.respuestas) {
+      if (groups.at(-1)?.s !== r.s) groups.push({ s: r.s, items: [] });
+      groups.at(-1).items.push(r);
+    }
+    const all = groups.map((g) => `${g.s.toUpperCase()}\n${g.items.map((r) => `${r.q}\n${r.a}`).join("\n\n")}`).join("\n\n");
+    const d = digits(f.whatsapp, "mx");
+    root.replaceChildren(
+      el("a", { class: "backlink", href: "#/activity" }, icon("back"), "Activity"),
+      el("header", { class: "chathead" }, el("h1", { text: f.consultorio }),
+        el("div", { class: "meta" }, el("span", { text: [f.nombre, when(Date.parse(f.creado))].join(" · ") }), f.prueba ? el("span", { class: "tag", text: "test" }) : null)),
+      el("div", { class: "formbtns" },
+        el("a", { class: "btn wa", href: `https://wa.me/${d}`, target: "_blank", rel: "noopener" }, icon("send"), "Open WhatsApp"),
+        el("button", { class: "btn", type: "button", text: "Copy all", onclick: async () => { try { await navigator.clipboard.writeText(all); toast("Copied"); } catch { toast("Couldn't copy"); } } }),
+        el("button", { class: "btn ghost", type: "button", text: "Delete", onclick: async () => {
+          if (!confirm(`Delete the form of ${f.consultorio}? It can't be undone.`)) return;
+          try { await api("borrar_formulario", { id }); await load(); go("#/activity"); } catch (e) { toast(e.message); }
+        } })),
+      ...groups.map((g) => el("section", { class: "sec" }, el("div", { class: "sec__h" }, el("h2", { text: g.s })),
+        el("dl", { class: "card answers" }, ...g.items.map((r) => el("div", {}, el("dt", { text: r.q }), el("dd", { text: r.a })))))));
+  }).catch((e) => root.replaceChildren(el("p", { class: "muted", text: e.message })));
+  return root;
+}
+
 function banners() {
   const b = [];
   if (!S.store) b.push(el("p", { class: "banner" }, el("b", { text: "No database connected. " }), "Demos can't be saved. Vercel → Storage → Upstash for Redis → Connect, then redeploy."));
@@ -848,7 +885,7 @@ function feedItems() {
   for (const d of S.demos) for (const s of sends(d)) if (s.t) out.push({ tipo: "sent", t: s.t, a: s.a, slug: d.slug, nombre: d.nombre });
   return out.sort((a, b) => b.t - a.t);
 }
-const VERB = { sent: "Sent", abierta: "Opened", conversacion: "Chatted", llamada: "Call booked", fin: "Chat ended" };
+const VERB = { formulario: "Form received", sent: "Sent", abierta: "Opened", conversacion: "Chatted", llamada: "Call booked", fin: "Chat ended" };
 const CHAT_EV = new Set(["conversacion", "llamada", "fin"]); // these open their conversation
 
 function activityView() {
@@ -860,10 +897,10 @@ function activityView() {
   const list = all.filter((e) => S.tests || !e.prueba).slice(0, 80);
   const rows = list.map((e) => {
     const d = find(e.slug) || { slug: e.slug, nombre: e.nombre };
-    const said = e.tipo === "sent" ? (e.a ? `to ${pretty(e.a)}` : "") : e.tipo === "llamada" ? callText(e.llamada, e.pais || d.pais) : english(e.donde);
+    const said = e.form ? e.persona : e.tipo === "sent" ? (e.a ? `to ${pretty(e.a)}` : "") : e.tipo === "llamada" ? callText(e.llamada, e.pais || d.pais) : english(e.donde);
     const detail = [said, !e.web && e.tipo !== "llamada" && isMx(d) && e.t && cdmx(e.t)].filter(Boolean).join(" · "); // a call has its own hour
     // a call from the site's own demo has no clinic page: it opens their WhatsApp
-    const link = e.web ? { href: e.wa ? `https://wa.me/${e.wa}` : null, target: "_blank", rel: "noopener", title: "Open their WhatsApp" }
+    const link = e.form ? { href: `#/form/${e.id}` } : e.web ? { href: e.wa ? `https://wa.me/${e.wa}` : null, target: "_blank", rel: "noopener", title: "Open their WhatsApp" }
       : { href: e.id && CHAT_EV.has(e.tipo) ? chatHref(e.slug, e.id) : `#/c/${encodeURIComponent(e.slug)}` };
     return el("li", { class: [e.prueba && "test", S.fresh.has(keyOf(e)) && "new"].filter(Boolean).join(" ") || null },
       el("a", link,

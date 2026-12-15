@@ -12,6 +12,8 @@
 //   conv:<id>        a conversation of a personalised demo, JSON (90 days)
 //   login:<ip>       failed passwords (15 minutes)
 //   llamada:<id>     a call booked with the creator, JSON (12 months; api/_tools.js), and llamadas, their ids, newest first
+//   formulario:<id>  a new client's form, JSON (12 months; api/formulario.js), and formularios, their ids, newest first
+//   rl:form:<ip>     forms sent from one connection in a day
 //   rl:chat:<ip>:<n>, rl:chat:<ip>:d<n>  requests to /api/chat from one connection in a 10-minute window and in a
 //                    day, to stop a script (api/_limits.js)
 //   admin:rev        a number that goes up with every change (a demo saved, an opening, each message of a chat):
