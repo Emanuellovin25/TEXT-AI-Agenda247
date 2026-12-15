@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Formulario para tu consultorio · AgendaDental24/7</title>
-<meta name="description" content="Lo que necesitamos de tu consultorio para dejar lista a Sofía.">
+<title>Formulario para su consultorio · AgendaDental24/7</title>
+<meta name="description" content="Lo que necesitamos de su consultorio para dejar lista a Sofía.">
 <!-- for clients only, sent by link or opened by Stripe after the payment -->
 <meta name="robots" content="noindex">
 <link rel="canonical" href="https://agendadental247.com/mx/formulario">
-<meta property="og:title" content="Cuéntanos de tu consultorio">
+<meta property="og:title" content="Cuéntenos de su consultorio">
 <meta property="og:description" content="Con esto dejamos lista a Sofía en máximo 3 días.">
 <meta property="og:image" content="https://agendadental247.com/share.jpg">
 <meta name="theme-color" content="#f7f9f8">
@@ -78,50 +78,51 @@
 <header class="top"><div class="top__in"><span class="brand"><img src="/assets/img/logo.webp" alt="" width="218" height="192">AgendaDental24/7</span></div></header>
 <main class="page">
   <div id="intro">
-    <h1>Cuéntanos de tu consultorio</h1>
-    <p class="lead">Con esta información dejamos lista a Sofía en máximo 3 días. Son 3 pasos y puedes seguir después: lo que escribes se guarda en este dispositivo. <strong>No escribas contraseñas ni datos de pacientes.</strong></p>
+    <h1>Cuéntenos de su consultorio</h1>
+    <p class="lead">Con esta información dejamos lista a Sofía en máximo 3 días. Son 3 pasos y puede seguir después: lo que escribe se guarda en este dispositivo. <strong>No escriba contraseñas ni datos de pacientes.</strong></p>
   </div>
-  <noscript><p>Activa JavaScript para llenar el formulario, o <a href="https://wa.me/34663291101">mándanos la información por WhatsApp</a>.</p></noscript>
+  <noscript><p>Active JavaScript para llenar el formulario, o <a href="https://wa.me/34663291101">mándenos la información por WhatsApp</a>.</p></noscript>
   <form id="form" novalidate hidden>
     <div class="prog"><span id="prog-t" aria-live="polite"></span><div class="prog__bar"><i id="prog-i"></i></div></div>
-    <section class="step" data-step="Tu consultorio" aria-labelledby="s1">
-      <h2 id="s1" tabindex="-1">Tu consultorio</h2>
+    <section class="step" data-step="Su consultorio" aria-labelledby="s1">
+      <h2 id="s1" tabindex="-1">Su consultorio</h2>
       <div class="f"><label for="f1">Nombre del consultorio</label><input type="text" id="f1" name="f1" data-key="consultorio" data-q="Nombre del consultorio" required autocomplete="organization" maxlength="300"><p class="err" id="f1e" hidden></p></div>
-      <div class="f"><label for="f2">Tu nombre</label><input type="text" id="f2" name="f2" data-key="nombre" data-q="Tu nombre" required autocomplete="name" maxlength="300"><p class="err" id="f2e" hidden></p></div>
-      <div class="f"><label for="f3">Tu WhatsApp, para escribirte nosotros</label><p class="hint" id="f3h">10 dígitos.</p><input type="tel" id="f3" name="f3" data-key="whatsapp" data-q="Tu WhatsApp, para escribirte nosotros" aria-describedby="f3h" required placeholder="55 1234 5678" autocomplete="tel" maxlength="300"><p class="err" id="f3e" hidden></p></div>
-      <div class="f"><label for="f4">Dirección</label><p class="hint" id="f4h">La que Sofía les da a los pacientes. También puedes pegar el enlace de Google Maps.</p><input type="text" id="f4" name="f4" data-key="direccion" data-q="Dirección" aria-describedby="f4h" required autocomplete="street-address" maxlength="300"><p class="err" id="f4e" hidden></p></div>
+      <div class="f"><label for="f2">Su nombre</label><input type="text" id="f2" name="f2" data-key="nombre" data-q="Su nombre" required autocomplete="name" maxlength="300"><p class="err" id="f2e" hidden></p></div>
+      <div class="f"><label for="f3">Su WhatsApp, para escribirle nosotros</label><p class="hint" id="f3h">10 dígitos.</p><input type="tel" id="f3" name="f3" data-key="whatsapp" data-q="Su WhatsApp, para escribirle nosotros" aria-describedby="f3h" required placeholder="55 1234 5678" autocomplete="tel" maxlength="300"><p class="err" id="f3e" hidden></p></div>
+      <div class="f"><label for="f4">Dirección</label><p class="hint" id="f4h">La que Sofía les da a los pacientes. También puede pegar el enlace de Google Maps.</p><input type="text" id="f4" name="f4" data-key="direccion" data-q="Dirección" aria-describedby="f4h" required autocomplete="street-address" maxlength="300"><p class="err" id="f4e" hidden></p></div>
     </section>
     <section class="step" data-step="Citas y precios" aria-labelledby="s2" hidden>
       <h2 id="s2" tabindex="-1">Citas y precios</h2>
       <div class="f"><label for="f5">Horario del consultorio</label><textarea id="f5" name="f5" data-q="Horario del consultorio" required placeholder="Lunes a viernes de 9 a 7, sábado de 9 a 2" rows="2" maxlength="5000"></textarea><p class="err" id="f5e" hidden></p></div>
       <div class="f"><label for="f6">¿En qué días y horas puede agendar Sofía?</label><p class="hint" id="f6h">Solo dará citas en esos horarios.</p><textarea id="f6" name="f6" data-q="¿En qué días y horas puede agendar Sofía?" aria-describedby="f6h" required placeholder="Lunes a viernes de 9 a 1 y de 4 a 7" rows="2" maxlength="5000"></textarea><p class="err" id="f6e" hidden></p></div>
-      <fieldset class="f" id="f7" data-q="¿Dónde llevas tu agenda?" data-req><legend>¿Dónde llevas tu agenda?</legend><div class="picks"><label class="pick"><input type="radio" name="f7" value="Google Calendar"><span>Google Calendar</span></label><label class="pick"><input type="radio" name="f7" value="Dentalink"><span>Dentalink</span></label><label class="pick"><input type="radio" name="f7" value="Doctoralia"><span>Doctoralia</span></label><label class="pick"><input type="radio" name="f7" value="Otro programa"><span>Otro programa</span></label><label class="pick"><input type="radio" name="f7" value="En papel"><span>En papel</span></label></div><p class="err" id="f7e" hidden></p></fieldset>
+      <fieldset class="f" id="f7" data-q="¿Dónde lleva su agenda?" data-req><legend>¿Dónde lleva su agenda?</legend><div class="picks"><label class="pick"><input type="radio" name="f7" value="Google Calendar"><span>Google Calendar</span></label><label class="pick"><input type="radio" name="f7" value="Dentalink"><span>Dentalink</span></label><label class="pick"><input type="radio" name="f7" value="Doctoralia"><span>Doctoralia</span></label><label class="pick"><input type="radio" name="f7" value="Otro programa"><span>Otro programa</span></label><label class="pick"><input type="radio" name="f7" value="En papel"><span>En papel</span></label></div><p class="err" id="f7e" hidden></p></fieldset>
       <div class="f" data-if="Otro programa" hidden><label for="f8">¿Qué otro programa? <span class="opt">(opcional)</span></label><input type="text" id="f8" name="f8" data-q="¿Qué otro programa?" maxlength="300"><p class="err" id="f8e" hidden></p></div>
-      <div class="f"><label for="f9">Tratamientos y precios</label><p class="hint" id="f9h">Uno por línea, con tus promociones. Si ya tienes la lista, escribe “la mando por WhatsApp”.</p><textarea id="f9" name="f9" data-q="Tratamientos y precios" aria-describedby="f9h" required placeholder="Primera consulta, $500
+      <div class="f"><label for="f9">Tratamientos y precios</label><p class="hint" id="f9h">Uno por línea, con sus promociones. Si ya tiene la lista, escriba “la mando por WhatsApp”.</p><textarea id="f9" name="f9" data-q="Tratamientos y precios" aria-describedby="f9h" required placeholder="Primera consulta, $500
 Limpieza, $700
 Resina, desde $800" rows="7" maxlength="5000"></textarea><p class="err" id="f9e" hidden></p></div>
     </section>
-    <section class="step" data-step="Sofía y tus cuentas" aria-labelledby="s3" hidden>
-      <h2 id="s3" tabindex="-1">Sofía y tus cuentas</h2>
-      <fieldset class="f" id="f10" data-q="¿Cómo les habla a tus pacientes?" data-req><legend>¿Cómo les habla a tus pacientes?</legend><div class="picks"><label class="pick"><input type="radio" name="f10" value="De usted"><span>De usted</span></label><label class="pick"><input type="radio" name="f10" value="De tú"><span>De tú</span></label></div><p class="err" id="f10e" hidden></p></fieldset>
+    <section class="step" data-step="Sofía y sus cuentas" aria-labelledby="s3" hidden>
+      <h2 id="s3" tabindex="-1">Sofía y sus cuentas</h2>
+      <fieldset class="f" id="f10" data-q="¿Cómo les habla Sofía a sus pacientes?" data-req><legend>¿Cómo les habla Sofía a sus pacientes?</legend><div class="picks"><label class="pick"><input type="radio" name="f10" value="De usted"><span>De usted</span></label><label class="pick"><input type="radio" name="f10" value="De tú"><span>De tú</span></label></div><p class="err" id="f10e" hidden></p></fieldset>
       <div class="f"><label for="f11">¿A quién le avisa si hay una urgencia o piden hablar con una persona?</label><p class="hint" id="f11h">Nombre y teléfono.</p><input type="text" id="f11" name="f11" data-q="¿A quién le avisa si hay una urgencia o piden hablar con una persona?" aria-describedby="f11h" required placeholder="Ana, recepción, 55 1234 5678" maxlength="300"><p class="err" id="f11e" hidden></p></div>
-      <fieldset class="f" id="f12" data-q="¿Dónde quieres que conteste?" data-req><legend>¿Dónde quieres que conteste?</legend><div class="picks"><label class="pick"><input type="checkbox" name="f12" value="WhatsApp"><span>WhatsApp</span></label><label class="pick"><input type="checkbox" name="f12" value="Instagram"><span>Instagram</span></label><label class="pick"><input type="checkbox" name="f12" value="Messenger"><span>Messenger</span></label></div><p class="err" id="f12e" hidden></p></fieldset>
-      <div class="f"><label for="f13">Número de WhatsApp que usan tus pacientes <span class="opt">(opcional)</span></label><input type="tel" id="f13" name="f13" data-q="Número de WhatsApp que usan tus pacientes" placeholder="55 1234 5678" maxlength="300"><p class="err" id="f13e" hidden></p></div>
-      <fieldset class="f" id="f14" data-q="¿Ese número también es tu número personal?"><legend>¿Ese número también es tu número personal? <span class="opt">(opcional)</span></legend><div class="picks"><label class="pick"><input type="radio" name="f14" value="No, es solo del consultorio"><span>No, es solo del consultorio</span></label><label class="pick"><input type="radio" name="f14" value="Sí, también es personal"><span>Sí, también es personal</span></label></div><p class="err" id="f14e" hidden></p></fieldset>
-      <div class="f"><label for="f15">Instagram y Facebook del consultorio <span class="opt">(opcional)</span></label><input type="text" id="f15" name="f15" data-q="Instagram y Facebook del consultorio" placeholder="@tuconsultorio" maxlength="300"><p class="err" id="f15e" hidden></p></div>
-      <div class="f"><label for="f16">Tu página web, si ya tienes <span class="opt">(opcional)</span></label><input type="text" id="f16" name="f16" data-q="Tu página web, si ya tienes" placeholder="tuconsultorio.mx" maxlength="300"><p class="err" id="f16e" hidden></p></div>
+      <fieldset class="f" id="f12" data-q="¿Dónde quiere que conteste?" data-req><legend>¿Dónde quiere que conteste?</legend><div class="picks"><label class="pick"><input type="checkbox" name="f12" value="WhatsApp"><span>WhatsApp</span></label><label class="pick"><input type="checkbox" name="f12" value="Instagram"><span>Instagram</span></label><label class="pick"><input type="checkbox" name="f12" value="Messenger"><span>Messenger</span></label></div><p class="err" id="f12e" hidden></p></fieldset>
+      <fieldset class="f" id="f14" data-q="¿Tiene un número de WhatsApp solo para pacientes?" data-req><legend>¿Tiene un número de WhatsApp solo para pacientes?</legend><p class="hint">Si también es personal, le recomendamos uno aparte, para que Sofía no le conteste a su familia.</p><div class="picks"><label class="pick"><input type="radio" name="f14" value="Sí, solo para pacientes"><span>Sí, solo para pacientes</span></label><label class="pick"><input type="radio" name="f14" value="No, también es mi número personal"><span>No, también es mi número personal</span></label><label class="pick"><input type="radio" name="f14" value="Todavía no tengo número"><span>Todavía no tengo número</span></label></div><p class="err" id="f14e" hidden></p></fieldset>
+      <div class="f"><label for="f13">Número de WhatsApp que usan sus pacientes <span class="opt">(opcional)</span></label><input type="tel" id="f13" name="f13" data-q="Número de WhatsApp que usan sus pacientes" placeholder="55 1234 5678" maxlength="300"><p class="err" id="f13e" hidden></p></div>
+      <div class="f"><label for="f15">Instagram y Facebook del consultorio <span class="opt">(opcional)</span></label><input type="text" id="f15" name="f15" data-q="Instagram y Facebook del consultorio" placeholder="@suconsultorio" maxlength="300"><p class="err" id="f15e" hidden></p></div>
+      <fieldset class="f" id="f18" data-q="¿Tiene perfil de Google (Google Business, el que sale en Maps)?" data-req><legend>¿Tiene perfil de Google (Google Business, el que sale en Maps)?</legend><div class="picks"><label class="pick"><input type="radio" name="f18" value="Sí, y lo administro"><span>Sí, y lo administro</span></label><label class="pick"><input type="radio" name="f18" value="Sí, pero no tengo acceso"><span>Sí, pero no tengo acceso</span></label><label class="pick"><input type="radio" name="f18" value="No"><span>No</span></label><label class="pick"><input type="radio" name="f18" value="No sé"><span>No sé</span></label></div><p class="err" id="f18e" hidden></p></fieldset>
+      <div class="f"><label for="f16">Su página web, si ya tiene <span class="opt">(opcional)</span></label><input type="text" id="f16" name="f16" data-q="Su página web, si ya tiene" placeholder="suconsultorio.mx" maxlength="300"><p class="err" id="f16e" hidden></p></div>
       <div class="f"><label for="f17">Algo más que debamos saber <span class="opt">(opcional)</span></label><textarea id="f17" name="f17" data-q="Algo más que debamos saber" rows="3" maxlength="5000"></textarea><p class="err" id="f17e" hidden></p></div>
     </section>
     <div class="trap" aria-hidden="true"><label>No llenar<input type="text" id="web" tabindex="-1" autocomplete="off"></label></div>
     <div class="nav"><button class="b alt" type="button" id="back">Atrás</button><button class="b go" type="submit" id="next">Siguiente</button></div>
-    <p class="small" id="legal" hidden>REFLUXE LOIAL SRL (AgendaDental24/7) usa estos datos para configurar tu servicio. Más información y tus derechos, en la <a href="/privacidad" target="_blank" rel="noopener">política de privacidad</a>.</p>
-    <div class="fail" id="fail" role="alert" hidden><p>No se pudo enviar. Tus respuestas siguen aquí: intenta otra vez, o cópialas y pégalas en nuestro WhatsApp.</p><div><button class="b alt" type="button" id="copy">Copiar respuestas</button><a class="b alt" href="https://wa.me/34663291101" data-link="whatsapp" data-wa-text="Hola, aquí va la información de mi consultorio (México):" target="_blank" rel="noopener">Abrir WhatsApp</a></div></div>
+    <p class="small" id="legal" hidden>REFLUXE LOIAL SRL (AgendaDental24/7) usa estos datos para configurar su servicio. Más información y sus derechos, en la <a href="/privacidad" target="_blank" rel="noopener">política de privacidad</a>.</p>
+    <div class="fail" id="fail" role="alert" hidden><p>No se pudo enviar. Sus respuestas siguen aquí: intente otra vez, o cópielas y péguelas en nuestro WhatsApp.</p><div><button class="b alt" type="button" id="copy">Copiar respuestas</button><a class="b alt" href="https://wa.me/34663291101" data-link="whatsapp" data-wa-text="Hola, aquí va la información de mi consultorio (México):" target="_blank" rel="noopener">Abrir WhatsApp</a></div></div>
   </form>
   <section class="done" id="done" hidden>
-    <h2 tabindex="-1">Recibimos tu información</h2>
-    <p>Avísanos por WhatsApp para empezar. Ahí mismo nos mandas tu logo, tus fotos y tu lista de precios, si los tienes a la mano.</p>
+    <h2 tabindex="-1">Recibimos su información</h2>
+    <p>Avísenos por WhatsApp para empezar. Ahí mismo nos manda su logo, sus fotos y su lista de precios, si los tiene a la mano.</p>
     <a class="b" id="notify" href="https://wa.me/34663291101" target="_blank" rel="noopener">Avisar por WhatsApp</a>
-    <p class="small">Revisamos todo y te escribimos si falta algo. Los accesos los vemos contigo paso a paso, sin que nos mandes contraseñas.</p>
+    <p class="small">Revisamos todo y le escribimos si falta algo. Los accesos los vemos con usted paso a paso, sin que nos mande contraseñas.</p>
   </section>
 </main>
 <footer class="foot"><div class="foot__in"><span>&copy; 2026 REFLUXE LOIAL SRL · AgendaDental24/7</span><a href="/mx/condiciones">Condiciones</a><a href="/aviso-legal">Aviso legal</a><a href="/privacidad">Privacidad</a></div></footer>
@@ -171,12 +172,12 @@ Resina, desde $800" rows="7" maxlength="5000"></textarea><p class="err" id="f9e"
   function problem(q) {
     var a = answer(q), r = raw(q);
     if ('hours' in q.dataset) {
-      if (!r[0] !== !r[1]) return 'Pon la hora en que abres y la hora en que cierras.';
+      if (!r[0] !== !r[1]) return 'Ponga la hora en que abre y la hora en que cierra.';
       return r[0] && r[0] >= r[1] ? 'La hora de cierre va después de la de apertura.' : '';
     }
-    if (!a && (q.required || 'req' in q.dataset)) return q.matches('fieldset') ? 'Elige una opción.' : 'Escribe este dato para continuar.';
-    if (a && q.type === 'tel' && a.replace(/\D/g, '').length < 10) return 'Escribe el número con sus 10 dígitos.';
-    if (a && q.type === 'email' && !/^\S+@\S+\.\S+$/.test(a)) return 'Revisa el correo: le falta algo.';
+    if (!a && (q.required || 'req' in q.dataset)) return q.matches('fieldset') ? 'Elija una opción.' : 'Escriba este dato para continuar.';
+    if (a && q.type === 'tel' && a.replace(/\D/g, '').length < 10) return 'Escriba el número con sus 10 dígitos.';
+    if (a && q.type === 'email' && !/^\S+@\S+\.\S+$/.test(a)) return 'Revise el correo: le falta algo.';
     return '';
   }
   function mark(q) {
