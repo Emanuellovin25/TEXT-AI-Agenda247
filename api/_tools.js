@@ -506,7 +506,7 @@ async function reservarLlamada(input, now, ctx) {
     `WhatsApp: ${whatsapp} · https://wa.me/${waDigits.length === C.phoneDigits ? `${C.waPrefix}${waDigits}` : waDigits}`,
     `Horario: ${horario}`,
     // /mx/prueba shows the package and its price, and asks none of this
-    ...(ctx?.oferta ? ["Ya vio el paquete de $2,490 MXN al mes"] : [
+    ...(ctx?.oferta ? ["Ya vio el paquete de $2,890 MXN al mes"] : [
     `Mensajes de WhatsApp al día: ${perDay ?? "No lo mencionó"}`,
     `Valor medio de un paciente: ${value ? C.money(value) : "No lo mencionó"}`,
     `¿No llegan a contestar a todos a tiempo?: ${said(input.no_contestan_a_todos)}`,

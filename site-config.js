@@ -29,7 +29,7 @@
             Sofía), cada uno con la página. Con localStorage.vaDebug = "1" en
             otra dirección, los eventos salen en la consola en vez de enviarse.
 
-  stripeMx  Enlace de pago de Stripe (Payment Link) del paquete de México, $2,490 MXN al mes.
+  stripeMx  Enlace de pago de Stripe (Payment Link) del paquete de México, $2,890 MXN al mes.
             Vacío = "Contratar ahora" (al final de la demo de /mx/prueba) abre WhatsApp y el botón de
             pago de la página no sale. Antes de ponerlo: README, "Pago con Stripe (México)".
 
@@ -47,7 +47,7 @@ window.AGENDA_CONFIG = {
   whatsappText: "Hola, quiero información de AgendaDental24/7 para mi clínica.",
   email: "hola@agendadental247.com",
   analyticsHost: "agendadental247.com",
-  stripeMx: "https://buy.stripe.com/7sY6oJciecfddp08j4fIs00?locale=es-419",
+  stripeMx: "https://buy.stripe.com/aFa28t81Y4MLacObvgfIs01?locale=es-419",
   price: ""
 };
 

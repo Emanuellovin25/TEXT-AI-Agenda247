@@ -756,7 +756,7 @@
     // /mx/prueba: the buttons the server asks for (api/chat.js, botones)
     const BUY = CFG.stripeMx
       ? { label: "Contratar ahora", href: CFG.stripeMx, plain: true }
-      : { label: "Contratar ahora", href: waLink("Hola, quiero contratar AgendaDental24/7 para mi consultorio: $2,490 MXN al mes.") };
+      : { label: "Contratar ahora", href: waLink("Hola, quiero contratar AgendaDental24/7 para mi consultorio: $2,890 MXN al mes.") };
     const OFFER_CTA = {
       final: [{ label: "Quiero una llamada", say: "Prefiero una llamada" }, BUY, { label: "Ver todo lo que recibo", to: OFFER }],
       contratar: BUY,

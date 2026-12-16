@@ -104,6 +104,9 @@
   .price { padding-top: 26px; border-top: 1px solid var(--line); }
   .price__n { font-size: 19px; line-height: 1.1; }
   .price__n strong { font-size: 48px; font-weight: 600; letter-spacing: -0.04em; margin-right: 4px; }
+  .price__w { margin-top: 10px; font-size: 18px; line-height: 1.35; }
+  .price__w b { font-weight: 600; color: var(--accent); }
+  .price__why { max-width: 52ch; margin-top: 8px; color: var(--muted); font-size: 16px; line-height: 1.5; }
   .price__t { margin-top: 2px; font-size: 16px; }
   .price__t a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); text-underline-offset: 3px; }
   .price__t a:hover { color: var(--ink); }
@@ -167,7 +170,7 @@
 <body>
 <!-- MEXICO, the simple demo page to send by link (agendadental247.com/mx/prueba): the same Sofía as /mx and /mx/demo
      (data-wa-demo="mx": api/_prompt-mx.js, her calls go to the calendar "AgendaDental247 (MX)"), and under her what the
-     clinic gets and the price, $2,490 MXN al mes. data-wa-oferta: Sofía knows this package and ends asking "una llamada o
+     clinic gets and the price, $2,890 MXN al mes ($722.50 a week = the month / 4: change both). data-wa-oferta: Sofía knows this package and ends asking "una llamada o
      contratar" (api/_prompt-mx.js, PAQUETE: the same facts, change both). No link to /mx, whose price can be another. -->
 <main>
   <section class="demo" id="demo" aria-labelledby="demo-h">
@@ -177,7 +180,7 @@
     <div class="wa-stage" data-wa-demo="mx" data-wa-oferta="#recibes">
       <noscript><p>Active JavaScript para probar la demo, o escríbanos por WhatsApp.</p></noscript>
     </div>
-    <a class="more" href="#recibes"><span><b>$2,490</b> al mes</span><span class="more__go">Ver todo lo que recibe<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14m6-6-6 6-6-6"/></svg></span></a>
+    <a class="more" href="#recibes"><span><b>$2,890</b> al mes</span><span class="more__go">Ver todo lo que recibe<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14m6-6-6 6-6-6"/></svg></span></a>
   </section>
 
   <p class="note">Sofía es una inteligencia artificial. No le escriba datos de pacientes reales. <a href="/privacidad">Privacidad</a></p>
@@ -196,7 +199,9 @@
     </ul>
     <div class="price">
       <div>
-        <p class="price__n"><strong>$2,490</strong> MXN al mes</p>
+        <p class="price__n"><strong>$2,890</strong> MXN al mes</p>
+        <p class="price__w">Entre 4 semanas, son <b>$722.50 MXN por semana</b>.</p>
+        <p class="price__why">Es una inversión para que sus pacientes siempre tengan respuesta. Cada cita que Sofía agenda es un paciente más para su consultorio, y un ingreso más para usted.</p>
         <p class="price__t"><a href="/mx/condiciones">Condiciones</a></p>
       </div>
       <div class="price__go">
@@ -214,7 +219,7 @@
   <section class="asks" aria-labelledby="asks-h">
     <h2 id="asks-h">Antes de contratar</h2>
     <div class="asks__list">
-      <div><h3>¿Qué pasa después de contratar?</h3><p>Le escribimos por WhatsApp y le pedimos la información de su consultorio. Sofía queda lista en máximo 3 días desde que la tenemos completa.</p></div>
+      <div><h3>¿Qué pasa después de contratar?</h3><p>Le escribimos por WhatsApp y le pedimos la información de su consultorio. Sofía queda lista en máximo 5 días desde que la tenemos completa.</p></div>
       <div><h3>¿Conservo mi número de WhatsApp?</h3><p>Sí, si es el del consultorio: lo usa con WhatsApp Business y sigue escribiendo desde su celular. Si también es su número personal, le recomendamos uno aparte para sus pacientes, para que Sofía no le conteste a su familia.</p></div>
       <div><h3>¿Puedo contestar yo?</h3><p>Sí, cuando quiera. Si contesta usted, Sofía deja de escribir en esa conversación.</p></div>
     </div>
